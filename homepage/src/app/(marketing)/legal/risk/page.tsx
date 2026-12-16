@@ -57,7 +57,7 @@ export default function RiskPage() {
         ))}
       </div>
 
-      <div className="mt-12 rounded-xl border border-[#f0b90b]/30 bg-[#f0b90b]/[0.06] p-5">
+      <div className="mt-12 rounded-xl border border-[#e3af35]/30 bg-[#e3af35]/[0.06] p-5">
         <p className="text-[15px] leading-relaxed text-white/75">
           Nothing on this platform is financial advice, and no output is a recommendation to buy or
           sell any instrument. If you are unsure, do not trade — talk to a licensed adviser in your

@@ -36,7 +36,7 @@ export function ProviderStatus({ className }: { className?: string }) {
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border border-[#f2f5f9]/[0.12] px-2 py-[2px] font-mono text-[12px] tracking-[0.08em] text-[#8d99a6] uppercase",
+          "inline-flex items-center gap-1 rounded-full border border-[#fafafa]/[0.12] px-2 py-[2px] font-mono text-[12px] tracking-[0.08em] text-[#a1a1aa] uppercase",
           className,
         )}
         title="The market data service has not answered yet."
@@ -86,7 +86,7 @@ export function ProviderStatus({ className }: { className?: string }) {
       })}
       {idle.length > 0 ? (
         <span
-          className="inline-flex items-center rounded-full border border-[#f2f5f9]/[0.12] bg-[#171917] px-2 py-[2px] font-mono text-[12px] tracking-[0.08em] text-[#7c8794] uppercase"
+          className="inline-flex items-center rounded-full border border-[#fafafa]/[0.12] bg-[#171917] px-2 py-[2px] font-mono text-[12px] tracking-[0.08em] text-[#71717a] uppercase"
           title={idle
             .map((row) => `${row.display_name}: ${row.secrets_present ? (row.disabled_reason ?? "disabled") : "credentials missing"}`)
             .join(" · ")}

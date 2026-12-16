@@ -32,15 +32,15 @@ export function DeckHead({
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        <p className="d3-label text-[#f0b90b]">{eyebrow}</p>
+        <p className="d3-label text-[#e3af35]">{eyebrow}</p>
         <h1 className="d3-h1 mt-2">{title}</h1>
         {sub ? <p className="d3-body mt-2.5 max-w-[68ch]">{sub}</p> : null}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2.5">
         {meta?.map((m) => (
           <div key={m.k} className="d3-chip flex-col items-start gap-0.5 py-1.5">
-            <span className="text-[13px] tracking-[0.12em] text-[#8d99a6] uppercase">{m.k}</span>
-            <span className="d3-tick text-[14px] text-[#f2f5f9]">{m.v}</span>
+            <span className="text-[13px] tracking-[0.12em] text-[#a1a1aa] uppercase">{m.k}</span>
+            <span className="d3-tick text-[14px] text-[#fafafa]">{m.v}</span>
           </div>
         ))}
         {right}
@@ -166,14 +166,14 @@ export function AreaChart({
 
       {axis ? (
         <div className="pointer-events-none absolute inset-0">
-          <span className="absolute top-[26%] right-1.5 font-mono text-[12px] text-[#7c8794]">{max.toFixed(1)}</span>
-          <span className="absolute right-1.5 bottom-[18%] font-mono text-[12px] text-[#7c8794]">{min.toFixed(1)}</span>
+          <span className="absolute top-[26%] right-1.5 font-mono text-[12px] text-[#71717a]">{max.toFixed(1)}</span>
+          <span className="absolute right-1.5 bottom-[18%] font-mono text-[12px] text-[#71717a]">{min.toFixed(1)}</span>
         </div>
       ) : null}
       {xLabels.length ? (
         <div className="pointer-events-none absolute inset-x-2 bottom-1 flex justify-between">
           {xLabels.map((l) => (
-            <span key={l} className="font-mono text-[12px] text-[#7c8794]">
+            <span key={l} className="font-mono text-[12px] text-[#71717a]">
               {l}
             </span>
           ))}
@@ -280,7 +280,7 @@ export function Gauge({
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center">
         <p className="deck-metric text-[1.35rem]">{label}</p>
-        {sub ? <p className="mt-0.5 font-mono text-[12px] tracking-[0.12em] text-[#8d99a6] uppercase">{sub}</p> : null}
+        {sub ? <p className="mt-0.5 font-mono text-[12px] tracking-[0.12em] text-[#a1a1aa] uppercase">{sub}</p> : null}
       </div>
     </div>
   );
@@ -346,7 +346,7 @@ export function TickerTape({
 
   const row = Array.from({ length: copies }, () => items).flat();
   return (
-    <div className="flex items-stretch border-y border-[#f2f5f9]/[0.07] bg-[#141a26]">
+    <div className="flex items-stretch border-y border-[#fafafa]/[0.07] bg-[#17171b]">
       <div
         ref={strip}
         className="deck-tape min-w-0 flex-1 py-2.5"
@@ -359,11 +359,11 @@ export function TickerTape({
           {row.map((it, i) => {
             const up = (it.change ?? 0) >= 0;
             return (
-              <span key={`${it.id}-${i}`} className="flex items-center gap-2 border-r border-[#f2f5f9]/[0.07] px-3.5">
+              <span key={`${it.id}-${i}`} className="flex items-center gap-2 border-r border-[#fafafa]/[0.07] px-3.5">
                 <span className="font-mono text-[12px] tracking-[0.06em] text-[#9aa6b5]">{it.id}</span>
                 <span className="deck-num text-[13px] text-[#d5dbd1]">{it.price}</span>
                 {it.change === null ? (
-                  <span className="font-mono text-[12px] text-[#7c8794]">—</span>
+                  <span className="font-mono text-[12px] text-[#71717a]">—</span>
                 ) : (
                   <span className={cn("font-mono text-[12px]", up ? "text-[#0ecb81]" : "text-[#f6465d]")}>
                     {up ? "▲" : "▼"} {Math.abs(it.change).toFixed(2)}%
@@ -404,7 +404,7 @@ export function Heat({
       className={cn(
         "deck-heat text-left transition-colors",
         wide && "col-span-2",
-        active ? "border-[#f0b90b]/40 bg-[#f2f5f9]/[0.07]" : "hover:border-[#f2f5f9]/[0.18] hover:bg-[#f2f5f9]/[0.03]",
+        active ? "border-[#e3af35]/40 bg-[#fafafa]/[0.07]" : "hover:border-[#fafafa]/[0.18] hover:bg-[#fafafa]/[0.03]",
       )}
       style={
         {
@@ -420,7 +420,7 @@ export function Heat({
           {change.toFixed(2)}%
         </span>
       </div>
-      <p className="d3-tick mt-2 text-[15px] text-[#f2f5f9]">{price}</p>
+      <p className="d3-tick mt-2 text-[15px] text-[#fafafa]">{price}</p>
       {meta ? <p className="d3-small mt-1 text-[13px]">{meta}</p> : null}
     </button>
   );
@@ -436,8 +436,8 @@ export function Ladder({
     <div className="deck-ladder">
       {rows.map((r) => (
         <div key={r.k} className="deck-ladder-row" style={{ "--dot": dot[r.tone ?? "spot"] } as React.CSSProperties}>
-          <span className="text-[13px] tracking-[0.12em] text-[#8d99a6] uppercase">{r.k}</span>
-          <span className="d3-tick text-[15px] text-[#f2f5f9]">{r.v}</span>
+          <span className="text-[13px] tracking-[0.12em] text-[#a1a1aa] uppercase">{r.k}</span>
+          <span className="d3-tick text-[15px] text-[#fafafa]">{r.v}</span>
         </div>
       ))}
     </div>
@@ -451,7 +451,7 @@ export function Bars({ rows }: { rows: { k: string; v: number; label?: string; t
       {rows.map((r) => (
         <div key={r.k} className="flex items-center gap-2">
           <span className="w-[86px] shrink-0 text-[14px] text-[#9aa6b5]">{r.k}</span>
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#f2f5f9]/[0.04]">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#fafafa]/[0.04]">
             <div
               className="h-full rounded-full"
               style={{
@@ -462,7 +462,7 @@ export function Bars({ rows }: { rows: { k: string; v: number; label?: string; t
                     : r.tone === "coral"
                       ? "linear-gradient(90deg,#b4404a,#f6465d)"
                       : r.tone === "gold"
-                        ? "linear-gradient(90deg,#c9970d,#f0b90b)"
+                        ? "linear-gradient(90deg,#c2820a,#e3af35)"
                         : "linear-gradient(90deg,#4a6c8f,#4aa3ff)",
               }}
             />
@@ -478,7 +478,7 @@ export function DeckLink({ href, children }: { href: string; children: ReactNode
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 text-[14px] text-[#f0b90b] transition-colors hover:text-[#fbd34d]"
+      className="inline-flex items-center gap-1.5 text-[14px] text-[#e3af35] transition-colors hover:text-[#eec163]"
     >
       {children}
       <span aria-hidden>→</span>
@@ -596,8 +596,8 @@ export function SessionStrip({
     <div>
       <div className="mb-1.5 flex items-center justify-between">
         <p className="deck-label text-[12px]">{label}</p>
-        <p className="font-mono text-[12px] text-[#8d99a6]">
-          now <span className="text-[#f5c542]">{String(now).padStart(2, "0")}:00</span>
+        <p className="font-mono text-[12px] text-[#a1a1aa]">
+          now <span className="text-[#eec163]">{String(now).padStart(2, "0")}:00</span>
         </p>
       </div>
       <div className="deck-session">
@@ -637,7 +637,7 @@ export function Tile({
   return (
     <div className="deck-tile" style={{ "--tone": tint } as React.CSSProperties}>
       <p className="d3-label text-[13px]">{label}</p>
-      <p className="d3-tick mt-1.5 text-[15px] text-[#f2f5f9]">{value}</p>
+      <p className="d3-tick mt-1.5 text-[15px] text-[#fafafa]">{value}</p>
       {sub ? <p className="d3-small mt-1 text-[13px]">{sub}</p> : null}
     </div>
   );

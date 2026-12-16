@@ -34,10 +34,10 @@ export default function AdminPage() {
 
   if (!me.loading && !me.isAdmin) {
     return (
-      <div className="rounded-2xl border border-[#f2f5f9]/[0.12] bg-[#141a26] p-8">
+      <div className="rounded-2xl border border-[#fafafa]/[0.12] bg-[#17171b] p-8">
         <ShieldCheck className="h-6 w-6 text-[#f6465d]" />
-        <h1 className="mt-3 font-display text-[24px] font-extrabold text-[#f2f5f9]">Staff only</h1>
-        <p className="mt-1 text-[14px] text-[#8d99a6]">
+        <h1 className="mt-3 font-display text-[24px] font-extrabold text-[#fafafa]">Staff only</h1>
+        <p className="mt-1 text-[14px] text-[#a1a1aa]">
           This console changes plans and permissions. Your account is not marked as desk staff.
         </p>
       </div>
@@ -94,11 +94,11 @@ export default function AdminPage() {
       </Async>
 
       <Panel className="space-y-3">
-        <SectionTitle right={<Users className="h-3.5 w-3.5 text-[#f5c542]" />}>Traders</SectionTitle>
+        <SectionTitle right={<Users className="h-3.5 w-3.5 text-[#eec163]" />}>Traders</SectionTitle>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-2.5 py-1.5">
-            <Search className="h-3.5 w-3.5 text-[#8d99a6]" />
+          <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-[#fafafa]/[0.12] bg-[#17171b] px-2.5 py-1.5">
+            <Search className="h-3.5 w-3.5 text-[#a1a1aa]" />
             <input
               value={query}
               onChange={(event) => {
@@ -106,7 +106,7 @@ export default function AdminPage() {
                 setQuery(event.target.value);
               }}
               placeholder="Search email or name…"
-              className="w-full bg-transparent text-[14px] text-[#f2f5f9] outline-none placeholder:text-[#a6ad9f]"
+              className="w-full bg-transparent text-[14px] text-[#fafafa] outline-none placeholder:text-[#a6ad9f]"
             />
           </label>
 
@@ -123,7 +123,7 @@ export default function AdminPage() {
                   "rounded-full px-2.5 py-1 font-mono text-[12px] tracking-[0.06em] uppercase transition-colors",
                   planFilter === option
                     ? "bg-[var(--ink-solid)] text-[var(--ink-solid-on)]"
-                    : "border border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:text-[#f2f5f9]",
+                    : "border border-[#fafafa]/[0.12] text-[#a1a1aa] hover:text-[#fafafa]",
                 )}
               >
                 {option || "all"}
@@ -143,15 +143,15 @@ export default function AdminPage() {
 
         <Async query={users}>
           {(data) => (
-            <div className="max-h-[520px] overflow-auto rounded-lg border border-[#f2f5f9]/[0.06]">
+            <div className="max-h-[520px] overflow-auto rounded-lg border border-[#fafafa]/[0.06]">
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#f2f5f9]/[0.09]">
+                  <tr className="border-b border-[#fafafa]/[0.09]">
                     {["Trader", "Plan", "Signals today", "Analyzer today", "Role", "Joined"].map((head) => (
                       <th
                         key={head}
                         className={cn(
-                          "px-2 py-2 font-mono text-[11px] tracking-[0.14em] text-[#8d99a6] uppercase",
+                          "px-2 py-2 font-mono text-[11px] tracking-[0.14em] text-[#a1a1aa] uppercase",
                           head === "Joined" && "text-right",
                         )}
                       >
@@ -162,16 +162,16 @@ export default function AdminPage() {
                 </thead>
                 <tbody>
                   {data.users.map((row) => (
-                    <tr key={row.id} className="border-b border-[#f2f5f9]/[0.06] last:border-0 align-middle">
+                    <tr key={row.id} className="border-b border-[#fafafa]/[0.06] last:border-0 align-middle">
                       <td className="px-2 py-2">
-                        <span className="block text-[13px] font-medium text-[#f2f5f9]">{row.name}</span>
-                        <span className="block font-mono text-[12px] text-[#8d99a6]">{row.email}</span>
+                        <span className="block text-[13px] font-medium text-[#fafafa]">{row.name}</span>
+                        <span className="block font-mono text-[12px] text-[#a1a1aa]">{row.email}</span>
                       </td>
                       <td className="px-2 py-2">
                         <select
                           value={PLANS.includes(row.plan as (typeof PLANS)[number]) ? row.plan : "free"}
                           onChange={(event) => void setPlan(row.id, event.target.value)}
-                          className="rounded-md border border-[#f2f5f9]/[0.12] bg-[#141a26] px-1.5 py-1 font-mono text-[12px] text-[#f2f5f9] outline-none"
+                          className="rounded-md border border-[#fafafa]/[0.12] bg-[#17171b] px-1.5 py-1 font-mono text-[12px] text-[#fafafa] outline-none"
                         >
                           {PLANS.map((option) => (
                             <option key={option} value={option}>
@@ -204,7 +204,7 @@ export default function AdminPage() {
                           onClick={() => void toggleAdmin(row.id, !row.is_admin)}
                           className={cn(
                             "rounded-full px-2 py-[2px] font-mono text-[12px] tracking-[0.08em] uppercase",
-                            row.is_admin ? "bg-[#f0b90b]/15 text-[#fbd34d]" : "border border-[#f2f5f9]/[0.12] text-[#8d99a6]",
+                            row.is_admin ? "bg-[#e3af35]/15 text-[#eec163]" : "border border-[#fafafa]/[0.12] text-[#a1a1aa]",
                           )}
                         >
                           {row.is_admin ? "staff" : "trader"}
@@ -218,7 +218,7 @@ export default function AdminPage() {
                 </tbody>
               </table>
 
-              <div className="mt-3 flex items-center justify-between font-mono text-[12px] text-[#8d99a6]">
+              <div className="mt-3 flex items-center justify-between font-mono text-[12px] text-[#a1a1aa]">
                 <span>
                   {data.total} traders · page {Math.floor(data.offset / limit) + 1}
                 </span>
@@ -227,7 +227,7 @@ export default function AdminPage() {
                     type="button"
                     onClick={() => setPage((value) => Math.max(0, value - 1))}
                     disabled={page === 0}
-                    className="rounded-md border border-[#f2f5f9]/[0.12] px-2 py-1 disabled:opacity-40"
+                    className="rounded-md border border-[#fafafa]/[0.12] px-2 py-1 disabled:opacity-40"
                   >
                     Prev
                   </button>
@@ -235,7 +235,7 @@ export default function AdminPage() {
                     type="button"
                     onClick={() => setPage((value) => value + 1)}
                     disabled={(page + 1) * limit >= data.total}
-                    className="rounded-md border border-[#f2f5f9]/[0.12] px-2 py-1 disabled:opacity-40"
+                    className="rounded-md border border-[#fafafa]/[0.12] px-2 py-1 disabled:opacity-40"
                   >
                     Next
                   </button>

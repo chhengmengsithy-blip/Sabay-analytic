@@ -41,7 +41,7 @@ export default function ContactPage() {
             </p>
             <a
               href={`mailto:${channel.detail}`}
-              className="mt-1.5 inline-block text-[16px] text-white/90 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-300"
+              className="mt-1.5 inline-block text-[16px] text-white/90 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
             >
               {channel.detail}
             </a>

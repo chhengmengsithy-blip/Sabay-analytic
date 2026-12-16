@@ -38,10 +38,10 @@ export function AnalyzerRun({
   const seconds = Math.floor(elapsedMs / 1000);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#f2f5f9]/[0.10] bg-[#151a22]">
-      <div className="relative flex items-stretch gap-3 border-b border-[#f2f5f9]/[0.08] p-3">
+    <div className="overflow-hidden rounded-xl border border-[#fafafa]/[0.10] bg-[#151a22]">
+      <div className="relative flex items-stretch gap-3 border-b border-[#fafafa]/[0.08] p-3">
         {thumbnail ? (
-          <div className="relative h-[74px] w-[112px] shrink-0 overflow-hidden rounded-lg border border-[#f2f5f9]/[0.12]">
+          <div className="relative h-[74px] w-[112px] shrink-0 overflow-hidden rounded-lg border border-[#fafafa]/[0.12]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={thumbnail} alt="The screenshot being read" className="h-full w-full object-cover opacity-80" />
             <span className="ax-scanline" />
@@ -58,7 +58,7 @@ export function AnalyzerRun({
             <p className="truncate font-mono text-[12px] tracking-[0.12em] text-[#2fbc92] uppercase">
               {stageLabel || "Analysing"}
             </p>
-            <span className="ml-auto font-mono text-[12px] text-[#7c8794]">
+            <span className="ml-auto font-mono text-[12px] text-[#71717a]">
               {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
             </span>
           </div>
@@ -73,7 +73,7 @@ export function AnalyzerRun({
             </p>
           </div>
 
-          <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[#f2f5f9]/[0.08]">
+          <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[#fafafa]/[0.08]">
             <div
               className="h-full rounded-full bg-gradient-to-r from-[#1f8f6f] to-[#2fbc92] transition-[width] duration-700 ease-out"
               style={{ width: `${Math.max(6, progress * 100)}%` }}
@@ -86,7 +86,7 @@ export function AnalyzerRun({
         </div>
       </div>
 
-      <ul className="divide-y divide-[#f2f5f9]/[0.06]">
+      <ul className="divide-y divide-[#fafafa]/[0.06]">
         {steps.map((step, index) => {
           const isDone = finished.has(step.key);
           const isCurrent = !isDone && step.key === stage;
@@ -107,8 +107,8 @@ export function AnalyzerRun({
                   isDone
                     ? "border-[#2fbc92]/45 bg-[#2fbc92]/12 text-[#2fbc92]"
                     : isCurrent
-                      ? "border-[#ffd75e]/40 text-[#ffd75e]"
-                      : "border-[#f2f5f9]/12 text-[#3f4540]",
+                      ? "border-[#f2c14e]/40 text-[#f2c14e]"
+                      : "border-[#fafafa]/12 text-[#3f4540]",
                 )}
               >
                 {isDone ? (
@@ -123,7 +123,7 @@ export function AnalyzerRun({
               <span
                 className={cn(
                   "min-w-0 flex-1 truncate text-[14px]",
-                  isDone ? "text-[#b3bbaf]" : isCurrent ? "text-[#ffd75e]" : "text-[#5C6055]",
+                  isDone ? "text-[#b3bbaf]" : isCurrent ? "text-[#f2c14e]" : "text-[#5C6055]",
                 )}
               >
                 {step.label}
@@ -133,17 +133,17 @@ export function AnalyzerRun({
                 <span className="font-mono text-[12px] text-[#2fbc92]">{detail.count} candles</span>
               ) : null}
               {step.key === "vision" && detail.cached === true ? (
-                <span className="font-mono text-[12px] text-[#7c8794]">cached</span>
+                <span className="font-mono text-[12px] text-[#71717a]">cached</span>
               ) : null}
               {step.key === "agents" && typeof detail.source === "string" ? (
-                <span className="font-mono text-[12px] text-[#7c8794]">{String(detail.source)}</span>
+                <span className="font-mono text-[12px] text-[#71717a]">{String(detail.source)}</span>
               ) : null}
               {step.key === "verdict" && typeof detail.decision === "string" ? (
                 <span className="font-mono text-[12px] text-[#2fbc92]">{String(detail.decision).replace("_", " ")}</span>
               ) : null}
 
               {isCurrent ? (
-                <ScanLine className="h-3 w-3 shrink-0 text-[#ffd75e]/70 ax-breathe" />
+                <ScanLine className="h-3 w-3 shrink-0 text-[#f2c14e]/70 ax-breathe" />
               ) : null}
               <span className="w-4 shrink-0 text-right font-mono text-[11px] text-[#3f4540]">{index + 1}</span>
             </li>

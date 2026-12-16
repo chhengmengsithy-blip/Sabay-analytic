@@ -15,40 +15,40 @@
   color-scheme: dark;
 
   /* surfaces */
-  --surface-0: #0b0e13;
-  --surface-1: #0a1020;
-  --surface-2: #12203f;
-  --surface-3: #222832;
-  --surface-navy: #081020;
-  --surface-navy-soft: #0a1020;
-  --hero-base: #0b0e13;
+  --surface-0: #09090b;
+  --surface-1: #101013;
+  --surface-2: #17171b;
+  --surface-3: #1c1c21;
+  --surface-navy: #0c0c0f;
+  --surface-navy-soft: #101013;
+  --hero-base: #09090b;
 
   /* semantic text ramp */
-  --text-1: #eef1f6;
-  --text-2: #d5dae4;
-  --text-3: #b3bccb;
-  --text-4: #9aa6b5;
-  --text-5: #8d99a6;
-  --text-6: #7c8794;
-  --text-7: #6f7a8d;
+  --text-1: #fafafa;
+  --text-2: #e4e4e7;
+  --text-3: #d4d4d8;
+  --text-4: #a1a1aa;
+  --text-5: #a1a1aa;
+  --text-6: #8f8f98;
+  --text-7: #71717a;
 
   /* borders */
-  --line-1: rgba(238, 241, 234, 0.09);
-  --line-2: rgba(238, 241, 234, 0.16);
-  --line-3: rgba(238, 241, 234, 0.28);
-  --line-inverse: rgba(255, 255, 255, 0.085);
-  --hairline: rgba(255, 255, 255, 0.085);
-  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --line-1: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
+  --line-3: rgba(255, 255, 255, 0.22);
+  --line-inverse: rgba(255, 255, 255, 0.08);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
   --hairline-soft: rgba(255, 255, 255, 0.05);
-  --panel-top: rgba(255, 255, 255, 0.07);
+  --panel-top: rgba(255, 255, 255, 0.06);
 
   /* accents */
-  --accent: #f0b90b;
-  --accent-strong: #ffd75e;
-  --accent-ink: #fbd34d;
-  --accent-dim: #c9970d;
-  --accent-soft: rgba(240, 185, 11, 0.12);
-  --accent-contrast: #1a1d23;
+  --accent: #e3af35;
+  --accent-strong: #f2c14e;
+  --accent-ink: #eec163;
+  --accent-dim: #c2820a;
+  --accent-soft: rgba(227, 175, 53, 0.12);
+  --accent-contrast: #09090b;
 
   --bull: #0ecb81;
   --bull-strong: #7fe8c4;
@@ -70,29 +70,29 @@
   --shadow-pop: 0 24px 64px -24px rgba(0, 0, 0, 0.75);
 
   /* the deck palette (deck.css reads these) */
-  --deck-0: #0b0e13;
-  --deck-1: #10151c;
-  --deck-2: #151b24;
-  --deck-3: #1d2430
-  --deck-line: rgba(255, 255, 255, 0.09);
-  --deck-line-2: rgba(255, 255, 255, 0.17);
-  --deck-line-3: rgba(255, 255, 255, 0.28);
-  --deck-ink-1: #f2f6fb;
-  --deck-ink-2: #c8d4e1;
-  --deck-ink-3: #93a3b5;
-  --deck-ink-4: #78889c;
+  --deck-0: #09090b;
+  --deck-1: #101013;
+  --deck-2: #17171b;
+  --deck-3: #1c1c21;
+  --deck-line: rgba(255, 255, 255, 0.08);
+  --deck-line-2: rgba(255, 255, 255, 0.14);
+  --deck-line-3: rgba(255, 255, 255, 0.22);
+  --deck-ink-1: #fafafa;
+  --deck-ink-2: #d4d4d8;
+  --deck-ink-3: #a1a1aa;
+  --deck-ink-4: #71717a;
 
   /* desk3 palette */
-  --d3-bg: #12161d;
-  --d3-surface: #10151c;
-  --d3-surface-2: #12161d;
-  --d3-line: rgba(238, 241, 234, 0.09);
-  --d3-line-2: rgba(238, 241, 234, 0.16);
-  --d3-text: #f0f3ec;
-  --d3-text-2: #c3cabf;
-  --d3-text-3: #8d99a6;
-  --d3-gold: #f0b90b;
-  --d3-gold-soft: rgba(240, 185, 11, 0.12);
+  --d3-bg: #101013;
+  --d3-surface: #101013;
+  --d3-surface-2: #17171b;
+  --d3-line: rgba(255, 255, 255, 0.08);
+  --d3-line-2: rgba(255, 255, 255, 0.14);
+  --d3-text: #fafafa;
+  --d3-text-2: #d4d4d8;
+  --d3-text-3: #a1a1aa;
+  --d3-gold: #e3af35;
+  --d3-gold-soft: rgba(227, 175, 53, 0.12);
   --d3-jade: #0ecb81;
   --d3-jade-soft: rgba(14, 203, 129, 0.12);
   --d3-coral: #f6465d;
@@ -111,20 +111,20 @@
      "subtle fill" turns into a glowing white smear. CSS rules that used to
      write rgba(238,241,234,x) or rgba(255,255,255,x) by hand read this triple
      instead, so one value flips the whole chrome.                              */
-  --overlay-rgb: 238, 241, 234;
+  --overlay-rgb: 255, 255, 255;
   --overlay-1: rgba(var(--overlay-rgb), 0.04);
   --overlay-2: rgba(var(--overlay-rgb), 0.07);
   --overlay-3: rgba(var(--overlay-rgb), 0.12);
 
   /* The inverted (high-emphasis) fill: white pill on night, ink pill on paper. */
-  --ink-solid: #f2f5f9;
+  --ink-solid: #fafafa;
   --ink-solid-hover: #ffffff;
   /* Text that sits on --ink-solid. */
-  --ink-solid-on: #12161d;
+  --ink-solid-on: #09090b;
 
   /* Decorative chrome that must not glow in light mode. */
   --lattice: rgba(158, 200, 240, 0.14);
-  --ground-bloom-a: rgba(240, 185, 11, 0.08);
+  --ground-bloom-a: rgba(227, 175, 53, 0.08);
   --ground-bloom-b: rgba(160, 107, 255, 0.05);
   --ground-bloom-cool: rgba(74, 163, 255, 0.09);
   --chrome-bg: rgba(8, 9, 10, 0.88);

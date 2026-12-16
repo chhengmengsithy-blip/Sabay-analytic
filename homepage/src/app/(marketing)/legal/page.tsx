@@ -36,7 +36,7 @@ export default function LegalIndexPage() {
       <div className="mt-10 divide-y divide-white/10 border-y border-white/10">
         {DOCS.map((doc) => (
           <Link key={doc.href} href={doc.href} className="group flex flex-col gap-1 py-5">
-            <span className="text-[16px] font-semibold text-white group-hover:text-[#f0b90b]">
+            <span className="text-[16px] font-semibold text-white group-hover:text-[#e3af35]">
               {doc.title}
             </span>
             <span className="text-[15px] leading-relaxed text-white/60">{doc.body}</span>

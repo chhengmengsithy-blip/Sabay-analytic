@@ -226,7 +226,7 @@ export default function ChartAnalyzerPage() {
         <Reveal>
         <div className="space-y-3">
           <Panel>
-            <SectionTitle right={<ImageUp className="h-3.5 w-3.5 text-[#f5c542]" />}>Screenshot</SectionTitle>
+            <SectionTitle right={<ImageUp className="h-3.5 w-3.5 text-[#eec163]" />}>Screenshot</SectionTitle>
 
             <div
               onDragOver={(event) => {
@@ -246,19 +246,19 @@ export default function ChartAnalyzerPage() {
                 dragging
                   ? "border-[#2fbc92]/60 bg-[#2fbc92]/[0.06]"
                   : file
-                    ? "border-[#f2f5f9]/[0.14] bg-[#151a22]"
-                    : "border-[#f2f5f9]/[0.16] bg-[#151a22] hover:border-[#f2f5f9]/[0.28]",
+                    ? "border-[#fafafa]/[0.14] bg-[#151a22]"
+                    : "border-[#fafafa]/[0.16] bg-[#151a22] hover:border-[#fafafa]/[0.28]",
               )}
             >
               {file ? (
                 <div className="flex items-stretch gap-2.5 p-2.5">
-                  <div className="h-[74px] w-[112px] shrink-0 overflow-hidden rounded-lg border border-[#f2f5f9]/[0.12]">
+                  <div className="h-[74px] w-[112px] shrink-0 overflow-hidden rounded-lg border border-[#fafafa]/[0.12]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={file.preview} alt="The screenshot to analyse" className="h-full w-full object-cover" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] text-[#f2f5f9]">{file.name}</p>
-                    <p className="mt-0.5 font-mono text-[12px] text-[#7c8794]">
+                    <p className="truncate text-[14px] text-[#fafafa]">{file.name}</p>
+                    <p className="mt-0.5 font-mono text-[12px] text-[#71717a]">
                       {(file.size / 1024).toFixed(0)} KB · {file.mime.replace("image/", "").toUpperCase()}
                     </p>
                     <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[12px] text-[#2fbc92]">
@@ -274,14 +274,14 @@ export default function ChartAnalyzerPage() {
                       setResult(null);
                       setRun(null);
                     }}
-                    className="self-start rounded p-1 text-[#7c8794] hover:bg-[#f2f5f9]/[0.06] hover:text-[#f2f5f9]"
+                    className="self-start rounded p-1 text-[#71717a] hover:bg-[#fafafa]/[0.06] hover:text-[#fafafa]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-1.5 px-4 py-7 text-center">
-                  <Upload className={cn("h-5 w-5", dragging ? "text-[#2fbc92]" : "text-[#7c8794]")} />
+                  <Upload className={cn("h-5 w-5", dragging ? "text-[#2fbc92]" : "text-[#71717a]")} />
                   <p className="text-[14px] text-[#b3bbaf]">Drop a chart screenshot here</p>
                   <p className="font-mono text-[12px] text-[#5C6055]">PNG · JPG · WEBP · up to 6 MB · never stored</p>
                 </div>
@@ -321,20 +321,20 @@ export default function ChartAnalyzerPage() {
               className={cn(
                 "mt-1 inline-flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-[14px] font-semibold transition-colors",
                 busy
-                  ? "cursor-progress bg-[#f2f5f9]/[0.10] text-[#b3bbaf]"
+                  ? "cursor-progress bg-[#fafafa]/[0.10] text-[#b3bbaf]"
                   : "bg-[var(--ink-solid)] text-[var(--ink-solid-on)] hover:bg-white disabled:opacity-40",
               )}
             >
               <ScanEye className={cn("h-4 w-4", busy && "animate-pulse")} />
               {busy ? "Reading…" : "Analyze chart"}
             </button>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-[#7c8794]">
+            <p className="mt-1.5 text-[12px] leading-relaxed text-[#71717a]">
               The picture decides the symbol and timeframe; your picks only fill a gap when it shows neither.
             </p>
           </Panel>
 
           <Panel>
-            <SectionTitle right={<Layers className="h-3.5 w-3.5 text-[#7c8794]" />}>What the desk does</SectionTitle>
+            <SectionTitle right={<Layers className="h-3.5 w-3.5 text-[#71717a]" />}>What the desk does</SectionTitle>
             <ol className="space-y-2 text-[13px] leading-relaxed text-[#9aa6b5]">
               {[
                 "Reads the visible candles, not just the labels.",
@@ -343,7 +343,7 @@ export default function ChartAnalyzerPage() {
                 "One plan, stop inside the desk band, reward:risk gated.",
               ].map((line, index) => (
                 <li key={line} className="flex gap-2">
-                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full border border-[#f2f5f9]/[0.16] font-mono text-[11px] text-[#b3bbaf]">
+                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full border border-[#fafafa]/[0.16] font-mono text-[11px] text-[#b3bbaf]">
                     {index + 1}
                   </span>
                   <span>{line}</span>
@@ -371,8 +371,8 @@ export default function ChartAnalyzerPage() {
             <>
               <Reveal delay={100}>
               <Panel className="!p-0">
-                <div className="flex flex-wrap items-center gap-2 border-b border-[#f2f5f9]/[0.08] px-3 py-2">
-                  <span className="font-mono text-[12px] tracking-[0.12em] text-[#7c8794] uppercase">Verdict</span>
+                <div className="flex flex-wrap items-center gap-2 border-b border-[#fafafa]/[0.08] px-3 py-2">
+                  <span className="font-mono text-[12px] tracking-[0.12em] text-[#71717a] uppercase">Verdict</span>
                   <span className="font-mono text-[12px] text-[#b3bbaf]">
                     {result.symbol} · {result.timeframe}
                   </span>
@@ -455,19 +455,19 @@ export default function ChartAnalyzerPage() {
               </Panel>
 
               <Panel>
-                <SectionTitle right={<ScanEye className="h-3.5 w-3.5 text-[#7c8794]" />}>Run</SectionTitle>
+                <SectionTitle right={<ScanEye className="h-3.5 w-3.5 text-[#71717a]" />}>Run</SectionTitle>
                 <div className="space-y-1">
                   {result.stages.map((stage) => (
                     <div
                       key={stage.name}
-                      className="flex items-center justify-between rounded-md bg-[#f2f5f9]/[0.025] px-2.5 py-1.5"
+                      className="flex items-center justify-between rounded-md bg-[#fafafa]/[0.025] px-2.5 py-1.5"
                     >
                       <span className="text-[13px] text-[#b3bbaf]">{stage.name}</span>
                       <span className="font-mono text-[12px] text-[#2fbc92]">{stage.status}</span>
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 font-mono text-[12px] text-[#7c8794]">
+                <p className="mt-2 font-mono text-[12px] text-[#71717a]">
                   {result.checked}
                   {result.usage ? ` · credits left ${result.usage.credits.left}` : ""}
                 </p>

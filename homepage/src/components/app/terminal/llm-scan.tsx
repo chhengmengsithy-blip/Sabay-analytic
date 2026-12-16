@@ -66,10 +66,10 @@ const DIR_STYLES = {
     label: "text-[#f6c3c8]",
   },
   NEUTRAL: {
-    border: "border-[#f2f5f9]/[0.09]",
+    border: "border-[#fafafa]/[0.09]",
     cardBg: "bg-[#111413]",
-    chip: "bg-[#f2f5f9]/[0.07] text-[#a6b1bd]",
-    icon: "bg-[#f2f5f9]/[0.07] text-[#a6b1bd]",
+    chip: "bg-[#fafafa]/[0.07] text-[#a6b1bd]",
+    icon: "bg-[#fafafa]/[0.07] text-[#a6b1bd]",
     label: "text-[#ccd3db]",
   },
 } as const;
@@ -131,8 +131,8 @@ function PanelBlock({ panel, elapsed }: { panel: Panel; elapsed: number }) {
   const bear = findings.filter((finding) => finding.direction === "bearish").length;
   const flat = findings.filter((finding) => finding.direction === "neutral").length;
   return (
-    <div className="space-y-1 border-t border-[#f2f5f9]/[0.09] pt-1.5">
-      <p className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] tracking-[0.10em] text-[#8d99a6] uppercase">
+    <div className="space-y-1 border-t border-[#fafafa]/[0.09] pt-1.5">
+      <p className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] tracking-[0.10em] text-[#a1a1aa] uppercase">
         <Users className="h-2.5 w-2.5 shrink-0" /> 9 desks
         <span className="text-[#9aa6b5]">{answered}/{findings.length}</span>
         <span className="ml-auto normal-case tracking-normal text-[#9aa6b5]">
@@ -155,7 +155,7 @@ function PanelBlock({ panel, elapsed }: { panel: Panel; elapsed: number }) {
             >
               {finding.direction === "unknown" ? "—" : finding.direction.slice(0, 4)}
             </span>
-            <span className="shrink-0 tabular-nums text-[#8d99a6]">
+            <span className="shrink-0 tabular-nums text-[#a1a1aa]">
               {finding.status === "ok" ? `${Math.round(finding.confidence * 100)}%` : finding.status}
             </span>
             <span className="min-w-0 text-[#9aa6b5]">
@@ -165,12 +165,12 @@ function PanelBlock({ panel, elapsed }: { panel: Panel; elapsed: number }) {
         ))}
       </ul>
       {panel.critique?.summary ? (
-        <p className="font-mono text-[11px] leading-relaxed text-[#f5c542]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#eec163]">
           critic: {panel.critique.summary.slice(0, 150)}
         </p>
       ) : null}
       {panel.decision ? (
-        <p className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
           gate: {panel.decision.status}
           {panel.decision.issues.length
             ? ` · ${panel.decision.issues.map((issue) => issue.code).join(", ")}`
@@ -560,23 +560,23 @@ export function LlmReasoning({
   };
 
   return (
-    <aside className="app-enter deck-scroll relative flex h-full min-h-0 w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#f2f5f9]/[0.10] bg-[#141a26] pb-1.5">
-      <header className="flex items-center gap-2 border-b border-[#f2f5f9]/[0.08] px-3 py-2.5">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f0b90b]/[0.12]">
-          <Brain className="h-3.5 w-3.5 text-[#f0b90b]" />
+    <aside className="app-enter deck-scroll relative flex h-full min-h-0 w-[300px] shrink-0 flex-col overflow-y-auto border-l border-[#fafafa]/[0.10] bg-[#17171b] pb-1.5">
+      <header className="flex items-center gap-2 border-b border-[#fafafa]/[0.08] px-3 py-2.5">
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#e3af35]/[0.12]">
+          <Brain className="h-3.5 w-3.5 text-[#e3af35]" />
         </span>
-        <h2 className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#ffd75e] uppercase">LLM reasoning</h2>
+        <h2 className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#f2c14e] uppercase">LLM reasoning</h2>
         {running || asking || reasoning ? (
         <span
           className={cn(
             "ml-auto flex items-center gap-1.5 rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.10em] whitespace-nowrap uppercase",
             running || asking
-              ? "border-[#f0b90b]/40 bg-[#f0b90b]/10 text-[#fbd34d]"
+              ? "border-[#e3af35]/40 bg-[#e3af35]/10 text-[#eec163]"
               : scanFailed
                 ? "border-[#f6465d]/40 bg-[#f6465d]/10 text-[#ff6b7d]"
                 : settled
                   ? "border-[#0ecb81]/30 bg-[#0ecb81]/10 text-[#0ecb81]"
-                  : "border-[#f2f5f9]/20 text-[#8d99a6]",
+                  : "border-[#fafafa]/20 text-[#a1a1aa]",
           )}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -585,13 +585,13 @@ export function LlmReasoning({
         ) : null}
       </header>
 
-      <div className="h-[3px] w-full overflow-hidden bg-[#f2f5f9]/[0.06]">
+      <div className="h-[3px] w-full overflow-hidden bg-[#fafafa]/[0.06]">
         <div
           className={cn(
             "h-full",
             scanFailed
               ? "bg-[#f6465d]"
-              : "bg-gradient-to-r from-[#f0b90b] via-[#f0b90b] to-[#C9A96B]",
+              : "bg-gradient-to-r from-[#e3af35] via-[#e3af35] to-[#C9A96B]",
           )}
           style={{
             width: `${(Math.min(stepIndex, REAL_AGENTS.length + 1) / (REAL_AGENTS.length + 1)) * 100}%`,
@@ -599,11 +599,11 @@ export function LlmReasoning({
         />
       </div>
 
-      <div className="flex items-center gap-1.5 border-b border-[#f2f5f9]/[0.07] px-3 py-2">
-        <span className="font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">context</span>
-        <span className="rounded-md bg-[#f2f5f9]/[0.06] px-1.5 py-[1px] font-mono text-[11px] text-[#e4e9ef]">{symbol}</span>
-        <span className="rounded-md bg-[#f2f5f9]/[0.06] px-1.5 py-[1px] font-mono text-[11px] text-[#e4e9ef]">{timeframe}</span>
-        <span className="ml-auto font-mono text-[10px] tracking-[0.08em] text-[#7c8794] uppercase">{risk} risk</span>
+      <div className="flex items-center gap-1.5 border-b border-[#fafafa]/[0.07] px-3 py-2">
+        <span className="font-mono text-[10px] tracking-[0.14em] text-[#71717a] uppercase">context</span>
+        <span className="rounded-md bg-[#fafafa]/[0.06] px-1.5 py-[1px] font-mono text-[11px] text-[#e4e9ef]">{symbol}</span>
+        <span className="rounded-md bg-[#fafafa]/[0.06] px-1.5 py-[1px] font-mono text-[11px] text-[#e4e9ef]">{timeframe}</span>
+        <span className="ml-auto font-mono text-[10px] tracking-[0.08em] text-[#71717a] uppercase">{risk} risk</span>
       </div>
 
       {scanning ? (
@@ -628,8 +628,8 @@ export function LlmReasoning({
                       : report
                         ? "border-[#A8363F]/45 bg-[#A8363F]/10 text-[#A8363F]"
                         : active
-                          ? "border-[#f0b90b] bg-[#FDF5E4] text-[#f0b90b] shadow-[0_0_0_3px_rgba(154,116,41,0.12)]"
-                          : "border-[#f2f5f9]/[0.14] text-[#a6ad9f]",
+                          ? "border-[#e3af35] bg-[#FDF5E4] text-[#e3af35] shadow-[0_0_0_3px_rgba(154,116,41,0.12)]"
+                          : "border-[#fafafa]/[0.14] text-[#a6ad9f]",
                   )}
                 >
                   {report ? (
@@ -642,12 +642,12 @@ export function LlmReasoning({
                   <span
                     className={cn(
                       "block font-mono text-[12px] tracking-[0.02em]",
-                      report ? "text-[#f2f5f9]" : active ? "text-[#f2f5f9]" : "text-[#9aa6b5]",
+                      report ? "text-[#fafafa]" : active ? "text-[#fafafa]" : "text-[#9aa6b5]",
                     )}
                   >
                     {step.label}
                     {settled && report ? (
-                      <span className="ml-1 text-[#8d99a6]">
+                      <span className="ml-1 text-[#a1a1aa]">
                         · {report.status === "ok" ? `${Math.round(report.confidence * 100)}%` : report.status}
                       </span>
                     ) : null}
@@ -663,20 +663,20 @@ export function LlmReasoning({
             );
           })}
           <li className="flex items-center gap-1.5 pl-6 pt-1 font-mono text-[11px] tracking-[0.1em] text-[#9aa6b5] uppercase">
-            <span className="h-1 w-1 rounded-full bg-[#f0b90b]" />
+            <span className="h-1 w-1 rounded-full bg-[#e3af35]" />
             {agents ? "six agents answered" : `running the six agents on ${symbol} ${timeframe}`}
           </li>
         </ol>
       ) : (
       <div className="shrink-0 px-3 pt-2.5 pb-4">
         {settled && verdictSide ? (
-          <div className="relative overflow-hidden rounded-2xl border border-[#f2f5f9]/[0.09] bg-gradient-to-b from-[#151816] to-[#1e242e] p-3.5">
-            <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/50 to-transparent" />
+          <div className="relative overflow-hidden rounded-2xl border border-[#fafafa]/[0.09] bg-gradient-to-b from-[#151816] to-[#1e242e] p-3.5">
+            <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#e3af35]/50 to-transparent" />
             <div
               aria-hidden
               className={cn(
                 "pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full blur-3xl",
-                verdictIsBuy ? "bg-[#0ecb81]/[0.14]" : verdictIsSell ? "bg-[#f6465d]/[0.14]" : "bg-[#f0b90b]/[0.10]",
+                verdictIsBuy ? "bg-[#0ecb81]/[0.14]" : verdictIsSell ? "bg-[#f6465d]/[0.14]" : "bg-[#e3af35]/[0.10]",
               )}
             />
             <div className="relative flex items-center gap-2.5">
@@ -687,7 +687,7 @@ export function LlmReasoning({
                     ? "bg-[#0ecb81]/[0.14] text-[#25dca0]"
                     : verdictIsSell
                       ? "bg-[#f6465d]/[0.14] text-[#ff6b7d]"
-                      : "bg-[#f2f5f9]/[0.07] text-[#ccd3db]",
+                      : "bg-[#fafafa]/[0.07] text-[#ccd3db]",
                 )}
               >
                 {verdictIsBuy ? <TrendingUp className="h-4 w-4" /> : verdictIsSell ? <TrendingDown className="h-4 w-4" /> : <Minus className="h-4 w-4" />}
@@ -701,7 +701,7 @@ export function LlmReasoning({
                 >
                   {verdictSide}
                 </p>
-                <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-[#7c8794] uppercase">
+                <p className="mt-1 font-mono text-[9px] tracking-[0.16em] text-[#71717a] uppercase">
                   {ai?.available ? "model read" : "engine read"}
                 </p>
               </div>
@@ -713,7 +713,7 @@ export function LlmReasoning({
                       ? "border-[#0ecb81]/30 bg-[#0ecb81]/[0.08] text-[#25dca0]"
                       : verdictIsSell
                         ? "border-[#f6465d]/30 bg-[#f6465d]/[0.08] text-[#ff6b7d]"
-                        : "border-[#f2f5f9]/[0.12] bg-[#f2f5f9]/[0.05] text-[#ccd3db]",
+                        : "border-[#fafafa]/[0.12] bg-[#fafafa]/[0.05] text-[#ccd3db]",
                   )}
                 >
                   {Math.round(verdictConfidence * 100)}%
@@ -721,7 +721,7 @@ export function LlmReasoning({
               ) : null}
             </div>
             {verdictConfidence != null ? (
-              <div className="relative mt-3 h-[5px] overflow-hidden rounded-full bg-[#f2f5f9]/[0.12]">
+              <div className="relative mt-3 h-[5px] overflow-hidden rounded-full bg-[#fafafa]/[0.12]">
                 <div
                   className={cn(
                     "h-full rounded-full",
@@ -734,14 +734,14 @@ export function LlmReasoning({
             {decision && !ai?.available && !noTrade ? (
               // Levels only mean something when a card exists: on NO TRADE the
               // engine fills them with the current price, which read as a bug.
-              <div className="relative mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.06]">
+              <div className="relative mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[#fafafa]/[0.08] bg-[#fafafa]/[0.06]">
                 {([
                   ["entry", decision.entry],
                   ["stop", decision.stop],
                   ["tp1", decision.tp1],
                 ] as const).map(([label, value]) => (
                   <div key={label} className="bg-[#1e242e] px-1.5 py-1.5 text-center">
-                    <p className="font-mono text-[9px] tracking-[0.14em] text-[#7c8794] uppercase">{label}</p>
+                    <p className="font-mono text-[9px] tracking-[0.14em] text-[#71717a] uppercase">{label}</p>
                     <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#e4e9ef]">{value ? fmtPrice(value, digits) : "—"}</p>
                   </div>
                 ))}
@@ -751,7 +751,7 @@ export function LlmReasoning({
               <button
                 type="button"
                 onClick={retrySynthesis}
-                className="relative mt-3 w-full rounded-xl bg-[#f0b90b] px-2 py-2 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#12161d] uppercase transition-colors hover:bg-[#ffe066]"
+                className="relative mt-3 w-full rounded-xl bg-[#e3af35] px-2 py-2 font-mono text-[11px] font-semibold tracking-[0.12em] text-[#101013] uppercase transition-colors hover:bg-[#ffe066]"
               >
                 retry synthesis
               </button>
@@ -784,7 +784,7 @@ export function LlmReasoning({
                     {dir.toLowerCase()}
                   </span>
                 ) : (
-                  <span className="ml-auto font-mono text-[10px] tracking-[0.10em] text-[#7c8794] uppercase">—</span>
+                  <span className="ml-auto font-mono text-[10px] tracking-[0.10em] text-[#71717a] uppercase">—</span>
                 )}
               </div>
               {lines.length ? (
@@ -797,7 +797,7 @@ export function LlmReasoning({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 font-mono text-[11px] text-[#8d99a6]">{desk.blurb}</p>
+                <p className="mt-1 font-mono text-[11px] text-[#a1a1aa]">{desk.blurb}</p>
               )}
             </div>
           );
@@ -805,10 +805,10 @@ export function LlmReasoning({
         </div>
 
         {settled && reasoning ? (
-          <div className="mt-3 rounded-2xl border border-[#f0b90b]/[0.16] bg-gradient-to-b from-[#14120d] to-[#1e242e] p-3">
+          <div className="mt-3 rounded-2xl border border-[#e3af35]/[0.16] bg-gradient-to-b from-[#14120d] to-[#1e242e] p-3">
             <div className="flex items-center gap-1.5">
-              <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#fbd34d] uppercase">
-                <Sparkles className="h-3 w-3 text-[#f0b90b]" /> model synthesis
+              <p className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-[#eec163] uppercase">
+                <Sparkles className="h-3 w-3 text-[#e3af35]" /> model synthesis
               </p>
               <button
                 type="button"
@@ -817,8 +817,8 @@ export function LlmReasoning({
                 className={cn(
                   "ml-auto rounded-full border px-1.5 py-[1px] font-mono text-[12px] tracking-[0.08em] uppercase transition",
                   deep
-                    ? "border-[#fbd34d]/40 bg-[#fbd34d]/10 text-[#6E5019]"
-                    : "border-[#f2f5f9]/[0.14] text-[#9aa6b5] hover:text-[#c2c9d2]",
+                    ? "border-[#eec163]/40 bg-[#eec163]/10 text-[#6E5019]"
+                    : "border-[#fafafa]/[0.14] text-[#9aa6b5] hover:text-[#c2c9d2]",
                 )}
                 title="Run the six-agent panel instead of one synthesis call. Slower, and every agent's report is shown."
               >
@@ -827,7 +827,7 @@ export function LlmReasoning({
             </div>
             <p className="mt-2 min-h-[40px] text-[12.5px] leading-[1.65] text-[#d3d8ce]">
               {asking ? (
-                <span className="text-[#8d99a6]">writing the synthesis…</span>
+                <span className="text-[#a1a1aa]">writing the synthesis…</span>
               ) : (
                 verdict?.text ?? "…"
               )}
@@ -840,7 +840,7 @@ export function LlmReasoning({
                     ? "text-[#3ddba4]"
                     : verdict.meta === "request failed"
                       ? "text-[#ff6b7d]"
-                      : "text-[#f5c542]",
+                      : "text-[#eec163]",
                 )}
                 title={verdict.detail ?? undefined}
               >
@@ -849,7 +849,7 @@ export function LlmReasoning({
                   <button
                     type="button"
                     onClick={retrySynthesis}
-                    className="ml-2 rounded border border-[#f2f5f9]/20 px-1 py-[1px] font-mono text-[10px] tracking-[0.08em] text-[#ccd3db] uppercase transition-colors hover:border-[#f0b90b]/40 hover:text-[#fbd34d]"
+                    className="ml-2 rounded border border-[#fafafa]/20 px-1 py-[1px] font-mono text-[10px] tracking-[0.08em] text-[#ccd3db] uppercase transition-colors hover:border-[#e3af35]/40 hover:text-[#eec163]"
                   >
                     retry
                   </button>
@@ -858,7 +858,7 @@ export function LlmReasoning({
             ) : null}
 
             {ai?.available ? (
-              <div className="mt-2 space-y-1.5 border-t border-[#f2f5f9]/[0.09] pt-2">
+              <div className="mt-2 space-y-1.5 border-t border-[#fafafa]/[0.09] pt-2">
                 <div className="flex items-center gap-1.5">
                   {/* The desk publishes five answers. BUY and SELL take the price,
                       the LIMIT pair rest at a level, and NO SETUP is a result. */}
@@ -870,8 +870,8 @@ export function LlmReasoning({
                         : aiReadSide === "SELL"
                           ? "text-[#f6465d]"
                           : aiReadSide
-                            ? "text-[#f0b90b]"
-                            : "text-[#8d99a6]",
+                            ? "text-[#e3af35]"
+                            : "text-[#a1a1aa]",
                     )}
                   >
                     {aiReadLabel}
@@ -881,16 +881,16 @@ export function LlmReasoning({
                       className={cn(
                         "rounded border px-1 py-[1px] font-mono text-[10px] tracking-[0.08em] uppercase",
                         ai.order_type === "LIMIT"
-                          ? "border-[#f0b90b]/40 text-[#fbd34d]"
+                          ? "border-[#e3af35]/40 text-[#eec163]"
                           : ai.order_type === "MARKET"
-                            ? "border-[#f2f5f9]/[0.16] text-[#aab2a6]"
-                            : "border-[#f2f5f9]/[0.12] text-[#8d99a6]",
+                            ? "border-[#fafafa]/[0.16] text-[#aab2a6]"
+                            : "border-[#fafafa]/[0.12] text-[#a1a1aa]",
                       )}
                     >
                       {ai.order_type === "LIMIT" ? "limit" : ai.order_type === "MARKET" ? "market" : "no card"}
                     </span>
                   ) : null}
-                  <span className="font-mono text-[11px] text-[#8d99a6]">
+                  <span className="font-mono text-[11px] text-[#a1a1aa]">
                     model {Math.round(ai.confidence * 100)}% · {ai.context.news.count} headlines ·{" "}
                     {ai.context.engines_run} engines
                   </span>
@@ -902,15 +902,15 @@ export function LlmReasoning({
                       {ai.levels.order_type === "LIMIT" ? "limit" : "entry"}{" "}
                       {fmtPrice(ai.levels.entry, digits)} · stop {fmtPrice(ai.levels.stop, digits)} · tp1{" "}
                       {fmtPrice(ai.levels.tp1, digits)} · tp2 {fmtPrice(ai.levels.tp2, digits)}
-                      <span className="text-[#8d99a6]"> ({ai.levels.rr}:1)</span>
+                      <span className="text-[#a1a1aa]"> ({ai.levels.rr}:1)</span>
                     </p>
                     {ai.levels.order_type === "LIMIT" ? (
-                      <p className="font-mono text-[11px] text-[#f0b90b]">
+                      <p className="font-mono text-[11px] text-[#e3af35]">
                         pending order — the models asked to rest at this level, the desk checked it
                       </p>
                     ) : null}
                     {ai.levels.entry_validation?.length ? (
-                      <p className="font-mono text-[11px] leading-relaxed text-[#f5c542]">
+                      <p className="font-mono text-[11px] leading-relaxed text-[#eec163]">
                         {ai.levels.entry_validation[0]}
                       </p>
                     ) : null}
@@ -918,12 +918,12 @@ export function LlmReasoning({
                 ) : ai.no_setup_reason || ai.awaiting?.length ? (
                   /* NO SETUP is an answer, so it gets a body: why there is no card
                      and what the desk is waiting for before it would publish one. */
-                  <div className="space-y-[2px] rounded-lg border border-[#f2f5f9]/[0.10] bg-[#f2f5f9]/[0.03] px-2 py-1.5">
+                  <div className="space-y-[2px] rounded-lg border border-[#fafafa]/[0.10] bg-[#fafafa]/[0.03] px-2 py-1.5">
                     {ai.no_setup_reason ? (
                       <p className="font-mono text-[11px] leading-relaxed text-[#ccd3db]">{ai.no_setup_reason}</p>
                     ) : null}
                     {ai.awaiting?.length ? (
-                      <p className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+                      <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                         waiting for: {ai.awaiting.slice(0, 3).join(" · ")}
                       </p>
                     ) : null}
@@ -932,10 +932,10 @@ export function LlmReasoning({
 
                 {ai.context.news.items.length ? (
                   <div>
-                    <p className="font-mono text-[11px] tracking-[0.12em] text-[#8d99a6] uppercase">headlines the model read</p>
+                    <p className="font-mono text-[11px] tracking-[0.12em] text-[#a1a1aa] uppercase">headlines the model read</p>
                     <ul className="mt-0.5 space-y-[1px]">
                       {ai.context.news.items.slice(0, 3).map((item) => (
-                        <li key={item.title} className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+                        <li key={item.title} className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                           › {item.title.length > 78 ? `${item.title.slice(0, 78)}…` : item.title}{" "}
                           <span className="text-[#9aa6b5]">[{item.source}, {item.age_minutes}m]</span>
                         </li>
@@ -943,19 +943,19 @@ export function LlmReasoning({
                     </ul>
                   </div>
                 ) : (
-                  <p className="font-mono text-[11px] text-[#f5c542]">no headlines were available for this read</p>
+                  <p className="font-mono text-[11px] text-[#eec163]">no headlines were available for this read</p>
                 )}
 
                 {ai.macro_read ? (
-                  <p className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
-                    <span className="text-[#8d99a6]">macro:</span> {ai.macro_read}
+                  <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
+                    <span className="text-[#a1a1aa]">macro:</span> {ai.macro_read}
                   </p>
                 ) : null}
 
                 {ai.risks.length ? (
                   <ul className="space-y-[1px]">
                     {ai.risks.slice(0, 2).map((risk) => (
-                      <li key={risk} className="font-mono text-[11px] leading-relaxed text-[#f5c542]">
+                      <li key={risk} className="font-mono text-[11px] leading-relaxed text-[#eec163]">
                         ! {risk}
                       </li>
                     ))}
@@ -965,7 +965,7 @@ export function LlmReasoning({
                 {ai.panel ? <PanelBlock panel={ai.panel} elapsed={ai.elapsed_ms} /> : null}
 
                 {ai.gate ? (
-                  <p className="font-mono text-[11px] leading-relaxed text-[#f5c542]">gate: {ai.gate}</p>
+                  <p className="font-mono text-[11px] leading-relaxed text-[#eec163]">gate: {ai.gate}</p>
                 ) : null}
                 {ai.error ? (
                   <p className="font-mono text-[11px] leading-relaxed text-[#8a6f6f]">model: {ai.error}</p>
@@ -978,29 +978,29 @@ export function LlmReasoning({
       )}
 
       {!reasoning && !running && !asking ? (
-        <div className="relative mx-3 mb-3 shrink-0 overflow-hidden rounded-2xl border border-[#f2f5f9]/[0.09] bg-gradient-to-b from-[#2b3440] to-[#1e242e] p-3.5">
-          <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/40 to-transparent" />
+        <div className="relative mx-3 mb-3 shrink-0 overflow-hidden rounded-2xl border border-[#fafafa]/[0.09] bg-gradient-to-b from-[#2b3440] to-[#1e242e] p-3.5">
+          <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#e3af35]/40 to-transparent" />
           {/* A token, not a hex: this card sits in the desk shell, which has a light
               theme, and a near-white literal measured 1.2:1 there. */}
           <p className="font-mono text-[12px] tracking-[0.04em] text-[var(--text-1)]">No read on this chart yet.</p>
           <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#9aa6b5]">
             Five desks — signal, technical, fundamentals, sentiment, news — then one verdict.
           </p>
-          <p className="mt-2 font-mono text-[11px] tracking-[0.06em] text-[#8d99a6]">
-            Press <span className="text-[#f0b90b]">Analyze</span> or <span className="text-[#f0b90b]">Best setup</span> under the chart.
+          <p className="mt-2 font-mono text-[11px] tracking-[0.06em] text-[#a1a1aa]">
+            Press <span className="text-[#e3af35]">Analyze</span> or <span className="text-[#e3af35]">Best setup</span> under the chart.
           </p>
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#141a26] to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#17171b] to-transparent" />
 
       {reasoning || memory ? (
-        <footer className="mt-auto shrink-0 border-t border-[#f2f5f9]/[0.09] px-3 pt-2 pb-2.5">
+        <footer className="mt-auto shrink-0 border-t border-[#fafafa]/[0.09] px-3 pt-2 pb-2.5">
           {/* Self-learning, stated plainly: the same numbers the model is handed.
               Demo rows are named and excluded — they never teach. */}
           {memory ? (
             <p
-              className="mb-1 truncate font-mono text-[11px] text-[#7c8794]"
+              className="mb-1 truncate font-mono text-[11px] text-[#71717a]"
               title={
                 memory.lessons.length
                   ? memory.lessons.map((lesson) => `• ${lesson.statement} [n=${lesson.sample_size}]`).join("\n")
@@ -1013,7 +1013,7 @@ export function LlmReasoning({
               {memory.demo.closed ? ` · ${memory.demo.closed} demo excluded` : ""}
             </p>
           ) : null}
-          <p className="truncate font-mono text-[11px] text-[#8d99a6]">
+          <p className="truncate font-mono text-[11px] text-[#a1a1aa]">
             {reasoning ? `${reasoning.sources.engine} · ${reasoning.bars} closed bars · no advice` : "no read on this chart yet"}
           </p>
         </footer>

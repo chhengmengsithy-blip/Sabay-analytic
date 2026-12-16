@@ -19,7 +19,7 @@ export function Async<T>({
 }) {
   if (query.loading && query.data === null) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-[#f2f5f9]/[0.08] bg-white/[0.03] px-4 py-6 text-[14px] text-[#8d99a6]">
+      <div className="flex items-center gap-2 rounded-xl border border-[#fafafa]/[0.08] bg-white/[0.03] px-4 py-6 text-[14px] text-[#a1a1aa]">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         Loading from the desk…
         {skeleton}
@@ -40,7 +40,7 @@ export function Async<T>({
           <button
             type="button"
             onClick={query.reload}
-            className="inline-flex min-h-6 items-center gap-1.5 rounded-lg border border-[#f2f5f9]/[0.14] px-3 py-1.5 text-[13px] text-[#d5dbd1] hover:border-[#f0b90b]/40"
+            className="inline-flex min-h-6 items-center gap-1.5 rounded-lg border border-[#fafafa]/[0.14] px-3 py-1.5 text-[13px] text-[#d5dbd1] hover:border-[#e3af35]/40"
           >
             <RefreshCw className="h-3 w-3" />
             Retry
@@ -59,7 +59,7 @@ export function Async<T>({
   }
 
   if (query.data === null) {
-    return <div className="rounded-xl border border-[#f2f5f9]/[0.08] px-4 py-5 text-[14px] text-[#8d99a6]">No data.</div>;
+    return <div className="rounded-xl border border-[#fafafa]/[0.08] px-4 py-5 text-[14px] text-[#a1a1aa]">No data.</div>;
   }
 
   return (

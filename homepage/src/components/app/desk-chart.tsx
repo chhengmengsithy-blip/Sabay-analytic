@@ -229,7 +229,7 @@ export function DeskChart({ symbol, timeframe, levels = [], height = 340, count 
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[13px] tracking-[0.12em] text-[#8d99a6] uppercase">
+          <span className="font-mono text-[13px] tracking-[0.12em] text-[#a1a1aa] uppercase">
             {symbol} · {timeframe} · close
           </span>
           <span
@@ -257,7 +257,7 @@ export function DeskChart({ symbol, timeframe, levels = [], height = 340, count 
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded-md border border-[#f2f5f9]/[0.12] p-1.5 text-[#9aa6b5] transition-colors hover:border-[#f0b90b]/40 hover:text-[#f5c542]"
+            className="rounded-md border border-[#fafafa]/[0.12] p-1.5 text-[#9aa6b5] transition-colors hover:border-[#e3af35]/40 hover:text-[#eec163]"
             aria-label="Refresh candles"
           >
             <RefreshCw className="h-3 w-3" />
@@ -281,7 +281,7 @@ export function DeskChart({ symbol, timeframe, levels = [], height = 340, count 
 
       {!smdiCrypto ? <FeedStatus feed={live} symbol={symbol} digits={meta.digits} /> : null}
 
-      <p className="font-mono text-[12px] tracking-[0.08em] text-[#7c8794]">
+      <p className="font-mono text-[12px] tracking-[0.08em] text-[#71717a]">
         {levels.length > 0
           ? "Entry dashed gold · stop solid red · targets dashed green"
           : "Scroll to zoom · drag to pan"}

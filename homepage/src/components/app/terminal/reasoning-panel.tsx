@@ -27,7 +27,7 @@ function Section({
   tone?: "neutral" | "good" | "warn" | "bad";
 }) {
   const tint =
-    tone === "good" ? "text-[#0ecb81]" : tone === "warn" ? "text-[#ff9f43]" : tone === "bad" ? "text-[#f6465d]" : "text-[#f0b90b]";
+    tone === "good" ? "text-[#0ecb81]" : tone === "warn" ? "text-[#ff9f43]" : tone === "bad" ? "text-[#f6465d]" : "text-[#e3af35]";
   const chipBg =
     tone === "good"
       ? "bg-[#0ecb81]/[0.12]"
@@ -35,9 +35,9 @@ function Section({
         ? "bg-[#ff9f43]/[0.12]"
         : tone === "bad"
           ? "bg-[#f6465d]/[0.12]"
-          : "bg-[#f0b90b]/[0.10]";
+          : "bg-[#e3af35]/[0.10]";
   return (
-    <section className="border-t border-[#f2f5f9]/[0.06] px-3 py-2.5 first:border-t-0">
+    <section className="border-t border-[#fafafa]/[0.06] px-3 py-2.5 first:border-t-0">
       <header className="mb-1.5 flex items-center gap-1.5">
         <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md", chipBg)}>
           <Icon className={cn("h-3 w-3", tint)} />
@@ -45,7 +45,7 @@ function Section({
         {/* h2, not h3: these are the panel's top-level sections, and an h3 under the
             page's h1 skipped a level for anyone navigating by heading. */}
         <h2 className="font-mono text-[11px] tracking-[0.16em] text-[#9aa6b5] uppercase">{title}</h2>
-        {count !== undefined ? <span className="ml-auto font-mono text-[11px] text-[#8d99a6]">{count}</span> : null}
+        {count !== undefined ? <span className="ml-auto font-mono text-[11px] text-[#a1a1aa]">{count}</span> : null}
       </header>
       {children}
     </section>
@@ -57,7 +57,7 @@ function Row({ e }: { e: Evidence }) {
   const tone = vote > 0.15 ? "text-[#0ecb81]" : vote < -0.15 ? "text-[#f6465d]" : "text-[#9aa6b5]";
   return (
     <div className="flex items-baseline justify-between gap-2 py-[3px]">
-      <span className="min-w-0 truncate font-mono text-[11px] text-[#8d99a6]">{e.label}</span>
+      <span className="min-w-0 truncate font-mono text-[11px] text-[#a1a1aa]">{e.label}</span>
       <span className="flex shrink-0 items-baseline gap-1.5">
         <span className={cn("font-mono text-[11px]", tone)}>{e.state}</span>
         {e.value ? <span className="font-mono text-[11px] tabular-nums text-[#9aa6b5]">{e.value}</span> : null}
@@ -83,13 +83,13 @@ export function ReasoningPanel({
     return (
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5">
-          <Brain className="h-3.5 w-3.5 text-[#f0b90b]" />
+          <Brain className="h-3.5 w-3.5 text-[#e3af35]" />
           <span className="font-mono text-[12px] tracking-[0.16em] text-[#9aa6b5] uppercase">AI reasoning</span>
         </div>
         <div className="space-y-2 p-3">
           {["Reading 4 timeframes", "Weighing technical evidence", "Checking ICT / SMC", "Writing the decision"].map((s) => (
             <div key={s} className="flex items-center gap-2">
-              <span className="h-1 w-1 rounded-full bg-[#f0b90b]" />
+              <span className="h-1 w-1 rounded-full bg-[#e3af35]" />
               <span className="font-mono text-[11px] text-[#667484]">{s}</span>
             </div>
           ))}
@@ -129,10 +129,10 @@ export function ReasoningPanel({
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
-      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.06] bg-[#141a26]/95 px-3 py-2.5 backdrop-blur">
-        <Brain className="h-3.5 w-3.5 text-[#f0b90b]" />
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.06] bg-[#17171b]/95 px-3 py-2.5 backdrop-blur">
+        <Brain className="h-3.5 w-3.5 text-[#e3af35]" />
         <span className="font-mono text-[12px] tracking-[0.16em] text-[#9aa6b5] uppercase">AI reasoning</span>
-        <span className="ml-auto font-mono text-[11px] tracking-[0.1em] text-[#8d99a6] uppercase">
+        <span className="ml-auto font-mono text-[11px] tracking-[0.1em] text-[#a1a1aa] uppercase">
           {data.sources.timeframes.join(" / ")}
         </span>
       </div>
@@ -140,24 +140,24 @@ export function ReasoningPanel({
       {/* final decision — the hero: direction-colored glow, icon chip, gold hairline */}
       <div
         className={cn(
-          "relative overflow-hidden border-b border-[#f2f5f9]/[0.08] px-3 py-3.5",
-          buy ? "bg-[#0ecb81]/[0.06]" : sell ? "bg-[#f6465d]/[0.06]" : "bg-[#f2f5f9]/[0.02]",
+          "relative overflow-hidden border-b border-[#fafafa]/[0.08] px-3 py-3.5",
+          buy ? "bg-[#0ecb81]/[0.06]" : sell ? "bg-[#f6465d]/[0.06]" : "bg-[#fafafa]/[0.02]",
         )}
       >
-        <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/40 to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#e3af35]/40 to-transparent" />
         <div
           aria-hidden
           className={cn(
             "pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full blur-3xl",
-            buy ? "bg-[#0ecb81]/[0.16]" : sell ? "bg-[#f6465d]/[0.16]" : "bg-[#f0b90b]/[0.10]",
+            buy ? "bg-[#0ecb81]/[0.16]" : sell ? "bg-[#f6465d]/[0.16]" : "bg-[#e3af35]/[0.10]",
           )}
         />
         <div className="relative flex items-center justify-between">
           <div className="flex items-center gap-1.5">
-            <Target className="h-3 w-3 text-[#f0b90b]" />
+            <Target className="h-3 w-3 text-[#e3af35]" />
             <span className="font-mono text-[11px] tracking-[0.16em] text-[#9aa6b5] uppercase">Final decision</span>
           </div>
-          <span className="font-mono text-[11px] text-[#8d99a6]">score {d.score > 0 ? "+" : ""}{d.score.toFixed(1)}</span>
+          <span className="font-mono text-[11px] text-[#a1a1aa]">score {d.score > 0 ? "+" : ""}{d.score.toFixed(1)}</span>
         </div>
         <div className="relative mt-2 flex items-end justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -168,7 +168,7 @@ export function ReasoningPanel({
                   ? "bg-[#0ecb81]/[0.14] text-[#25dca0]"
                   : sell
                     ? "bg-[#f6465d]/[0.14] text-[#ff6b7d]"
-                    : "bg-[#f2f5f9]/[0.07] text-[#ccd3db]",
+                    : "bg-[#fafafa]/[0.07] text-[#ccd3db]",
               )}
             >
               {buy ? <TrendingUp className="h-5 w-5" /> : sell ? <TrendingDown className="h-5 w-5" /> : <Minus className="h-5 w-5" />}
@@ -189,13 +189,13 @@ export function ReasoningPanel({
                 ? "border-[#0ecb81]/30 bg-[#0ecb81]/[0.08] text-[#25dca0]"
                 : sell
                   ? "border-[#f6465d]/30 bg-[#f6465d]/[0.08] text-[#ff6b7d]"
-                  : "border-[#f2f5f9]/[0.12] bg-[#f2f5f9]/[0.05] text-[#ccd3db]",
+                  : "border-[#fafafa]/[0.12] bg-[#fafafa]/[0.05] text-[#ccd3db]",
             )}
           >
             {d.confidence}%
           </span>
         </div>
-        <div className="relative mt-2.5 h-[5px] overflow-hidden rounded-full bg-[#f2f5f9]/[0.10]">
+        <div className="relative mt-2.5 h-[5px] overflow-hidden rounded-full bg-[#fafafa]/[0.10]">
           <div
             className={cn("h-full rounded-full", buy ? "bg-[#0ecb81]" : sell ? "bg-[#f6465d]" : "bg-[#98a3b0]")}
             style={{ width: `${d.confidence}%` }}
@@ -203,7 +203,7 @@ export function ReasoningPanel({
         </div>
 
         {!noTrade ? (
-          <div className="relative mt-2.5 grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.06]">
+          <div className="relative mt-2.5 grid grid-cols-4 gap-px overflow-hidden rounded-xl border border-[#fafafa]/[0.08] bg-[#fafafa]/[0.06]">
             {[
               ["Entry", fmtPrice(d.entry, digits), "#eff1ed"],
               ["Stop", fmtPrice(d.stop, digits), "var(--bear)"],
@@ -211,7 +211,7 @@ export function ReasoningPanel({
               ["TP 2", fmtPrice(d.tp2, digits), "var(--bull)"],
             ].map(([k, v, c]) => (
               <div key={k} className="bg-[#1e242e] px-1.5 py-1.5 text-center">
-                <p className="font-mono text-[9px] tracking-[0.12em] text-[#7c8794] uppercase">{k}</p>
+                <p className="font-mono text-[9px] tracking-[0.12em] text-[#71717a] uppercase">{k}</p>
                 <p className="mt-0.5 font-mono text-[11px] tabular-nums" style={{ color: c }}>
                   {v}
                 </p>
@@ -219,7 +219,7 @@ export function ReasoningPanel({
             ))}
           </div>
         ) : (
-          <p className="mt-2 font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+          <p className="mt-2 font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
             No card: the evidence does not clear the desk threshold. Waiting is the position.
           </p>
         )}
@@ -270,7 +270,7 @@ export function ReasoningPanel({
           ) : null}
           <div className="mt-2 space-y-[3px] border-t border-white/[0.06] pt-1.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-mono text-[11px] text-[#8d99a6]">
+              <span className="font-mono text-[11px] text-[#a1a1aa]">
                 {data.htf?.timeframe ?? "higher"} timeframe
               </span>
               <span
@@ -288,7 +288,7 @@ export function ReasoningPanel({
             </div>
             {d.order_type && d.order_type !== "NONE" ? (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-[11px] text-[#8d99a6]">order</span>
+                <span className="font-mono text-[11px] text-[#a1a1aa]">order</span>
                 <span className="font-mono text-[11px] text-[#ccd3db]">
                   {d.order_type}
                   {d.entry_zone ? ` · ${d.entry_zone.kind}` : ""}
@@ -297,19 +297,19 @@ export function ReasoningPanel({
             ) : null}
             {data.audit?.ok === true ? (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-[11px] text-[#8d99a6]">level audit</span>
+                <span className="font-mono text-[11px] text-[#a1a1aa]">level audit</span>
                 <span className="font-mono text-[11px] text-[#0ecb81]">
                   passed · {data.audit.rr_tp1}R
                 </span>
               </div>
             ) : data.audit?.ok === false ? (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-[11px] text-[#8d99a6]">level audit</span>
+                <span className="font-mono text-[11px] text-[#a1a1aa]">level audit</span>
                 <span className="font-mono text-[11px] text-[#f6465d]">failed · {data.audit.failed.join(", ")}</span>
               </div>
             ) : null}
             {data.freshness?.market_closed ? (
-              <p className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+              <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                 Session closed — this is the last price of the week, not a dead feed.
               </p>
             ) : data.freshness?.stale ? (
@@ -346,7 +346,7 @@ export function ReasoningPanel({
               <span className="font-mono text-[11px] text-[#9aa6b5]">no directional verdict</span>
             )}
             {data.strategy.duration_ms !== undefined ? (
-              <span className="ml-auto font-mono text-[11px] text-[#8d99a6]">
+              <span className="ml-auto font-mono text-[11px] text-[#a1a1aa]">
                 {data.strategy.duration_ms}ms
               </span>
             ) : null}
@@ -354,7 +354,7 @@ export function ReasoningPanel({
           {data.strategy.evidence.length > 0 ? (
             <ul className="mt-1.5 space-y-1">
               {data.strategy.evidence.slice(0, 3).map((item, index) => (
-                <li key={`${item.kind}-${index}`} className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+                <li key={`${item.kind}-${index}`} className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                   {item.statement}
                 </li>
               ))}
@@ -399,9 +399,9 @@ export function ReasoningPanel({
           {ai.context.news.items.length ? (
             <ul className="mt-1.5 space-y-[1px]">
               {ai.context.news.items.slice(0, 3).map((item) => (
-                <li key={item.title} className="font-mono text-[11px] leading-relaxed text-[#8d99a6]">
+                <li key={item.title} className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                   · {item.title.length > 76 ? `${item.title.slice(0, 76)}…` : item.title}{" "}
-                  <span className="text-[#8d99a6]">
+                  <span className="text-[#a1a1aa]">
                     [{item.source}, {item.age_minutes}m]
                   </span>
                 </li>
@@ -412,7 +412,7 @@ export function ReasoningPanel({
           )}
 
           {ai.macro_read ? (
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#8d99a6]">{ai.macro_read}</p>
+            <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#a1a1aa]">{ai.macro_read}</p>
           ) : null}
           {ai.risks.slice(0, 2).map((risk) => (
             <p key={risk} className="mt-1 font-mono text-[11px] leading-relaxed text-[#e8c79a]">
@@ -428,7 +428,7 @@ export function ReasoningPanel({
         <ol className="space-y-1">
           {data.main_reasons.map((r, i) => (
             <li key={r} className="flex gap-1.5 font-mono text-[11px] leading-relaxed text-[#ccd3db]">
-              <span className="text-[#8d99a6]">{i + 1}.</span>
+              <span className="text-[#a1a1aa]">{i + 1}.</span>
               <span>{r}</span>
             </li>
           ))}
@@ -474,7 +474,7 @@ export function ReasoningPanel({
               >
                 {m.state === "BUY" ? "▲" : m.state === "SELL" ? "▼" : "•"} {m.state === "NEUTRAL" ? "FLAT" : m.state}
               </p>
-              <p className="font-mono text-[11px] text-[#8d99a6]">{m.value}</p>
+              <p className="font-mono text-[11px] text-[#a1a1aa]">{m.value}</p>
             </div>
           ))}
         </div>
@@ -506,7 +506,7 @@ export function ReasoningPanel({
       </Section>
 
       <div className="mt-auto border-t border-white/[0.06] px-3 py-2">
-        <p className="font-mono text-[11px] leading-relaxed tracking-[0.06em] text-[#8d99a6]">
+        <p className="font-mono text-[11px] leading-relaxed tracking-[0.06em] text-[#a1a1aa]">
           {data.sources.engine} · {data.bars} closed bars · recomputed on every candle close. Analysis, not advice.
         </p>
       </div>

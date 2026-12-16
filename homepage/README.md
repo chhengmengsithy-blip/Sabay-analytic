@@ -167,6 +167,12 @@ Both themes are first-class. Nothing branches on the theme inside a component:
 components read semantic tokens, and the tokens swap under
 `html[data-theme="light"]`.
 
+Dark is the **Amber Dark** palette: zinc ground `#09090b`, card
+`#101013`, raised `#17171b`, accent surface `#1c1c21`, ink `#fafafa` / `#d4d4d8`
+/ `#a1a1aa` / `#71717a`, hairlines at white 8 / 14 / 22 %, and the amber accent
+`#e3af35` with `#c2820a` dim. Its ring colour became our accent; the greys stayed
+surfaces. Light stays the warm paper theme it always was.
+
 | Layer | File | What it owns |
 |---|---|---|
 | Tokens | `src/styles/theme.css` | Surface ramp, text ramp, hairlines, accents, market semantics, chart colours, motion. Also the **overlay ramp** (`--overlay-rgb`, `--overlay-1..3`), the inverted-fill pair (`--ink-solid` / `--ink-solid-on`) and chrome tokens (`--chrome-bg`, `--lattice`, `--ground-bloom-*`). |
@@ -201,6 +207,20 @@ The audit resolves each node's real painted background (canvas, so `oklab()`
 and `color-mix()` are handled), skips gradient-backed cards it cannot measure,
 and lists every visible text node below 2.2:1. Current state: **0 findings on
 every route, in both themes.**
+
+### Desk chrome (rail + topbar)
+
+The rail and topbar follow a standard dashboard-sidebar layout, on our tokens:
+
+| Piece | Behaviour |
+|---|---|
+| Brand block | `public/brand/sabay-lockup-768.png` at 132 × 108. Static: it is an `<img>`, not a button, so it opens no menu and navigates nowhere. |
+| Groups | Uppercase 11 px headings (`Trade`, `Read the market`, `Account`, + `Staff` for admins), 6 px rows at 13 px. |
+| Research | Collapsible parent; opens itself when one of its children is the current route. `Chart analyzer`, `News signals` and `News` are label-only — no glyphs. |
+| Count pill | The Signals row carries the remaining daily signals, and only when it is under 100: six figures of VIP headroom is noise, not a count. |
+| Collapse | Desktop only, persisted in `localStorage["sabay-rail"]`; a phone gets a drawer instead. |
+| Search | There is **no search row in the rail**. The command palette opens from the top-bar field or `⌘K` / `Ctrl-K`. |
+| Focus | No focus outline anywhere. Fields lift their border, rail rows take a background tint, the palette moves its own cursor. |
 
 ## Deleting trades
 

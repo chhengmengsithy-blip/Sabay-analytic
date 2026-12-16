@@ -48,11 +48,11 @@ const RAIL_2 = [
 export function SabayRail() {
   const pathname = usePathname();
   return (
-    <nav className="flex w-[62px] shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-[#12161d] py-3">
+    <nav className="flex w-[62px] shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-[#101013] py-3">
       <Link
         href="/dashboard"
         aria-label="SABAY Analytics"
-        className="mb-2 grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-[#f0b90b] to-[#c9970d] text-[14px] font-extrabold tracking-tight text-[#0b0e13]"
+        className="mb-2 grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-[#e3af35] to-[#c2820a] text-[14px] font-extrabold tracking-tight text-[#09090b]"
       >
         S
       </Link>
@@ -70,7 +70,7 @@ export function SabayRail() {
               on ? "bg-white/[0.08] text-[#f2f6fb]" : "text-[#6f7f92] hover:bg-white/[0.04] hover:text-[#c2cfdd]",
             )}
           >
-            {on ? <span className="absolute -left-[10px] h-4 w-[2px] rounded-full bg-[#f0b90b]" /> : null}
+            {on ? <span className="absolute -left-[10px] h-4 w-[2px] rounded-full bg-[#e3af35]" /> : null}
             <Icon className="h-[16px] w-[16px]" />
           </Link>
         );
@@ -87,7 +87,7 @@ export function SabayRail() {
             aria-label={item.label}
             className={cn(
               "grid h-9 w-9 place-items-center rounded-lg transition-colors",
-              on ? "bg-white/[0.08] text-[#f2f6fb]" : "text-[#93a3b5] hover:bg-white/[0.04] hover:text-[#c2cfdd]",
+              on ? "bg-white/[0.08] text-[#f2f6fb]" : "text-[#a1a1aa] hover:bg-white/[0.04] hover:text-[#c2cfdd]",
             )}
           >
             <Icon className="h-[16px] w-[16px]" />
@@ -95,7 +95,7 @@ export function SabayRail() {
         );
       })}
       <div className="mt-auto flex flex-col items-center gap-2">
-        <span className="grid h-7 w-7 place-items-center rounded-full border border-[#f0b90b]/30 bg-[#f0b90b]/10 font-mono text-[11px] text-[#ffe066]">
+        <span className="grid h-7 w-7 place-items-center rounded-full border border-[#e3af35]/30 bg-[#e3af35]/10 font-mono text-[11px] text-[#ffe066]">
           RT
         </span>
       </div>
@@ -145,12 +145,12 @@ export function Watchlist({
             >
               <span className="min-w-0">
                 <span className="flex items-center gap-1.5">
-                  {on ? <span className="h-3 w-[2px] rounded-full bg-[#f0b90b]" /> : <span className="h-3 w-[2px]" />}
+                  {on ? <span className="h-3 w-[2px] rounded-full bg-[#e3af35]" /> : <span className="h-3 w-[2px]" />}
                   <span className={cn("font-mono text-[12px] tracking-[0.02em]", on ? "text-[#f2f6fb]" : "text-[#c2cfdd]")}>
                     {s.id}
                   </span>
                 </span>
-                <span className="ml-[14px] block font-mono text-[11px] tracking-[0.1em] text-[#93a3b5] uppercase">
+                <span className="ml-[14px] block font-mono text-[11px] tracking-[0.1em] text-[#a1a1aa] uppercase">
                   {s.label} · {s.session}
                 </span>
               </span>
@@ -203,7 +203,7 @@ export function EconStrip({
       {!available ? (
         <span className="font-mono text-[11px] text-[#ff9f43]">calendar unavailable — markers hidden, not guessed</span>
       ) : upcoming.length === 0 ? (
-        <span className="font-mono text-[11px] text-[#93a3b5]">no high-impact release in the next window</span>
+        <span className="font-mono text-[11px] text-[#a1a1aa]">no high-impact release in the next window</span>
       ) : (
         upcoming.slice(0, 5).map((e) => (
           <span
@@ -242,7 +242,7 @@ export function StatusBar({
   decision: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/[0.06] bg-[#12161d] px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-[#6f7f92] uppercase">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/[0.06] bg-[#101013] px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-[#6f7f92] uppercase">
       <span className="flex items-center gap-1.5">
         <span className={cn("h-1 w-1 rounded-full", live ? "bg-[#0ecb81]" : "bg-[#ff9f43]")} />
         {live ? "feed live" : "feed offline"}
@@ -298,7 +298,7 @@ export function TopBar({
               className={cn(
                 "flex shrink-0 items-center gap-1.5 rounded-md border px-1.5 py-[3px] font-mono text-[11px] transition-colors",
                 on
-                  ? "border-[#f0b90b]/40 bg-[#f0b90b]/10 text-[#f2f6fb]"
+                  ? "border-[#e3af35]/40 bg-[#e3af35]/10 text-[#f2f6fb]"
                   : "border-transparent text-[#8b9aac] hover:bg-white/[0.04]",
               )}
             >
@@ -319,7 +319,7 @@ export function TopBar({
           type="button"
           onClick={onAnalyze}
           disabled={busy}
-          className="flex items-center gap-1.5 rounded-md bg-gradient-to-b from-[#f3e2be] to-[#d4a017] px-2.5 py-1 text-[12px] font-semibold text-[#1a1d23] disabled:opacity-60"
+          className="flex items-center gap-1.5 rounded-md bg-gradient-to-b from-[#f6e6c8] to-[#c2820a] px-2.5 py-1 text-[12px] font-semibold text-[#1a1d23] disabled:opacity-60"
         >
           <Brain className="h-3 w-3" />
           {busy ? "Analyzing" : "Analyze"}
@@ -335,7 +335,7 @@ export function TopBar({
 export function EconBadge({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" | "flat" }) {
   return (
     <div className="rounded-md border border-white/[0.07] bg-[#0C1018] px-2 py-1.5">
-      <p className="font-mono text-[11px] tracking-[0.14em] text-[#93a3b5] uppercase">{label}</p>
+      <p className="font-mono text-[11px] tracking-[0.14em] text-[#a1a1aa] uppercase">{label}</p>
       <p
         className={cn(
           "mt-0.5 font-mono text-[12px] tabular-nums",

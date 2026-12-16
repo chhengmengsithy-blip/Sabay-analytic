@@ -48,7 +48,7 @@
 .btn-gold:hover { background: #f2f2f2; }
 .btn-ghost { color: #e2e8f0; background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.12); }
 .btn-ghost:hover { background: rgba(255, 255, 255, 0.08); color: #fff; border-color: rgba(255, 255, 255, 0.22); }
-.btn-gold:focus-visible, .btn-ghost:focus-visible { outline-offset: 2px; outline: 2px solid rgba(255, 255, 255, 0.35); }
+.btn-gold:focus-visible, .btn-ghost:focus-visible { outline: none; }
 
 .btn-shine { position: relative; overflow: hidden; }
 .btn-shine:after {

@@ -65,9 +65,9 @@ export default function SignalsPage() {
       </Async>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Filter className="h-3.5 w-3.5 text-[#7c8794]" />
+        <Filter className="h-3.5 w-3.5 text-[#71717a]" />
         <Tabs tabs={SYMBOL_TABS} active={symbol} onChange={setSymbol} />
-        <span className="mx-1 h-4 w-px bg-[#f2f5f9]/10" />
+        <span className="mx-1 h-4 w-px bg-[#fafafa]/10" />
         <Tabs tabs={OUTCOME_TABS} active={outcome} onChange={setOutcome} />
       </div>
 
@@ -90,14 +90,14 @@ export default function SignalsPage() {
                   <Panel
                     key={row.id}
                     className={cn(
-                      "!p-0 border-l-2 transition-colors hover:border-[#f0b90b]/40",
+                      "!p-0 border-l-2 transition-colors hover:border-[#e3af35]/40",
                       row.direction === "BUY" ? "border-l-[#0ecb81]/60" : "border-l-[#f6465d]/60",
                     )}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f2f5f9]/[0.08] px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#fafafa]/[0.08] px-4 py-2.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[14px] text-[#f2f5f9]">{row.symbol}</span>
-                        <span className="font-mono text-[13px] text-[#7c8794]">{row.timeframe}</span>
+                        <span className="font-mono text-[14px] text-[#fafafa]">{row.symbol}</span>
+                        <span className="font-mono text-[13px] text-[#71717a]">{row.timeframe}</span>
                         <Badge tone="neutral">{row.playbook}</Badge>
                         <Badge tone={row.direction === "BUY" ? "bull" : "bear"}>{row.direction}</Badge>
                         {row.conviction === "High" ? <Badge tone="gold">High conviction</Badge> : null}
@@ -106,7 +106,7 @@ export default function SignalsPage() {
                         {closed ? `${win ? "Win" : "Loss"}${row.r_multiple !== null ? ` · ${row.r_multiple > 0 ? "+" : ""}${row.r_multiple}R` : ""}` : row.filled ? "Open" : "Not filled"}
                       </Badge>
                     </div>
-                    <div className="grid grid-cols-3 gap-px bg-[#f2f5f9]/[0.03] sm:grid-cols-6">
+                    <div className="grid grid-cols-3 gap-px bg-[#fafafa]/[0.03] sm:grid-cols-6">
                       {[
                         ["Entry", formatPrice(row.entry, 2)],
                         ["Target", formatPrice(row.target, 2)],
@@ -115,8 +115,8 @@ export default function SignalsPage() {
                         ["Closed", row.closed_at ? new Date(row.closed_at).toLocaleDateString("en-GB") : "—"],
                         ["State", row.state],
                       ].map(([label, value]) => (
-                        <div key={label} className="bg-[#141a26] px-3 py-2">
-                          <p className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
+                        <div key={label} className="bg-[#17171b] px-3 py-2">
+                          <p className="font-mono text-[11px] tracking-[0.12em] text-[#71717a] uppercase">{label}</p>
                           <p
                             className={cn(
                               "mt-0.5 truncate font-mono text-[13px] tabular-nums",
@@ -125,7 +125,7 @@ export default function SignalsPage() {
                                   ? win
                                     ? "text-[#25dca0]"
                                     : "text-[#ff6b7d]"
-                                  : "text-[#fbd34d]"
+                                  : "text-[#eec163]"
                                 : "text-[#d5dbd1]",
                             )}
                           >

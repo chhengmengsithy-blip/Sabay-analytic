@@ -13,19 +13,19 @@
 :root {
   /* paper + surfaces */
   --d3-bg: #060a14;
-  --d3-surface: #10151c;
-  --d3-surface-2: #12161d;
+  --d3-surface: #101013;
+  --d3-surface-2: #101013;
   --d3-line: rgba(var(--overlay-rgb), 0.09);
   --d3-line-2: rgba(var(--overlay-rgb), 0.16);
 
   /* ink ramp — measured against --d3-surface */
   --d3-text: #f0f3ec; /* 16.9:1 */
   --d3-text-2: #c3cabf; /* 9.1:1 */
-  --d3-text-3: #8d99a6; /* 5.1:1 */
+  --d3-text-3: #a1a1aa; /* 5.1:1 */
 
   /* one accent, plus print-like market colours */
-  --d3-gold: #f0b90b;
-  --d3-gold-soft: rgba(240, 185, 11, 0.12);
+  --d3-gold: #e3af35;
+  --d3-gold-soft: rgba(227, 175, 53, 0.12);
   --d3-jade: #0ecb81;
   --d3-jade-soft: rgba(14, 203, 129, 0.12);
   --d3-coral: #f6465d;
@@ -142,9 +142,9 @@
 }
 
 .d3-chip.is-gold {
-  border-color: rgba(240, 185, 11, 0.35);
+  border-color: rgba(227, 175, 53, 0.35);
   background: var(--d3-gold-soft);
-  color: #fbd34d;
+  color: #eec163;
 }
 
 .d3-chip.is-jade {
@@ -185,7 +185,7 @@
 .d3-btn-primary {
   border-color: #f0f3ec;
   background: #f0f3ec;
-  color: #12161d;
+  color: #101013;
 }
 
 .d3-btn-primary:hover {
@@ -287,7 +287,6 @@
 }
 
 .d3-focus:focus-visible {
-  outline: 2px solid var(--d3-gold);
-  outline-offset: 2px;
-  border-radius: 6px;
+  /* the field's border is the focus cue; no ring */
+  outline: none;
 }

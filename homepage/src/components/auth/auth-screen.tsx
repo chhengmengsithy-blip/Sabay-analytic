@@ -30,8 +30,8 @@ export function AuthScreen({
 }) {
   return (
     <main
-      className="auth-dark flex min-h-dvh flex-col bg-[#12161d] text-[#f7f8fb]"
-      style={{ backgroundColor: "#12161d" }}
+      className="auth-dark flex min-h-dvh flex-col bg-[#101013] text-[#f7f8fb]"
+      style={{ backgroundColor: "#101013" }}
     >
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[1.06fr_0.94fr]">
         <AuthVisual />
@@ -66,11 +66,11 @@ export function AuthScreen({
               <span className="flex flex-col">
                 <span className="text-[15px] leading-none font-semibold tracking-[-0.028em] text-[#f7f8fb]">
                   SABAY{" "}
-                  <span className="ml-0.5 text-[11px] font-medium tracking-[0.16em] text-[#f0b90b] uppercase">
+                  <span className="ml-0.5 text-[11px] font-medium tracking-[0.16em] text-[#e3af35] uppercase">
                     Analytics
                   </span>
                 </span>
-                <span className="mt-1 font-mono text-[8.5px] tracking-[0.2em] text-[#7c8794] uppercase">
+                <span className="mt-1 font-mono text-[8.5px] tracking-[0.2em] text-[#71717a] uppercase">
                   Market analysis desk
                 </span>
               </span>
@@ -102,7 +102,7 @@ export function AuthScreen({
 
           <div className="relative px-5 pb-4 sm:px-8 lg:pb-5">
             <div className="mx-auto max-w-[26.75rem] border-t border-white/[0.08] pt-3.5">
-              <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[9.5px] tracking-[0.13em] text-[#7c8794] uppercase">
+              <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[9.5px] tracking-[0.13em] text-[#71717a] uppercase">
                 <span className="inline-flex items-center gap-1.5">
                   <LockKeyhole className="h-3 w-3 text-[#25dca0]" aria-hidden />
                   Encrypted

@@ -261,7 +261,7 @@ export default function TerminalPage() {
                 >
                   {quote ? fmtChange(quote.change_pct) : "offline"}
                 </span>
-                <span className="ml-1 flex items-center gap-1 rounded border border-white/[0.08] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.1em] text-[#93a3b5] uppercase">
+                <span className="ml-1 flex items-center gap-1 rounded border border-white/[0.08] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.1em] text-[#a1a1aa] uppercase">
                   {payload?.live ? `${payload.source?.ticker ?? "live"} · ${payload.source?.provider}` : "desk tape"}
                 </span>
 
@@ -274,7 +274,7 @@ export default function TerminalPage() {
                       className={cn(
                         "rounded border px-1.5 py-[2px] font-mono text-[11px] transition-colors",
                         timeframe === tf
-                          ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[#ffe066]"
+                          ? "border-[#e3af35]/45 bg-[#e3af35]/12 text-[#ffe066]"
                           : "border-transparent text-[#6f7f92] hover:bg-white/[0.04] hover:text-[#c2cfdd]",
                       )}
                     >
@@ -357,7 +357,7 @@ export default function TerminalPage() {
                   type="button"
                   onClick={analyzeMarket}
                   disabled={analyzing}
-                  className="flex items-center gap-2 rounded-md bg-gradient-to-b from-[#f3e2be] to-[#d4a017] px-4 py-2 text-[14px] font-bold text-[#1a1d23] shadow-[0_8px_20px_-10px_rgba(240,185,11,0.6)] transition-transform hover:-translate-y-[1px] disabled:opacity-60"
+                  className="flex items-center gap-2 rounded-md bg-gradient-to-b from-[#f6e6c8] to-[#c2820a] px-4 py-2 text-[14px] font-bold text-[#1a1d23] shadow-[0_8px_20px_-10px_rgba(240,185,11,0.6)] transition-transform hover:-translate-y-[1px] disabled:opacity-60"
                 >
                   {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
                   {analyzing ? "Analyzing market…" : "Analyze market"}

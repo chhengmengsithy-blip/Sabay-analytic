@@ -213,10 +213,10 @@ export function AuthForm({
 
   return (
     <div className="w-full max-w-[26.75rem]">
-      <div className="relative w-full overflow-hidden rounded-[16px] border border-white/[0.10] bg-[#141a26] p-5 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_90px_-50px_rgba(0,0,0,0.95)] sm:p-7">
+      <div className="relative w-full overflow-hidden rounded-[16px] border border-white/[0.10] bg-[#17171b] p-5 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_90px_-50px_rgba(0,0,0,0.95)] sm:p-7">
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#d4a017]/80 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#c2820a]/80 to-transparent"
         />
         <header>
           {/* Below lg the marketing panel is hidden, and its <h1> with it — which
@@ -226,7 +226,7 @@ export function AuthForm({
           <h1 className="sr-only lg:hidden">
             {mode === "signin" ? "Sign in to SABAY Analytics" : "Create a SABAY Analytics account"}
           </h1>
-          <p className="font-mono text-[9.5px] tracking-[0.22em] text-[#d4a017] uppercase">
+          <p className="font-mono text-[9.5px] tracking-[0.22em] text-[#c2820a] uppercase">
             {mode === "signin" ? "Desk access" : "Free plan"}
           </p>
           <h2 className="mt-2 font-display text-[1.55rem] leading-tight font-semibold tracking-[-0.03em] text-[#f7f8fb]">
@@ -269,7 +269,7 @@ export function AuthForm({
                   // ink while the card stayed black — which is exactly the
                   // dark-on-dark this replaces.
                   active
-                    ? "bg-[#f0b90b]/[0.18] text-[#f7f8fb] shadow-[inset_0_0_0_1px_rgba(240,185,11,0.45)]"
+                    ? "bg-[#e3af35]/[0.18] text-[#f7f8fb] shadow-[inset_0_0_0_1px_rgba(240,185,11,0.45)]"
                     : "text-[#98a3b0] hover:text-[#e4e9ef]",
                 ].join(" ")}
               >
@@ -354,8 +354,8 @@ export function AuthForm({
         ) : null}
 
         {handoff ? (
-          <div className="mb-4 flex items-center gap-2.5 rounded-[10px] border border-[#d4a017]/30 bg-[#d4a017]/[0.08] px-3 py-2.5">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#f0b90b]" aria-hidden />
+          <div className="mb-4 flex items-center gap-2.5 rounded-[10px] border border-[#c2820a]/30 bg-[#c2820a]/[0.08] px-3 py-2.5">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#e3af35]" aria-hidden />
             <p className="text-[12.5px] text-[#e0cd9f]">Completing sign-in with Google…</p>
           </div>
         ) : null}
@@ -403,7 +403,7 @@ export function AuthForm({
               <button
                 type="button"
                 onClick={() => setForgot(false)}
-                className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#f0b90b] hover:text-[#e6cd9b]"
+                className="mt-2.5 inline-flex items-center gap-1 text-[12.5px] font-medium text-[#e3af35] hover:text-[#e6cd9b]"
               >
                 Back to sign in
                 <ArrowRight className="h-3 w-3" aria-hidden />
@@ -432,7 +432,7 @@ export function AuthForm({
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
-                    className="grid h-7 w-7 place-items-center rounded-[6px] text-[#7c8794] transition-colors hover:bg-white/[0.06] hover:text-[#e4e9ef]"
+                    className="grid h-7 w-7 place-items-center rounded-[6px] text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#e4e9ef]"
                   >
                     {showPassword ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
                   </button>
@@ -472,7 +472,7 @@ export function AuthForm({
                           onClick={() => setShowConfirm((v) => !v)}
                           aria-label={showConfirm ? "Hide password confirmation" : "Show password confirmation"}
                           aria-pressed={showConfirm}
-                          className="grid h-7 w-7 place-items-center rounded-[6px] text-[#7c8794] transition-colors hover:bg-white/[0.06] hover:text-[#e4e9ef]"
+                          className="grid h-7 w-7 place-items-center rounded-[6px] text-[#71717a] transition-colors hover:bg-white/[0.06] hover:text-[#e4e9ef]"
                         >
                           {showConfirm ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
                         </button>
@@ -560,7 +560,7 @@ export function AuthForm({
               <button
                 type="button"
                 onClick={() => setForgot(true)}
-                className="text-[12.5px] text-[#98a3b0] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#f0b90b]"
+                className="text-[12.5px] text-[#98a3b0] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#e3af35]"
               >
                 Forgot password?
               </button>
@@ -577,14 +577,14 @@ export function AuthForm({
                   I accept the{" "}
                   <Link
                     href="/legal/terms"
-                    className="text-[#ccd3db] underline decoration-white/25 underline-offset-2 hover:text-[#f0b90b]"
+                    className="text-[#ccd3db] underline decoration-white/25 underline-offset-2 hover:text-[#e3af35]"
                   >
                     Terms
                   </Link>{" "}
                   and the{" "}
                   <Link
                     href="/legal/risk"
-                    className="text-[#ccd3db] underline decoration-white/25 underline-offset-2 hover:text-[#f0b90b]"
+                    className="text-[#ccd3db] underline decoration-white/25 underline-offset-2 hover:text-[#e3af35]"
                   >
                     risk disclosure
                   </Link>
@@ -598,7 +598,7 @@ export function AuthForm({
             <button
               type="submit"
               disabled={busy}
-              className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#f0b90b] px-4 text-[13.5px] font-semibold text-[#1a1d23] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_18px_36px_-24px_rgba(240,185,11,0.8)] transition-all duration-200 hover:bg-[#e6cd9b] active:translate-y-px disabled:opacity-60"
+              className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#e3af35] px-4 text-[13.5px] font-semibold text-[#1a1d23] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_18px_36px_-24px_rgba(240,185,11,0.8)] transition-all duration-200 hover:bg-[#e6cd9b] active:translate-y-px disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               {mode === "signin" ? "Sign in to the desk" : "Create my account"}
@@ -644,7 +644,7 @@ function Checkbox({
       <span className={["relative grid h-3.5 w-3.5 shrink-0 place-items-center", align === "start" ? "mt-0.5" : ""].join(" ")}>
         <input
           type="checkbox"
-          className="peer absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[4px] border border-white/25 bg-white/[0.04] transition-colors checked:border-[#f0b90b] checked:bg-[#f0b90b] focus-visible:ring-2 focus-visible:ring-[#f0b90b]/40 focus-visible:ring-offset-1 focus-visible:ring-offset-[#141a26]"
+          className="peer absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[4px] border border-white/25 bg-white/[0.04] transition-colors checked:border-[#e3af35] checked:bg-[#e3af35] focus-visible:ring-2 focus-visible:ring-[#a1a1aa]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-[#17171b]"
           {...props}
         />
         <Check
@@ -684,8 +684,8 @@ function Field({
       >
         {label}
       </label>
-      <div className="group flex items-center gap-2.5 rounded-[10px] border border-white/[0.12] bg-white/[0.035] px-3 transition-all duration-200 focus-within:border-[#d4a017] focus-within:bg-white/[0.06] focus-within:shadow-[0_0_0_3px_rgba(198,164,103,0.16)]">
-        <span className="text-[#7c8794] transition-colors group-focus-within:text-[#f0b90b]">{icon}</span>
+      <div className="group flex items-center gap-2.5 rounded-[10px] border border-white/[0.12] bg-white/[0.035] px-3 transition-all duration-200 focus-within:border-[#c2820a] focus-within:bg-white/[0.06] focus-within:shadow-[0_0_0_3px_rgba(198,164,103,0.16)]">
+        <span className="text-[#71717a] transition-colors group-focus-within:text-[#e3af35]">{icon}</span>
         <input
           id={id}
           value={value}

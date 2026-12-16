@@ -25,8 +25,8 @@ export function LangToggle({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Languages className="h-3.5 w-3.5 text-[#7c8794]" />
-      <div className="flex overflow-hidden rounded-lg border border-[#f2f5f9]/[0.14]">
+      <Languages className="h-3.5 w-3.5 text-[#71717a]" />
+      <div className="flex overflow-hidden rounded-lg border border-[#fafafa]/[0.14]">
         {(
           [
             ["en", "EN"],
@@ -42,7 +42,7 @@ export function LangToggle({
               "px-2.5 py-1 font-mono text-[11px] tracking-[0.08em] transition-colors",
               lang === value
                 ? "bg-[var(--ink-solid)] text-[var(--ink-solid-on)]"
-                : "text-[#9aa6b5] hover:bg-[#f2f5f9]/[0.06] hover:text-[#f2f5f9]",
+                : "text-[#9aa6b5] hover:bg-[#fafafa]/[0.06] hover:text-[#fafafa]",
             )}
           >
             <span lang={value === "km" ? "km" : undefined} className={value === "km" ? "km-text" : undefined}>

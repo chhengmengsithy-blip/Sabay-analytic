@@ -36,7 +36,7 @@ const DECISION_TONE: Record<string, string> = {
   SELL: "border-[#f6465d]/35 text-[#f6465d]",
   BUY_LIMIT: "text-[#0ecb81] border-[#0ecb81]/25",
   SELL_LIMIT: "border-[#f6465d]/25 text-[#f6465d]",
-  NO_SETUP: "border-[#f2f5f9]/15 text-[#8d99a6]",
+  NO_SETUP: "border-[#fafafa]/15 text-[#a1a1aa]",
 };
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -90,7 +90,7 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
   }, [load, refreshKey]);
 
   if (loading && !reads.length) {
-    return <p className="px-3 py-2 font-mono text-[12px] text-[#8d99a6]">Loading decisions…</p>;
+    return <p className="px-3 py-2 font-mono text-[12px] text-[#a1a1aa]">Loading decisions…</p>;
   }
   if (error) {
     return <p className="px-3 py-2 font-mono text-[12px] text-[#f6465d]">{error}</p>;
@@ -98,7 +98,7 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
   if (!reads.length) {
     return (
       <div className="px-3 py-2">
-        <p className="font-mono text-[12px] text-[#8d99a6]">No decisions recorded yet.</p>
+        <p className="font-mono text-[12px] text-[#a1a1aa]">No decisions recorded yet.</p>
         <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#5C6055]">
           Every six-agent run is stored here, refusals included, so the record answers &ldquo;what did the desk say before
           this move?&rdquo;.
@@ -109,11 +109,11 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#f2f5f9]/[0.10] px-3 py-1.5">
-        <History className="h-3 w-3 text-[#8d99a6]" />
-        <span className="font-mono text-[11px] tracking-[0.12em] text-[#8d99a6] uppercase">Decision history</span>
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#fafafa]/[0.10] px-3 py-1.5">
+        <History className="h-3 w-3 text-[#a1a1aa]" />
+        <span className="font-mono text-[11px] tracking-[0.12em] text-[#a1a1aa] uppercase">Decision history</span>
         {summary ? (
-          <span className="ml-auto font-mono text-[11px] text-[#8d99a6]">
+          <span className="ml-auto font-mono text-[11px] text-[#a1a1aa]">
             {summary.total} read{summary.total === 1 ? "" : "s"} · {summary.priced} priced ·{" "}
             {summary.share_no_setup === null ? "—" : `${Math.round(summary.share_no_setup * 100)}% no setup`}
           </span>
@@ -121,7 +121,7 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
         <button
           type="button"
           onClick={() => void load()}
-          className="inline-flex min-h-6 items-center rounded border border-[#f2f5f9]/[0.14] px-2 py-[1px] font-mono text-[11px] text-[#ffd75e] hover:bg-[#f2f5f9]/[0.05]"
+          className="inline-flex min-h-6 items-center rounded border border-[#fafafa]/[0.14] px-2 py-[1px] font-mono text-[11px] text-[#f2c14e] hover:bg-[#fafafa]/[0.05]"
         >
           Refresh
         </button>
@@ -129,18 +129,18 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
 
       <ul>
         {reads.map((row) => (
-          <li key={row.id} className="border-b border-[#f2f5f9]/[0.06] px-3 py-1.5 last:border-b-0">
+          <li key={row.id} className="border-b border-[#fafafa]/[0.06] px-3 py-1.5 last:border-b-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
                   "rounded border px-1 font-mono text-[12px] tracking-[0.08em] uppercase",
-                  DECISION_TONE[row.decision] ?? "border-[#f2f5f9]/15 text-[#8d99a6]",
+                  DECISION_TONE[row.decision] ?? "border-[#fafafa]/15 text-[#a1a1aa]",
                 )}
               >
                 {row.decision.replace("_", " ")}
               </span>
               <span className="font-mono text-[12px] text-[#d5dbd1]">{row.symbol}</span>
-              <span className="font-mono text-[11px] text-[#8d99a6]">{row.timeframe}</span>
+              <span className="font-mono text-[11px] text-[#a1a1aa]">{row.timeframe}</span>
               <span className="font-mono text-[11px] text-[#5C6055]">
                 {SOURCE_LABEL[row.source] ?? row.source}
               </span>
@@ -154,12 +154,12 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
                 {row.confidence !== null ? ` · ${Math.round(row.confidence * 100)}%` : ""}
               </p>
             ) : (
-              <p className="mt-0.5 line-clamp-2 font-mono text-[11px] leading-snug text-[#8d99a6]">
+              <p className="mt-0.5 line-clamp-2 font-mono text-[11px] leading-snug text-[#a1a1aa]">
                 no prices published{row.reasons[0] ? ` · ${row.reasons[0]}` : ""}
               </p>
             )}
             {row.missing_agents.length ? (
-              <p className="font-mono text-[11px] text-[#f5c542]">missing: {row.missing_agents.join(", ")}</p>
+              <p className="font-mono text-[11px] text-[#eec163]">missing: {row.missing_agents.join(", ")}</p>
             ) : null}
           </li>
         ))}

@@ -52,7 +52,7 @@ export function CtaBand() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="/register"
-                  className="group inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-[15px] font-bold text-[#0b0e13] transition-transform hover:-translate-y-0.5"
+                  className="group inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-[15px] font-bold text-[#09090b] transition-transform hover:-translate-y-0.5"
                 >
                   Create free account
                   <ArrowRight size={15} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
@@ -78,7 +78,7 @@ export function CtaBand() {
                 [0, "", "orders executed"],
                 [100, "%", "graded afterwards"],
               ].map(([value, suffix, label]) => (
-                <div key={String(label)} className="group bg-[#151a22] px-5 py-5 transition-colors hover:bg-[#141a26]">
+                <div key={String(label)} className="group bg-[#151a22] px-5 py-5 transition-colors hover:bg-[#17171b]">
                   <dd className="font-display text-[28px] leading-none font-semibold tabular-nums text-ink-50 transition-transform duration-300 group-hover:-translate-y-0.5">
                     <CountUp value={Number(value)} suffix={String(suffix)} />
                   </dd>

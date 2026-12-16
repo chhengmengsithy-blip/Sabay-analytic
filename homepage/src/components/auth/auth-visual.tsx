@@ -11,7 +11,7 @@ import { LogoMark, Wordmark } from "@/components/brand/logo";
  */
 export function AuthVisual() {
   return (
-    <aside className="relative hidden overflow-hidden border-r border-white/[0.07] bg-[#12161d] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 xl:px-16 xl:py-12">
+    <aside className="relative hidden overflow-hidden border-r border-white/[0.07] bg-[#101013] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10 xl:px-16 xl:py-12">
       {/* faint structural rules + one warm bloom, kept quiet under the type */}
       <div
         aria-hidden
@@ -35,7 +35,7 @@ export function AuthVisual() {
         <LogoMark size={36} glow={false} />
         <span className="flex flex-col">
           <Wordmark tone="light" className="text-[17px]" />
-          <span className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-[#7c8794] uppercase">
+          <span className="mt-1.5 font-mono text-[10px] tracking-[0.22em] text-[#71717a] uppercase">
             Market analysis desk
           </span>
         </span>
@@ -53,7 +53,7 @@ export function AuthVisual() {
         <h1 className="mt-5 font-display text-[2.35rem] leading-[1.05] font-semibold tracking-[-0.038em] text-[#f7f8fb] xl:text-[2.85rem]">
           Trade the plan,
           <br />
-          <span className="text-[#f0b90b]">not the feeling.</span>
+          <span className="text-[#e3af35]">not the feeling.</span>
         </h1>
 
         <p className="mt-4 max-w-[30rem] text-[14.5px] leading-[1.68] text-[#a6b1bd]">
@@ -115,7 +115,7 @@ function TradingWords() {
     <div className="mt-8 border-t border-white/10">
       {words.map((w, i) => (
         <figure key={w.who} className="flex gap-4 border-b border-white/[0.07] py-3.5">
-          <span className="mt-[3px] font-mono text-[9.5px] tracking-[0.12em] text-[#d4a017]/70 tabular-nums">
+          <span className="mt-[3px] font-mono text-[9.5px] tracking-[0.12em] text-[#c2820a]/70 tabular-nums">
             0{i + 1}
           </span>
           <div>

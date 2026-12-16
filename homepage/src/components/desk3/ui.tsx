@@ -149,7 +149,7 @@ export function RiskBand({
         </span>
       ))}
 
-      <span className="absolute top-0 left-0 text-[12px] text-[#8d99a6]">
+      <span className="absolute top-0 left-0 text-[12px] text-[#a1a1aa]">
         reward <span className="d3-tick text-[#d5dbd1]">{r(tp1)}R</span> ·{" "}
         <span className="d3-tick text-[#d5dbd1]">{r(tp2)}R</span>
       </span>
@@ -164,7 +164,7 @@ export function ActivityStrip({ values, now }: { values: number[]; now: number }
       <div className="mb-2 flex items-center justify-between">
         <p className="d3-label text-[12px]">Desk activity</p>
         <p className="d3-small text-[12px]">
-          now <span className="d3-tick text-[#f0b90b]">{String(now).padStart(2, "0")}:00</span>
+          now <span className="d3-tick text-[#e3af35]">{String(now).padStart(2, "0")}:00</span>
         </p>
       </div>
       <div className="d3-strip">

@@ -151,7 +151,7 @@ export function AiConsole({
         <span className="rounded border border-white/[0.08] px-1 font-mono text-[11px] text-[#dbe5ef]">{symbol}</span>
         <span className="rounded border border-white/[0.08] px-1 font-mono text-[11px] text-[#dbe5ef]">{timeframe}</span>
         <span className="ml-auto flex items-center gap-1 font-mono text-[11px] text-[#7d8b9c]">
-          <span className="h-1 w-1 rounded-full bg-[#f0b90b]" />
+          <span className="h-1 w-1 rounded-full bg-[#e3af35]" />
           Watching
         </span>
       </div>
@@ -159,12 +159,12 @@ export function AiConsole({
       {tab === "chat" ? (
         <>
           <div ref={scroller} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 py-2.5">
-            <div className="rounded-md border border-white/[0.07] bg-[#12161d] p-2">
+            <div className="rounded-md border border-white/[0.07] bg-[#101013] p-2">
               <p className="flex items-center gap-1.5 font-mono text-[11px] text-[#e9eff6]">
-                <Sparkles className="h-3 w-3 text-[#f0b90b]" />
+                <Sparkles className="h-3 w-3 text-[#e3af35]" />
                 Hey, I&apos;m SABAY AI — ask me anything about {symbol} or the market.
               </p>
-              <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#93a3b5]">
+              <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                 {quote ? `Spot ${fmtPrice(quote.price, digits)} (${fmtChange(quote.change_pct)}).` : "Waiting for a quote."}{" "}
                 {nextEvent ? `Next release: ${nextEvent.country} ${nextEvent.short || nextEvent.title} in ${until(nextEvent.ts, now)}.` : ""}
               </p>
@@ -179,7 +179,7 @@ export function AiConsole({
                   "rounded-md border p-2 font-mono text-[11px] leading-relaxed",
                   message.role === "ai"
                     ? "border-white/[0.07] bg-[#181d26] text-[#c2cfdd]"
-                    : "ml-6 border-[#f0b90b]/25 bg-[#f0b90b]/[0.07] text-[#e9dcc0]",
+                    : "ml-6 border-[#e3af35]/25 bg-[#e3af35]/[0.07] text-[#e9dcc0]",
                 )}
               >
                 {message.text}
@@ -190,7 +190,7 @@ export function AiConsole({
             ))}
 
             {thinking || busy ? (
-              <p className="flex items-center gap-1.5 font-mono text-[11px] text-[#93a3b5]">
+              <p className="flex items-center gap-1.5 font-mono text-[11px] text-[#a1a1aa]">
                 <span className="h-1.5 w-1.5 rounded-full bg-current" /> {thinking ? "asking the model…" : "reading the bars…"}
               </p>
             ) : null}
@@ -202,7 +202,7 @@ export function AiConsole({
                 key={suggestion}
                 type="button"
                 onClick={() => void send(suggestion)}
-                className="rounded-full border border-white/[0.09] px-1.5 py-[2px] font-mono text-[11px] text-[#93a3b5] transition-colors hover:border-[#f0b90b]/40 hover:text-[#e9dcc0]"
+                className="rounded-full border border-white/[0.09] px-1.5 py-[2px] font-mono text-[11px] text-[#a1a1aa] transition-colors hover:border-[#e3af35]/40 hover:text-[#e9dcc0]"
               >
                 {suggestion}
               </button>
@@ -228,7 +228,7 @@ export function AiConsole({
               }}
               rows={2}
               placeholder={`Ask about ${symbol}, a level or your alerts…`}
-              className="min-h-[42px] flex-1 resize-none rounded border border-white/[0.08] bg-[#12161d] px-2 py-1.5 font-mono text-[11px] leading-relaxed text-[#dbe5ef] placeholder:text-[#8b9aac] focus:outline-none"
+              className="min-h-[42px] flex-1 resize-none rounded border border-white/[0.08] bg-[#101013] px-2 py-1.5 font-mono text-[11px] leading-relaxed text-[#dbe5ef] placeholder:text-[#8b9aac] focus:outline-none"
             />
             <button
               type="submit"
@@ -243,15 +243,15 @@ export function AiConsole({
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
           {reasoning ? (
             <div className="space-y-2">
-              <div className="rounded-md border border-white/[0.08] bg-[#12161d] p-2">
+              <div className="rounded-md border border-white/[0.08] bg-[#101013] p-2">
                 <div className="flex items-baseline justify-between">
                   <span className="font-mono text-[11px] tracking-[0.12em] text-[#8b9aac] uppercase">Decision</span>
-                  <span className="font-mono text-[11px] text-[#93a3b5]">{decision!.confidence}%</span>
+                  <span className="font-mono text-[11px] text-[#a1a1aa]">{decision!.confidence}%</span>
                 </div>
                 <p
                   className={cn(
                     "font-display text-[20px] font-extrabold tracking-[-0.02em]",
-                    noTrade ? "text-[#93a3b5]" : decision!.direction === "BUY" ? "text-[#0ecb81]" : "text-[#f6465d]",
+                    noTrade ? "text-[#a1a1aa]" : decision!.direction === "BUY" ? "text-[#0ecb81]" : "text-[#f6465d]",
                   )}
                 >
                   {decision!.direction}
@@ -279,7 +279,7 @@ export function AiConsole({
                 )}
               </div>
 
-              <div className="rounded-md border border-white/[0.07] bg-[#12161d] p-2">
+              <div className="rounded-md border border-white/[0.07] bg-[#101013] p-2">
                 <p className="font-mono text-[11px] tracking-[0.12em] text-[#8b9aac] uppercase">Why</p>
                 <ul className="mt-1 space-y-1">
                   {reasoning.main_reasons.slice(0, 3).map((reason) => (
@@ -290,13 +290,13 @@ export function AiConsole({
                 </ul>
               </div>
 
-              <div className="rounded-md border border-white/[0.07] bg-[#12161d] p-2">
+              <div className="rounded-md border border-white/[0.07] bg-[#101013] p-2">
                 <p className="flex items-center gap-1 font-mono text-[11px] tracking-[0.12em] text-[#8b9aac] uppercase">
                   <ShieldQuestion className="h-2.5 w-2.5" /> Invalidation
                 </p>
                 <ul className="mt-1 space-y-1">
                   {reasoning.invalidation.slice(0, 3).map((rule) => (
-                    <li key={rule} className="font-mono text-[11px] leading-relaxed text-[#93a3b5]">
+                    <li key={rule} className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
                       · {rule}
                     </li>
                   ))}
@@ -304,7 +304,7 @@ export function AiConsole({
               </div>
             </div>
           ) : (
-            <p className="grid h-40 place-items-center px-4 text-center font-mono text-[11px] leading-relaxed text-[#93a3b5]">
+            <p className="grid h-40 place-items-center px-4 text-center font-mono text-[11px] leading-relaxed text-[#a1a1aa]">
               Press Analyze and the card lands here: direction, entry, stop, targets.
             </p>
           )}
@@ -328,7 +328,7 @@ export function AiConsole({
 function AiReadCard({ read, busy, digits }: { read: AiRead | null; busy: boolean; digits: number }) {
   if (busy && !read) {
     return (
-      <div className="rounded-md border border-[#f0b90b]/25 bg-[#f0b90b]/[0.05] p-2">
+      <div className="rounded-md border border-[#e3af35]/25 bg-[#e3af35]/[0.05] p-2">
         <p className="flex items-center gap-1.5 font-mono text-[11px] text-[#e9dcc0]">
           <span className="h-1.5 w-1.5 rounded-full bg-current" /> reading engines, macro and headlines…
         </p>
@@ -338,20 +338,20 @@ function AiReadCard({ read, busy, digits }: { read: AiRead | null; busy: boolean
   if (!read) return null;
   if (!read.available) {
     return (
-      <div className="rounded-md border border-white/[0.07] bg-[#12161d] p-2">
-        <p className="font-mono text-[11px] text-[#93a3b5]">AI read unavailable: {read.reason ?? "no bars"}</p>
+      <div className="rounded-md border border-white/[0.07] bg-[#101013] p-2">
+        <p className="font-mono text-[11px] text-[#a1a1aa]">AI read unavailable: {read.reason ?? "no bars"}</p>
       </div>
     );
   }
 
   const llm = read.engine === "llm";
-  const tone = read.side === "BUY" ? "var(--bull)" : read.side === "SELL" ? "var(--bear)" : "#93a3b5";
+  const tone = read.side === "BUY" ? "var(--bull)" : read.side === "SELL" ? "var(--bear)" : "#a1a1aa";
   return (
-    <div className="rounded-md border border-[#f0b90b]/25 bg-[#f0b90b]/[0.05] p-2">
+    <div className="rounded-md border border-[#e3af35]/25 bg-[#e3af35]/[0.05] p-2">
       <div className="flex items-center gap-1.5">
-        <Sparkles className="h-3 w-3 text-[#f0b90b]" />
-        <span className="font-mono text-[11px] tracking-[0.12em] text-[#f0b90b] uppercase">AI read</span>
-        <span className="ml-auto font-mono text-[11px] text-[#93a3b5]">
+        <Sparkles className="h-3 w-3 text-[#e3af35]" />
+        <span className="font-mono text-[11px] tracking-[0.12em] text-[#e3af35] uppercase">AI read</span>
+        <span className="ml-auto font-mono text-[11px] text-[#a1a1aa]">
           {llm ? `${read.provider} · ${read.elapsed_ms}ms` : "fallback · deterministic"}
         </span>
       </div>
@@ -360,7 +360,7 @@ function AiReadCard({ read, busy, digits }: { read: AiRead | null; busy: boolean
         <span className="font-display text-[16px] font-extrabold" style={{ color: tone }}>
           {read.side === "NO_TRADE" || read.side === "NO_SETUP" ? "NO SETUP" : read.side}
         </span>
-        <span className="font-mono text-[11px] text-[#93a3b5]">
+        <span className="font-mono text-[11px] text-[#a1a1aa]">
           {Math.round(read.confidence * 100)}% · {read.context.engines_run} engines · {read.context.news.count} headlines
         </span>
       </div>
@@ -388,7 +388,7 @@ function AiReadCard({ read, busy, digits }: { read: AiRead | null; busy: boolean
       {read.news_read ? (
         <div className="mt-1.5">
           <p className="font-mono text-[11px] tracking-[0.12em] text-[#8b9aac] uppercase">News</p>
-          <p className="font-mono text-[11px] leading-relaxed text-[#93a3b5]">{read.news_read}</p>
+          <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">{read.news_read}</p>
           <ul className="mt-1 space-y-[1px]">
             {read.context.news.items.slice(0, 3).map((item) => (
               <li key={item.title} className="font-mono text-[11px] leading-relaxed text-[#6d7b8b]">
@@ -405,7 +405,7 @@ function AiReadCard({ read, busy, digits }: { read: AiRead | null; busy: boolean
       {read.macro_read ? (
         <div className="mt-1.5">
           <p className="font-mono text-[11px] tracking-[0.12em] text-[#8b9aac] uppercase">Macro</p>
-          <p className="font-mono text-[11px] leading-relaxed text-[#93a3b5]">{read.macro_read}</p>
+          <p className="font-mono text-[11px] leading-relaxed text-[#a1a1aa]">{read.macro_read}</p>
         </div>
       ) : null}
 

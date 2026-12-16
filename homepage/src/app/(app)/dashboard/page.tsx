@@ -8,7 +8,7 @@ import {
 
 import { Async } from "@/components/app/async";
 import { Reveal } from "@/components/app/reveal";
-import { Badge, Empty, Meter, PageHead, Panel, SectionTitle } from "@/components/app/ui";
+import { Badge, Empty, Meter, Panel, SectionTitle } from "@/components/app/ui";
 import { SourceChip } from "@/components/app/data-status";
 import { deskApi, type SignalRow } from "@/lib/desk-api";
 import { fmtChange, fmtPrice, useLiveMarket } from "@/lib/market";
@@ -19,12 +19,12 @@ import { cn, formatPrice } from "@/lib/utils";
 /* One accent per family, used on every tile and chip below so the page reads
    as one palette rather than ten ad-hoc colours. */
 const TONE = {
-  gold: { chip: "bg-[#f0b90b]/[0.14] text-[#fbd34d]", ring: "hover:border-[#f0b90b]/45", value: "text-[#fbd34d]" },
+  gold: { chip: "bg-[#e3af35]/[0.14] text-[#eec163]", ring: "hover:border-[#e3af35]/45", value: "text-[#eec163]" },
   jade: { chip: "bg-[#0ecb81]/[0.14] text-[#25dca0]", ring: "hover:border-[#0ecb81]/45", value: "text-[#25dca0]" },
   rose: { chip: "bg-[#f6465d]/[0.14] text-[#ff6b7d]", ring: "hover:border-[#f6465d]/45", value: "text-[#ff6b7d]" },
   info: { chip: "bg-[#4aa3ff]/[0.14] text-[#6db5ff]", ring: "hover:border-[#4aa3ff]/45", value: "text-[#6db5ff]" },
   violet: { chip: "bg-[#a06bff]/[0.14] text-[#b48aff]", ring: "hover:border-[#a06bff]/45", value: "text-[#b48aff]" },
-  neutral: { chip: "bg-[#f2f5f9]/[0.07] text-[#a6b1bd]", ring: "hover:border-[#f2f5f9]/30", value: "text-[#f2f5f9]" },
+  neutral: { chip: "bg-[#fafafa]/[0.07] text-[#a6b1bd]", ring: "hover:border-[#fafafa]/30", value: "text-[#fafafa]" },
 } as const;
 type Tone = keyof typeof TONE;
 
@@ -46,7 +46,7 @@ function Tile({
         <p className="d3-label text-[12px]">{label}</p>
       </div>
       <div>
-        <p className={cn("font-display text-[1.35rem] leading-tight font-bold tracking-[-0.02em]", tone === "neutral" ? "text-[#f2f5f9]" : t.value)}>
+        <p className={cn("font-display text-[1.35rem] leading-tight font-bold tracking-[-0.02em]", tone === "neutral" ? "text-[#fafafa]" : t.value)}>
           {value}
         </p>
         {hint ? <p className="d3-small mt-1 text-[13px]">{hint}</p> : null}
@@ -87,20 +87,27 @@ export default function DashboardPage() {
   const smdi = useSmdiQuotes(quotes.map((q) => q.symbol));
 
   return (
-    <div className="space-y-5">
-      <PageHead
-        eyebrow="Overview"
-        title="Your desk"
-        sub="Live prices, the latest cards and the honest record. Every number here comes from the desk API — nothing is pre-filled."
-        right={
+    <div className="space-y-6">
+      {/* Same frame as the sidebar reference: a quiet title, one line of
+          context, and the actions pinned to the title baseline. */}
+      <header className="app-enter flex flex-col gap-4 border-b border-[#fafafa]/[0.08] pb-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="deck-ink-1 font-display text-[22px] leading-tight font-semibold tracking-[-0.02em]">
+            Dashboard
+          </h1>
+          <p className="deck-ink-3 mt-1.5 max-w-[68ch] text-[13px] leading-relaxed">
+            Live prices, the latest cards and the honest record — every number comes from the desk API.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <Link
             href="/terminal"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-b from-[#ffd75e] to-[#f0b90b] px-3.5 py-2 text-[14px] font-semibold text-[#1a1d23] transition-transform hover:-translate-y-px"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-b from-[#f2c14e] to-[#e3af35] px-3.5 py-2 text-[13px] font-semibold text-[#1a1d23] transition-transform hover:-translate-y-px"
           >
             <Radar className="h-3.5 w-3.5" /> Open terminal
           </Link>
-        }
-      />
+        </div>
+      </header>
 
       {/* ── plan strip ─────────────────────────────────────────────── */}
       <Reveal>
@@ -149,15 +156,15 @@ export default function DashboardPage() {
         {/* Six across only when each card can hold a provider chip whole:
             at 1024-1280 six columns left ~77px and the chip clipped. */}
         {quotes.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#f2f5f9]/[0.12] px-4 py-8 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#fafafa]/[0.12] px-4 py-8 text-center">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ff9f43]/[0.12] text-[#ff9f43]">
               <Radar className="h-4 w-4" />
             </span>
             <p className="text-[14px] text-[#c2c9d2]">The market feed has not answered yet.</p>
-            <p className="text-[13px] text-[#8d99a6]">
+            <p className="text-[13px] text-[#a1a1aa]">
               It reconnects on its own — open the terminal meanwhile, the desk keeps working.
             </p>
-            <Link href="/terminal" className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-[#fbd34d] hover:underline">
+            <Link href="/terminal" className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-[#eec163] hover:underline">
               Open terminal <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
@@ -168,10 +175,10 @@ export default function DashboardPage() {
               return (
                 <div
                   key={quote.symbol}
-                  className="group rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.02] px-3 py-2.5 transition-colors hover:border-[#f0b90b]/40"
+                  className="group rounded-xl border border-[#fafafa]/[0.08] bg-[#fafafa]/[0.02] px-3 py-2.5 transition-colors hover:border-[#e3af35]/40"
                 >
                   <p className="font-mono text-[13px] text-[#b9c2d4]">{quote.symbol}</p>
-                  <p className="mt-1 font-mono text-[15px] font-semibold text-[#f2f5f9]">{fmtPrice(quote.price, quote.digits)}</p>
+                  <p className="mt-1 font-mono text-[15px] font-semibold text-[#fafafa]">{fmtPrice(quote.price, quote.digits)}</p>
                   <p className="mt-0.5">
                     <span
                       className={cn(
@@ -227,13 +234,13 @@ export default function DashboardPage() {
                         key={card.id}
                         href="/terminal"
                         className={cn(
-                          "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f2f5f9]/[0.07] bg-[#f2f5f9]/[0.02] py-2.5 pl-3 pr-3 transition-colors hover:border-[#f0b90b]/40",
+                          "flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#fafafa]/[0.07] bg-[#fafafa]/[0.02] py-2.5 pl-3 pr-3 transition-colors hover:border-[#e3af35]/40",
                           buy ? "border-l-2 border-l-[#0ecb81]/60" : "border-l-2 border-l-[#f6465d]/60",
                         )}
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[14px] font-semibold text-[#f2f5f9]">{card.symbol}</span>
-                          <span className="font-mono text-[12px] text-[#7c8794]">{card.timeframe}</span>
+                          <span className="font-mono text-[14px] font-semibold text-[#fafafa]">{card.symbol}</span>
+                          <span className="font-mono text-[12px] text-[#71717a]">{card.timeframe}</span>
                           <Badge tone={card.kind === "TRADE_NOW" ? "jade" : card.kind === "REFUSED" ? "bear" : "gold"}>
                             {card.kind.replace("_", " ")}
                           </Badge>
@@ -267,13 +274,13 @@ export default function DashboardPage() {
           <Async query={record}>
             {(data) => (
               <>
-                <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.06]">
+                <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[#fafafa]/[0.08] bg-[#fafafa]/[0.06]">
                   {[
-                    ["Closed", String(data.closed_results), "text-[#f2f5f9]"],
+                    ["Closed", String(data.closed_results), "text-[#fafafa]"],
                     ["Win rate", data.closed_results ? `${data.win_rate}%` : "—", data.above_break_even ? "text-[#25dca0]" : "text-[#ff6b7d]"],
-                    ["Expectancy", data.expectancy_r === null || data.expectancy_r === undefined ? "—" : `${data.expectancy_r} R`, "text-[#fbd34d]"],
+                    ["Expectancy", data.expectancy_r === null || data.expectancy_r === undefined ? "—" : `${data.expectancy_r} R`, "text-[#eec163]"],
                   ].map(([k, v, c]) => (
-                    <div key={k} className="bg-[#10151c] px-2 py-3 text-center">
+                    <div key={k} className="bg-[#101013] px-2 py-3 text-center">
                       <p className="d3-label text-[11px] tracking-[0.08em]">{k}</p>
                       <p className={cn("d3-num mt-1 text-[1.35rem] font-bold", c)}>{v}</p>
                     </div>
@@ -290,7 +297,7 @@ export default function DashboardPage() {
                     <Meter value={data.win_rate} max={100} tone={data.above_break_even ? "bull" : "bear"} />
                   </div>
                 </div>
-                <p className="mt-2 text-[13px] leading-relaxed text-[#8d99a6]">
+                <p className="mt-2 text-[13px] leading-relaxed text-[#a1a1aa]">
                   Unfilled {data.unfilled ?? 0} · pending {data.pending ?? 0} · undecidable {data.undecidable}. A target reached
                   before the stop is a win; a minute that touches both counts as the stop.
                 </p>
@@ -317,17 +324,17 @@ export default function DashboardPage() {
                   {data.signals.slice(0, 6).map((s: SignalRow) => (
                     <div
                       key={s.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f2f5f9]/[0.07] bg-[#f2f5f9]/[0.02] px-3 py-2.5"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#fafafa]/[0.07] bg-[#fafafa]/[0.02] px-3 py-2.5"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[14px] font-semibold text-[#f2f5f9]">{s.symbol}</span>
-                        <span className="font-mono text-[12px] text-[#7c8794]">{s.timeframe}</span>
+                        <span className="font-mono text-[14px] font-semibold text-[#fafafa]">{s.symbol}</span>
+                        <span className="font-mono text-[12px] text-[#71717a]">{s.timeframe}</span>
                         <Badge tone={s.direction === "BUY" ? "bull" : "bear"}>{s.direction}</Badge>
                         <Badge tone={stateTone(s.state)}>{s.state}</Badge>
                       </div>
                       <span className="font-mono text-[13px] tabular-nums text-[#9aa6b5]">
                         {formatPrice(s.entry, 2)}
-                        {s.r_multiple != null ? <span className="text-[#fbd34d]"> · {s.r_multiple > 0 ? "+" : ""}{s.r_multiple}R</span> : null}
+                        {s.r_multiple != null ? <span className="text-[#eec163]"> · {s.r_multiple > 0 ? "+" : ""}{s.r_multiple}R</span> : null}
                       </span>
                     </div>
                   ))}
@@ -340,7 +347,7 @@ export default function DashboardPage() {
         {/* ── quick actions + quotas ───────────────────────────────── */}
         <div className="space-y-4">
           <Panel>
-            <SectionTitle right={<Sparkles className="h-3.5 w-3.5 text-[#f5c542]" />}>Quick actions</SectionTitle>
+            <SectionTitle right={<Sparkles className="h-3.5 w-3.5 text-[#eec163]" />}>Quick actions</SectionTitle>
             <div className="space-y-2">
               {QUICK.map((item) => {
                 const t = TONE[item.tone];
@@ -349,7 +356,7 @@ export default function DashboardPage() {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg border border-[#f2f5f9]/[0.09] bg-[#f2f5f9]/[0.02] px-3 py-2.5 transition-colors",
+                      "flex items-center gap-3 rounded-lg border border-[#fafafa]/[0.09] bg-[#fafafa]/[0.02] px-3 py-2.5 transition-colors",
                       t.ring,
                     )}
                   >
@@ -357,10 +364,10 @@ export default function DashboardPage() {
                       <item.icon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[14px] text-[#f2f5f9]">{item.label}</span>
-                      <span className="block text-[13px] text-[#8d99a6]">{item.hint}</span>
+                      <span className="block text-[14px] text-[#fafafa]">{item.label}</span>
+                      <span className="block text-[13px] text-[#a1a1aa]">{item.hint}</span>
                     </span>
-                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#7c8794]" />
+                    <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#71717a]" />
                   </Link>
                 );
               })}
@@ -393,14 +400,14 @@ export default function DashboardPage() {
                       </div>
                       <div className="mt-1">
                         {u.limit === 0 ? (
-                          <p className="text-[12px] text-[#7c8794]">Not on your plan</p>
+                          <p className="text-[12px] text-[#71717a]">Not on your plan</p>
                         ) : (
                           <Meter value={u.used} max={u.limit} tone={u.left === 0 ? "bear" : "gold"} />
                         )}
                       </div>
                     </div>
                   ))}
-                  <p className="flex items-center gap-1.5 text-[12px] text-[#7c8794]">
+                  <p className="flex items-center gap-1.5 text-[12px] text-[#71717a]">
                     <BookOpen className="h-3 w-3" /> Resets at midnight GMT+7
                   </p>
                 </div>
@@ -411,7 +418,7 @@ export default function DashboardPage() {
       </div>
 
       </Reveal>
-      <p className="flex items-center gap-1.5 text-[13px] text-[#7c8794]">
+      <p className="flex items-center gap-1.5 text-[13px] text-[#71717a]">
         <LineChart className="h-3 w-3" /> Prices are {market.live ? "live" : "unavailable"} —{" "}
         {market.live ? "Yahoo Finance and Binance" : "the provider feed is offline"}. Analysis, not financial advice.
       </p>

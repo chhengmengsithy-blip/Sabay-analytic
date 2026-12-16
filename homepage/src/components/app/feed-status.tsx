@@ -15,13 +15,13 @@ const TONE: Record<string, string> = {
   LIVE: "border-[#0ecb81]/35 bg-[#0ecb81]/10 text-[#0ecb81]",
   DELAYED: "border-[#ff9f43]/35 bg-[#ff9f43]/10 text-[#ff9f43]",
   STALE: "border-[#f6465d]/35 bg-[#f6465d]/10 text-[#f6465d]",
-  OFFLINE: "border-[#8d99a6]/35 bg-[#8d99a6]/10 text-[#9aa6b5]",
+  OFFLINE: "border-[#a1a1aa]/35 bg-[#a1a1aa]/10 text-[#9aa6b5]",
   CONNECTED: "border-[#0ecb81]/35 bg-[#0ecb81]/10 text-[#0ecb81]",
   CONNECTING: "border-[#ff9f43]/35 bg-[#ff9f43]/10 text-[#ff9f43]",
   DISCONNECTED: "border-[#f6465d]/35 bg-[#f6465d]/10 text-[#f6465d]",
   OPEN: "border-[#0ecb81]/35 text-[#0ecb81]",
-  CLOSED: "border-[#8d99a6]/35 text-[#9aa6b5]",
-  UNKNOWN: "border-[#8d99a6]/35 text-[#9aa6b5]",
+  CLOSED: "border-[#a1a1aa]/35 text-[#9aa6b5]",
+  UNKNOWN: "border-[#a1a1aa]/35 text-[#9aa6b5]",
 };
 
 function pill(value: string | null | undefined) {
@@ -91,7 +91,7 @@ export function FeedStatus({
       node: (
         <span className="font-mono text-[13px] tabular-nums text-[#d5dbd1]">
           {clock(status?.last_tick_at ?? (tick ? new Date(tick.ts).toISOString() : null))}
-          <span className="ml-1 text-[#7c8794]">({age(status?.last_tick_age_ms ?? tick?.provider_age_ms)})</span>
+          <span className="ml-1 text-[#71717a]">({age(status?.last_tick_age_ms ?? tick?.provider_age_ms)})</span>
         </span>
       ),
     },
@@ -122,10 +122,10 @@ export function FeedStatus({
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-[#f2f5f9]/[0.09] bg-white/[0.03] px-3 py-2 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-[#fafafa]/[0.09] bg-white/[0.03] px-3 py-2 sm:grid-cols-3 lg:grid-cols-5">
       {cells.map((cell) => (
         <div key={cell.label} className="flex flex-col gap-[1px]">
-          <span className="font-mono text-[12px] tracking-[0.14em] text-[#7c8794] uppercase">{cell.label}</span>
+          <span className="font-mono text-[12px] tracking-[0.14em] text-[#71717a] uppercase">{cell.label}</span>
           {cell.node}
         </div>
       ))}

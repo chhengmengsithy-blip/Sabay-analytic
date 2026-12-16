@@ -11,17 +11,17 @@
 
 @theme {
   /* Ink — warm graphite, not pure black */
-  --color-ink-950: #0b0e13;
+  --color-ink-950: #09090b;
   --color-ink-900: #181d26;
   --color-ink-850: #1e242e;
   --color-ink-800: #2b3440;
   --color-ink-700: #2e3742;
-  --color-ink-600: #7c8794;
+  --color-ink-600: #71717a;
   --color-ink-500: #98a3b0;
   --color-ink-400: #a6b1bd;
   --color-ink-300: #ccd3db;
   --color-ink-200: #e4e9ef;
-  --color-ink-100: #f2f5f9;
+  --color-ink-100: #fafafa;
   --color-ink-50: #f7f8fb;
 
   /* Signal — a restrained emerald, reserved for market direction */
@@ -35,8 +35,8 @@
   /* Champagne — the brand accent */
   --color-gold-200: #fff4c2;
   --color-gold-300: #ffe066;
-  --color-gold-400: #f0b90b;
-  --color-gold-500: #d4a017;
+  --color-gold-400: #e3af35;
+  --color-gold-500: #c2820a;
   --color-gold-600: #a67c00;
   --color-gold-700: #7a5c00;
 
@@ -79,19 +79,19 @@
 
 :root {
   color-scheme: dark;
-  --surface-0: #0b0e13;
+  --surface-0: #09090b;
   --surface-1: #090d14;
   --surface-2: #0e131c;
   --surface-3: #151b26;
   /* Navy family: the reference alternates black with a deep blue-black. */
-  --surface-navy: #0b0e13;
+  --surface-navy: #09090b;
   --surface-navy-soft: #0b1120;
-  --hero-base: #0b0e13;
+  --hero-base: #09090b;
   --hairline: rgba(255, 255, 255, 0.085);
   --hairline-strong: rgba(255, 255, 255, 0.16);
   --hairline-soft: rgba(255, 255, 255, 0.05);
   --glow-jade: rgba(37, 220, 160, 0.2);
-  --glow-gold: rgba(240, 185, 11, 0.2);
+  --glow-gold: rgba(227, 175, 53, 0.2);
   --glow-btc: rgba(247, 147, 26, 0.18);
   --panel-top: rgba(255, 255, 255, 0.07);
 }
@@ -135,7 +135,7 @@ html {
 
 body {
   background:
-    radial-gradient(120% 62% at 78% -10%, rgba(240, 185, 11, 0.075), transparent 62%),
+    radial-gradient(120% 62% at 78% -10%, rgba(227, 175, 53, 0.075), transparent 62%),
     radial-gradient(70% 52% at 94% 6%, rgba(160, 107, 255, 0.10), transparent 60%),
     radial-gradient(64% 46% at 8% 34%, rgba(37, 220, 160, 0.06), transparent 60%),
     radial-gradient(86% 48% at 6% 2%, rgba(74, 163, 255, 0.055), transparent 58%),
@@ -150,7 +150,7 @@ body {
 }
 
 ::selection {
-  background: rgba(240, 185, 11, 0.26);
+  background: rgba(227, 175, 53, 0.26);
   color: var(--text-1);
 }
 
@@ -349,17 +349,14 @@ body {
 /* ------------------------------------------------------------
    Focus & scrollbar
    ------------------------------------------------------------ */
-/* One focus ring for the whole product.
-   - `var(--accent)` is theme-aware: champagne on night, deep gold on paper, so
-     the ring clears the 3:1 non-text contrast floor in both themes. The old
-     literal --color-gold-400 was 1.6:1 on paper.
-   - No border-radius here: an outline already follows the element's own
-     radius, and forcing 6px rounded a focused pill into a rectangle.
-   - Unlayered and outside @layer, so Tailwind's `outline-none` utilities
-     cannot suppress it. */
+/* No outline anywhere in the product.
+   The desk shows focus where it is useful instead: fields lift their border
+   (focus:border), rows and menu items take a background tint (.deck-row.is-on,
+   hover states), and the palette moves its own cursor. This block is unlayered
+   so it also suppresses the browser's own ring on clicks. */
+:where(a, button, input, select, textarea, [tabindex]):focus,
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: none;
 }
 
 :where(button, [role="button"], summary):not(:disabled) {
@@ -458,8 +455,8 @@ body {
 }
 
 .coin-gold {
-  border-color: rgba(240, 185, 11, 0.3);
-  background: rgba(240, 185, 11, 0.08);
+  border-color: rgba(227, 175, 53, 0.3);
+  background: rgba(227, 175, 53, 0.08);
   color: #ffe066;
 }
 
@@ -734,11 +731,11 @@ body {
   0%,
   100% {
     opacity: 1;
-    text-shadow: 0 0 0 rgba(240, 185, 11, 0);
+    text-shadow: 0 0 0 rgba(227, 175, 53, 0);
   }
   50% {
     opacity: 0.92;
-    text-shadow: 0 0 26px rgba(240, 185, 11, 0.4);
+    text-shadow: 0 0 26px rgba(227, 175, 53, 0.4);
   }
 }
 
@@ -759,8 +756,8 @@ body {
    fading to near-black at the bottom. */
 .hero-field {
   background:
-    radial-gradient(120% 82% at 72% 10%, rgba(240, 185, 11, 0.17) 0%, rgba(120, 96, 56, 0.12) 34%, transparent 66%),
-    radial-gradient(90% 60% at 4% 0%, rgba(240, 185, 11, 0.06), transparent 58%),
+    radial-gradient(120% 82% at 72% 10%, rgba(227, 175, 53, 0.17) 0%, rgba(120, 96, 56, 0.12) 34%, transparent 66%),
+    radial-gradient(90% 60% at 4% 0%, rgba(227, 175, 53, 0.06), transparent 58%),
     var(--hero-base);
 }
 
@@ -1126,7 +1123,7 @@ body {
     box-shadow: none;
   }
   4% {
-    background-color: #d4a017;
+    background-color: #c2820a;
     box-shadow: 0 0 0 3px #d4a0172e;
   }
   10%,
@@ -1791,7 +1788,7 @@ body {
   --sv-line-2: var(--hairline-strong);
   --sv-ice: #9ec8f0;
   --sv-ice-dim: #7fa3c8;
-  --sv-gold: #d4a017;
+  --sv-gold: #c2820a;
   --sv-ink-1: #e9f1f9;
   --sv-ink-2: #b3c3d4;
   --sv-ink-3: #8698a9;
@@ -1934,7 +1931,7 @@ body {
   background: linear-gradient(
     90deg,
     rgba(158, 200, 240, 0.42),
-    rgba(240, 185, 11, 0.22) 22%,
+    rgba(227, 175, 53, 0.22) 22%,
     rgba(var(--overlay-rgb), 0.05) 52%,
     transparent
   );
@@ -4317,7 +4314,7 @@ body {
     90deg,
     transparent,
     rgba(158, 200, 240, 0.38),
-    rgba(240, 185, 11, 0.22),
+    rgba(227, 175, 53, 0.22),
     transparent
   );
 }
@@ -4427,7 +4424,7 @@ body {
   pointer-events: none;
   background:
     radial-gradient(closest-side, rgba(158, 200, 240, 0.12), transparent 70%),
-    radial-gradient(42% 40% at 50% 68%, rgba(240, 185, 11, 0.075), transparent 74%);
+    radial-gradient(42% 40% at 50% 68%, rgba(227, 175, 53, 0.075), transparent 74%);
   filter: blur(6px);
   animation: boot-glow 12s ease-in-out infinite alternate;
 }
@@ -4455,7 +4452,7 @@ body {
   width: 11rem;
   height: 11rem;
   border-radius: 999px;
-  background: radial-gradient(closest-side, rgba(240, 185, 11, 0.12), transparent 72%);
+  background: radial-gradient(closest-side, rgba(227, 175, 53, 0.12), transparent 72%);
 }
 
 .boot-brand svg {
@@ -4566,7 +4563,7 @@ body {
 .boot-step[data-state="active"] .boot-dot {
   border-color: var(--color-gold-300);
   background: var(--color-gold-300);
-  box-shadow: 0 0 0 3px rgba(240, 185, 11, 0.12);
+  box-shadow: 0 0 0 3px rgba(227, 175, 53, 0.12);
   animation: boot-dot-pulse 1.4s ease-in-out infinite;
 }
 
@@ -4584,8 +4581,8 @@ body {
   border-radius: 2px;
   background: linear-gradient(
     90deg,
-    rgba(240, 185, 11, 0.24),
-    rgba(240, 185, 11, 0.07) 55%,
+    rgba(227, 175, 53, 0.24),
+    rgba(227, 175, 53, 0.07) 55%,
     rgba(var(--overlay-rgb), 0.04)
   );
 }
@@ -4597,8 +4594,8 @@ body {
   border-radius: 2px;
   background: linear-gradient(
     90deg,
-    rgba(240, 185, 11, 0.45),
-    rgba(240, 185, 11, 0.85) 55%,
+    rgba(227, 175, 53, 0.45),
+    rgba(227, 175, 53, 0.85) 55%,
     #fff4c2
   );
   transition: width 720ms var(--ease-glide);
@@ -4689,10 +4686,10 @@ body {
 @keyframes boot-dot-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 3px rgba(240, 185, 11, 0.12);
+    box-shadow: 0 0 0 3px rgba(227, 175, 53, 0.12);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(240, 185, 11, 0.05);
+    box-shadow: 0 0 0 5px rgba(227, 175, 53, 0.05);
   }
 }
 
@@ -5016,8 +5013,7 @@ body {
 }
 
 .ca-level:focus-visible {
-  outline: 2px solid rgba(158, 200, 240, 0.5);
-  outline-offset: 1px;
+  outline: none;
 }
 
 /* -- staged reveal ------------------------------------------------ */
@@ -5414,7 +5410,7 @@ body {
   border-top: 1px solid rgba(var(--overlay-rgb), 0.06);
   border-bottom: 1px solid rgba(var(--overlay-rgb), 0.06);
   background:
-    radial-gradient(60% 50% at 82% 18%, rgba(240, 185, 11, 0.055), transparent 70%),
+    radial-gradient(60% 50% at 82% 18%, rgba(227, 175, 53, 0.055), transparent 70%),
     radial-gradient(46% 42% at 8% 78%, rgba(95, 214, 196, 0.035), transparent 72%),
     #05080d;
 }
@@ -5426,7 +5422,7 @@ body {
   width: 46rem;
   height: 46rem;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(240, 185, 11, 0.075), transparent 62%);
+  background: radial-gradient(circle, rgba(227, 175, 53, 0.075), transparent 62%);
   filter: blur(28px);
   pointer-events: none;
 }
@@ -5446,7 +5442,7 @@ body {
 
 .aiw-step-number {
   padding-top: 0.1rem;
-  color: rgba(240, 185, 11, 0.58);
+  color: rgba(227, 175, 53, 0.58);
   letter-spacing: 0.08em;
 }
 
@@ -5559,11 +5555,11 @@ body {
 
 /* ── AI desk: interactive states ─────────────────────────────────────── */
 .aiw-step.is-active {
-  background: linear-gradient(90deg, rgba(240, 185, 11, 0.06), transparent 72%);
+  background: linear-gradient(90deg, rgba(227, 175, 53, 0.06), transparent 72%);
 }
 
 .aiw-step.is-active .aiw-step-icon {
-  border-color: rgba(240, 185, 11, 0.28);
+  border-color: rgba(227, 175, 53, 0.28);
   color: #e7d3a8;
 }
 
@@ -5583,9 +5579,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: 1px solid rgba(240, 185, 11, 0.3);
+  border: 1px solid rgba(227, 175, 53, 0.3);
   border-radius: 5px;
-  background: rgba(240, 185, 11, 0.1);
+  background: rgba(227, 175, 53, 0.1);
   padding: 0.34rem 0.65rem;
   color: #ecd9b0;
   font-family: var(--font-mono);
@@ -5599,8 +5595,8 @@ body {
 
 .aiw-run:hover,
 .aiw-start:hover {
-  border-color: rgba(240, 185, 11, 0.5);
-  background: rgba(240, 185, 11, 0.16);
+  border-color: rgba(227, 175, 53, 0.5);
+  background: rgba(227, 175, 53, 0.16);
 }
 
 .aiw-start {
@@ -5612,9 +5608,9 @@ body {
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: 1px solid rgba(240, 185, 11, 0.16);
+  border: 1px solid rgba(227, 175, 53, 0.16);
   border-radius: 0.7rem;
-  background: rgba(240, 185, 11, 0.05);
+  background: rgba(227, 175, 53, 0.05);
   color: rgba(231, 211, 168, 0.78);
 }
 
@@ -5666,14 +5662,14 @@ body {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(240, 185, 11, 0.5), rgba(240, 185, 11, 0.85));
+  background: linear-gradient(90deg, rgba(227, 175, 53, 0.5), rgba(227, 175, 53, 0.85));
 }
 
 .aiw-thinking-dot {
   width: 5px;
   height: 5px;
   border-radius: 999px;
-  background: #f0b90b;
+  background: #e3af35;
   animation: aiw-pulse-gold 1.4s ease-in-out infinite;
 }
 
@@ -5702,8 +5698,8 @@ body {
 }
 
 .aiw-live-dot.is-running {
-  background: #f0b90b;
-  box-shadow: 0 0 0 3px rgba(240, 185, 11, 0.1);
+  background: #e3af35;
+  box-shadow: 0 0 0 3px rgba(227, 175, 53, 0.1);
   animation-duration: 1.1s;
 }
 
@@ -5728,11 +5724,11 @@ body {
   0%,
   100% {
     opacity: 1;
-    box-shadow: 0 0 0 3px rgba(240, 185, 11, 0.1);
+    box-shadow: 0 0 0 3px rgba(227, 175, 53, 0.1);
   }
   50% {
     opacity: 0.55;
-    box-shadow: 0 0 0 5px rgba(240, 185, 11, 0.025);
+    box-shadow: 0 0 0 5px rgba(227, 175, 53, 0.025);
   }
 }
 
@@ -5761,7 +5757,7 @@ body {
   border-radius: 10px;
   background:
     radial-gradient(58% 68% at 72% 30%, rgba(158, 200, 240, 0.075), transparent 70%),
-    radial-gradient(42% 52% at 18% 88%, rgba(240, 185, 11, 0.05), transparent 72%),
+    radial-gradient(42% 52% at 18% 88%, rgba(227, 175, 53, 0.05), transparent 72%),
     #05080d;
 }
 

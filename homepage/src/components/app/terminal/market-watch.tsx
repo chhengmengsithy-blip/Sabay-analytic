@@ -58,11 +58,11 @@ export function MarketWatch({
   }, [items, filter, query]);
 
   return (
-    <aside className="flex min-h-0 w-[196px] shrink-0 flex-col border-r border-[#f2f5f9]/[0.10] bg-[#141a26]">
+    <aside className="flex min-h-0 w-[196px] shrink-0 flex-col border-r border-[#fafafa]/[0.10] bg-[#17171b]">
       {/* search */}
       <div className="shrink-0 px-2.5 py-2">
-        <label className="flex min-h-7 items-center gap-1.5 rounded-md border border-[#f2f5f9]/[0.10] bg-[#141a26] px-2 py-1.5">
-          <Search className="h-3 w-3 text-[#8d99a6]" />
+        <label className="flex min-h-7 items-center gap-1.5 rounded-md border border-[#fafafa]/[0.10] bg-[#17171b] px-2 py-1.5">
+          <Search className="h-3 w-3 text-[#a1a1aa]" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -84,8 +84,8 @@ export function MarketWatch({
                 // py-[2px] it measured 23px tall, which is under WCAG 2.5.8.
                 "inline-flex min-h-6 shrink-0 items-center rounded-full px-2 py-[2px] font-mono text-[11px] tracking-[0.04em] transition-colors",
                 filter === option
-                  ? "bg-[#f0b90b] text-[#12161d]"
-                  : "border border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f0b90b]/40 hover:text-[#e4e9ef]",
+                  ? "bg-[#e3af35] text-[#101013]"
+                  : "border border-[#fafafa]/[0.12] text-[#a1a1aa] hover:border-[#e3af35]/40 hover:text-[#e4e9ef]",
               )}
             >
               {option}
@@ -95,7 +95,7 @@ export function MarketWatch({
       </div>
 
       {/* watchlist */}
-      <div className="flex shrink-0 items-center justify-between border-b border-[#f2f5f9]/[0.08] px-3 py-1.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#fafafa]/[0.08] px-3 py-1.5">
         <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.18em] text-[#9aa6b5] uppercase">
           Market
           <span className={cn("h-1 w-1 rounded-full", live ? "bg-[#0ecb81]" : "bg-[#f6465d]")} />
@@ -116,10 +116,10 @@ export function MarketWatch({
               onClick={() => onSelect(item.id)}
               className={cn(
                 "group relative flex w-full items-center gap-2 px-2.5 py-[9px] text-left transition-colors",
-                active ? "bg-[#f2f5f9]/[0.04]" : "hover:bg-[#f2f5f9]/[0.025]",
+                active ? "bg-[#fafafa]/[0.04]" : "hover:bg-[#fafafa]/[0.025]",
               )}
             >
-              {active ? <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[#f0b90b]" /> : null}
+              {active ? <span className="absolute inset-y-1.5 left-0 w-[2px] rounded-r bg-[#e3af35]" /> : null}
 
               <TradingViewLogo symbol={item.id} size={26} className="shrink-0 rounded-full" />
 
@@ -128,7 +128,7 @@ export function MarketWatch({
                   <span
                     className={cn(
                       "font-mono text-[13px] font-medium tracking-[0.01em]",
-                      active ? "text-[#f2f5f9]" : "text-[#d5dbd1]",
+                      active ? "text-[#fafafa]" : "text-[#d5dbd1]",
                     )}
                   >
                     {item.id}
@@ -143,7 +143,7 @@ export function MarketWatch({
                     tooltip and the readable name keeps the line. */}
                 <span
                   title={`${item.label} · ${item.session}`}
-                  className="mt-[1px] block truncate font-mono text-[11px] tracking-[0.02em] text-[#8d99a6]"
+                  className="mt-[1px] block truncate font-mono text-[11px] tracking-[0.02em] text-[#a1a1aa]"
                 >
                   {item.label}
                 </span>
@@ -160,7 +160,7 @@ export function MarketWatch({
                       ? up
                         ? "bg-[#0ecb81]/10 text-[#0ecb81]"
                         : "bg-[#f6465d]/10 text-[#f6465d]"
-                      : "text-[#8d99a6]",
+                      : "text-[#a1a1aa]",
                   )}
                 >
                   {quote ? fmtChange(change) : "offline"}
@@ -171,7 +171,7 @@ export function MarketWatch({
         })}
 
         {!rows.length ? (
-          <p className="px-3 py-6 text-center font-mono text-[12px] leading-relaxed tracking-[0.04em] text-[#8d99a6]">
+          <p className="px-3 py-6 text-center font-mono text-[12px] leading-relaxed tracking-[0.04em] text-[#a1a1aa]">
             Nothing matches that filter.
           </p>
         ) : null}

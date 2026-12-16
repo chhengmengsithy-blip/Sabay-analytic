@@ -61,7 +61,7 @@ export function ScanPanel({
   return (
     <div
       className={cn(
-        "pointer-events-none w-[15.5rem] overflow-hidden rounded-xl border border-[#f0b90b]/35 bg-[#151a22]/[0.92] backdrop-blur-[6px]",
+        "pointer-events-none w-[15.5rem] overflow-hidden rounded-xl border border-[#e3af35]/35 bg-[#151a22]/[0.92] backdrop-blur-[6px]",
         className,
       )}
     >
@@ -72,12 +72,12 @@ export function ScanPanel({
       </span>
       <div className="px-3 pt-2.5 pb-2.5">
         <div className="flex items-center gap-1.5">
-          <Radio className="h-3 w-3 shrink-0 text-[#f0b90b]" />
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[#f0b90b] uppercase">
+          <Radio className="h-3 w-3 shrink-0 text-[#e3af35]" />
+          <span className="font-mono text-[11px] tracking-[0.16em] text-[#e3af35] uppercase">
             scanning
           </span>
           <span
-            className="ml-auto font-mono text-[12px] tabular-nums text-[#f2f5f9]"
+            className="ml-auto font-mono text-[12px] tabular-nums text-[#fafafa]"
             title="Elapsed scan time"
             aria-hidden
           >
@@ -85,7 +85,7 @@ export function ScanPanel({
           </span>
         </div>
 
-        <p className="mt-0.5 font-mono text-[11px] text-[#8d99a6]">
+        <p className="mt-0.5 font-mono text-[11px] text-[#a1a1aa]">
           {symbol} · {timeframe}
         </p>
 
@@ -101,15 +101,15 @@ export function ScanPanel({
                     done
                       ? "border-[#0ecb81]/50 bg-[#0ecb81]/15 text-[#0ecb81]"
                       : running
-                        ? "border-[#f0b90b]/60 bg-[#f0b90b]/15 text-[#f0b90b]"
-                        : "border-[#f2f5f9]/[0.12] text-[#6f7a6c]",
+                        ? "border-[#e3af35]/60 bg-[#e3af35]/15 text-[#e3af35]"
+                        : "border-[#fafafa]/[0.12] text-[#6f7a6c]",
                   )}
                   aria-hidden
                 >
                   {done ? (
                     <span className="text-[8px] leading-none">✓</span>
                   ) : running ? (
-                    <span className="h-1 w-1 rounded-full bg-[#f0b90b]" />
+                    <span className="h-1 w-1 rounded-full bg-[#e3af35]" />
                   ) : (
                     <span className="text-[8px] leading-none">{index + 1}</span>
                   )}
@@ -118,7 +118,7 @@ export function ScanPanel({
                   <span
                     className={cn(
                       "block font-mono text-[11px]",
-                      done ? "text-[#a5b1bd]" : running ? "text-[#f2f5f9]" : "text-[#6f7a6c]",
+                      done ? "text-[#a5b1bd]" : running ? "text-[#fafafa]" : "text-[#6f7a6c]",
                     )}
                   >
                     {step.label}
@@ -130,7 +130,7 @@ export function ScanPanel({
           })}
         </ol>
 
-        <p className="mt-2 border-t border-[#f2f5f9]/[0.08] pt-1.5 font-mono text-[10px] leading-relaxed text-[#7c8794]">
+        <p className="mt-2 border-t border-[#fafafa]/[0.08] pt-1.5 font-mono text-[10px] leading-relaxed text-[#71717a]">
           the signal is published when the scan finishes
         </p>
       </div>

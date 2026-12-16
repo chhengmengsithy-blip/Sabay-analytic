@@ -133,10 +133,10 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
   }
 
   return (
-    <div className="border-t border-[#f2f5f9]/[0.10] bg-[#151a22]">
+    <div className="border-t border-[#fafafa]/[0.10] bg-[#151a22]">
       <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
         {/* side */}
-        <div className="flex items-center rounded-md border border-[#f2f5f9]/[0.10] bg-[#f2f5f9]/[0.03] p-0.5">
+        <div className="flex items-center rounded-md border border-[#fafafa]/[0.10] bg-[#fafafa]/[0.03] p-0.5">
           {(["BUY", "SELL"] as const).map((option) => (
             <button
               key={option}
@@ -148,7 +148,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
                   ? option === "BUY"
                     ? "bg-[#0ecb81]/15 text-[#0ecb81]"
                     : "bg-[#f6465d]/15 text-[#f6465d]"
-                  : "text-[#8d99a6] hover:text-[#c2c9d2]",
+                  : "text-[#a1a1aa] hover:text-[#c2c9d2]",
               )}
             >
               {option}
@@ -162,7 +162,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
         </div>
 
         {/* order type */}
-        <div className="flex items-center rounded-md border border-[#f2f5f9]/[0.10] bg-[#f2f5f9]/[0.03] p-0.5">
+        <div className="flex items-center rounded-md border border-[#fafafa]/[0.10] bg-[#fafafa]/[0.03] p-0.5">
           {(["LIMIT", "MARKET"] as const).map((option) => (
             <button
               key={option}
@@ -173,7 +173,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
               }}
               className={cn(
                 "rounded px-2 py-[3px] font-mono text-[12px] tracking-[0.1em] transition-colors",
-                type === option ? "bg-[#f2f5f9]/[0.10] text-[#f2f5f9]" : "text-[#8d99a6] hover:text-[#c2c9d2]",
+                type === option ? "bg-[#fafafa]/[0.10] text-[#fafafa]" : "text-[#a1a1aa] hover:text-[#c2c9d2]",
               )}
             >
               {option === "LIMIT" ? "Limit" : "Market"}
@@ -182,8 +182,8 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
         </div>
 
         {/* limit price */}
-        <label className="flex items-center gap-1 rounded-md border border-[#f2f5f9]/[0.12] bg-[#12161d] px-1.5 py-[3px] focus-within:border-[#f0b90b]/50">
-          <span className="font-mono text-[11px] tracking-[0.1em] text-[#8d99a6] uppercase">
+        <label className="flex items-center gap-1 rounded-md border border-[#fafafa]/[0.12] bg-[#101013] px-1.5 py-[3px] focus-within:border-[#fafafa]/35">
+          <span className="font-mono text-[11px] tracking-[0.1em] text-[#a1a1aa] uppercase">
             {type === "LIMIT" ? "limit" : "price"}
           </span>
           <input
@@ -193,14 +193,14 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
             disabled={type === "MARKET"}
             placeholder={plan ? undefined : "—"}
             aria-label={`${side} ${type === "LIMIT" ? "limit" : "market"} price`}
-            className="w-[86px] bg-transparent text-right font-mono text-[12px] tabular-nums text-[#f2f5f9] outline-none disabled:text-[#8d99a6]"
+            className="w-[86px] bg-transparent text-right font-mono text-[12px] tabular-nums text-[#fafafa] outline-none disabled:text-[#a1a1aa]"
           />
           <span className="flex flex-col leading-none">
             <button
               type="button"
               onClick={() => setPrice((entry + tick).toFixed(digits))}
               aria-label="Raise the limit price one tick"
-              className="px-[2px] text-[11px] text-[#8d99a6] hover:text-[#f2f5f9]"
+              className="px-[2px] text-[11px] text-[#a1a1aa] hover:text-[#fafafa]"
             >
               ▲
             </button>
@@ -208,7 +208,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
               type="button"
               onClick={() => setPrice((entry - tick).toFixed(digits))}
               aria-label="Lower the limit price one tick"
-              className="px-[2px] text-[11px] text-[#8d99a6] hover:text-[#f2f5f9]"
+              className="px-[2px] text-[11px] text-[#a1a1aa] hover:text-[#fafafa]"
             >
               ▼
             </button>
@@ -216,14 +216,14 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
         </label>
 
         {/* size */}
-        <label className="flex items-center gap-1 rounded-md border border-[#f2f5f9]/[0.12] bg-[#12161d] px-1.5 py-[3px] focus-within:border-[#f0b90b]/50">
-          <span className="font-mono text-[11px] tracking-[0.1em] text-[#8d99a6] uppercase">size</span>
+        <label className="flex items-center gap-1 rounded-md border border-[#fafafa]/[0.12] bg-[#101013] px-1.5 py-[3px] focus-within:border-[#fafafa]/35">
+          <span className="font-mono text-[11px] tracking-[0.1em] text-[#a1a1aa] uppercase">size</span>
           <input
             value={size}
             onChange={(event) => setSize(event.target.value)}
             inputMode="decimal"
             aria-label="Order size"
-            className="w-[54px] bg-transparent text-right font-mono text-[12px] tabular-nums text-[#f2f5f9] outline-none"
+            className="w-[54px] bg-transparent text-right font-mono text-[12px] tabular-nums text-[#fafafa] outline-none"
           />
         </label>
 
@@ -249,14 +249,14 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
           type="button"
           onClick={onClose}
           aria-label="Close the order ticket"
-          className="grid h-[22px] w-[22px] place-items-center rounded text-[#8d99a6] transition-colors hover:text-[#f2f5f9]"
+          className="grid h-[22px] w-[22px] place-items-center rounded text-[#a1a1aa] transition-colors hover:text-[#fafafa]"
         >
           <X className="h-3 w-3" />
         </button>
       </div>
 
       {/* the numbers the ticket is about to write down */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#f2f5f9]/[0.06] px-3 py-1.5 font-mono text-[12px] text-[#8d99a6]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#fafafa]/[0.06] px-3 py-1.5 font-mono text-[12px] text-[#a1a1aa]">
         {/* The side leads every number here: entry, stop and targets mean nothing
             without knowing which way the position is taken. */}
         <span
@@ -306,7 +306,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
             {!stopOk ? <span className="text-[#f6465d]">limit is on the wrong side of the stop</span> : null}
           </>
         ) : (
-          <span className="text-[#8d99a6]">
+          <span className="text-[#a1a1aa]">
             The ticket writes the read&apos;s own stop and targets — press Analyze first, then set any limit you like.
           </span>
         )}
@@ -314,7 +314,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
           <button
             type="button"
             onClick={() => setPrice((plan?.entry ?? anchor).toFixed(digits))}
-            className="ml-auto rounded border border-[#f2f5f9]/[0.10] px-1.5 py-[1px] text-[11px] tracking-[0.06em] text-[#8d99a6] uppercase transition-colors hover:border-[#f0b90b]/40 hover:text-[#f0b90b]"
+            className="ml-auto rounded border border-[#fafafa]/[0.10] px-1.5 py-[1px] text-[11px] tracking-[0.06em] text-[#a1a1aa] uppercase transition-colors hover:border-[#e3af35]/40 hover:text-[#e3af35]"
           >
             use read entry
           </button>

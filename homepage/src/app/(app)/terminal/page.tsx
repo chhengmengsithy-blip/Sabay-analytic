@@ -833,7 +833,7 @@ export default function TerminalPage() {
   }, [symbol]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#12161d] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#101013] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
       <div className="flex min-h-0 flex-1">
         {focus ? null : (
         <MarketWatch
@@ -850,11 +850,11 @@ export default function TerminalPage() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* ── instrument header ─────────────────────────────────────── */}
-          <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#f2f5f9]/[0.10] bg-[#141a26] px-3.5 py-2.5">
+          <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#fafafa]/[0.10] bg-[#17171b] px-3.5 py-2.5">
             <Link
               href="/dashboard"
               aria-label="Back to the desk"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[#f2f5f9]/[0.12] text-[#8d99a6] transition-colors hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-[#fafafa]/[0.12] text-[#a1a1aa] transition-colors hover:border-[#fafafa]/30 hover:text-[#fafafa]"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </Link>
@@ -864,8 +864,8 @@ export default function TerminalPage() {
             <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex items-center gap-1.5">
                 <h1 className="font-display text-[16px] leading-none font-extrabold tracking-[-0.02em] text-[#d5dbd1]">{symbol}</h1>
-                <span className="font-mono text-[12px] tracking-[0.12em] text-[#8d99a6] uppercase">{meta.label}</span>
-                <ChevronDown className="h-3 w-3 text-[#8d99a6]" />
+                <span className="font-mono text-[12px] tracking-[0.12em] text-[#a1a1aa] uppercase">{meta.label}</span>
+                <ChevronDown className="h-3 w-3 text-[#a1a1aa]" />
               </div>
               <div className="mt-1.5 flex items-baseline gap-1.5">
                 <span className="font-display text-[26px] leading-none font-extrabold tracking-[-0.03em] tabular-nums text-[#d5dbd1]">
@@ -879,14 +879,14 @@ export default function TerminalPage() {
                 >
                   {quote ? fmtChange(quote.change_pct) : "—"}
                 </span>
-                <span className="flex shrink-0 items-center gap-1 font-mono text-[12px] whitespace-nowrap text-[#8d99a6]">
+                <span className="flex shrink-0 items-center gap-1 font-mono text-[12px] whitespace-nowrap text-[#a1a1aa]">
                   <span className={cn("h-1.5 w-1.5 rounded-full", quote ? "bg-[#0ecb81]" : "bg-[#f6465d]")} />
                   {quote ? (quote.data_status ?? "live").toLowerCase() : "offline"}
                 </span>
               </div>
             </div>
 
-            <div className="ml-1 flex shrink-0 items-center gap-0.5 rounded-lg border border-[#f2f5f9]/[0.10] bg-[#f2f5f9]/[0.03] p-0.5">
+            <div className="ml-1 flex shrink-0 items-center gap-0.5 rounded-lg border border-[#fafafa]/[0.10] bg-[#fafafa]/[0.03] p-0.5">
               {TF_ROW.filter((tf) => (TIMEFRAMES as readonly string[]).includes(tf)).map((tf) => (
                 <button
                   key={tf}
@@ -895,8 +895,8 @@ export default function TerminalPage() {
                   className={cn(
                     "rounded px-1.5 py-[3px] font-mono text-[12px] transition-colors",
                     timeframe === tf
-                      ? "bg-[#f2f5f9]/[0.12] text-[#f2f5f9]"
-                      : "text-[#8d99a6] hover:text-[#c2c9d2]",
+                      ? "bg-[#fafafa]/[0.12] text-[#fafafa]"
+                      : "text-[#a1a1aa] hover:text-[#c2c9d2]",
                   )}
                 >
                   {tf}
@@ -950,10 +950,10 @@ export default function TerminalPage() {
                   className={cn(
                     "mr-1 flex items-center gap-1.5 rounded-lg border px-2 py-[5px] font-mono text-[11px] tracking-[0.06em] transition-colors",
                     planUsage.unlimited
-                      ? "border-[#f0b90b]/30 bg-[#f0b90b]/[0.07] text-[#f0b90b]"
+                      ? "border-[#e3af35]/30 bg-[#e3af35]/[0.07] text-[#e3af35]"
                       : planUsage.usage.signals.left === 0
                         ? "border-[#f6465d]/35 bg-[#f6465d]/[0.08] text-[#f6465d] hover:border-[#f6465d]/60"
-                        : "border-[#f2f5f9]/[0.12] text-[#c2c9d2] hover:border-[#f0b90b]/40 hover:text-[#f0b90b]",
+                        : "border-[#fafafa]/[0.12] text-[#c2c9d2] hover:border-[#e3af35]/40 hover:text-[#e3af35]",
                   )}
                 >
                   <span className="uppercase">{planUsage.plan}</span>
@@ -964,7 +964,7 @@ export default function TerminalPage() {
                       : `${planUsage.usage.signals.left}/${planUsage.usage.signals.limit} reads`}
                   </span>
                   <span aria-hidden className="h-2.5 w-px bg-current opacity-25" />
-                  <span className="tabular-nums text-[#8d99a6]">
+                  <span className="tabular-nums text-[#a1a1aa]">
                     {planUsage.unlimited ? "∞ cr" : `${planUsage.usage.credits.left} cr`}
                   </span>
                 </Link>
@@ -974,7 +974,7 @@ export default function TerminalPage() {
                 onChange={(event) => setProfile(event.target.value as typeof profile)}
                 aria-label="Risk profile"
                 title="Risk profile: position size, evidence bar, stop ceiling"
-                className="h-[30px] shrink-0 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#232a35] px-1.5 font-mono text-[10px] text-[#c8d1c4]"
+                className="h-[30px] shrink-0 rounded-lg border border-[#fafafa]/[0.12] bg-[#232a35] px-1.5 font-mono text-[10px] text-[#c8d1c4]"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -985,7 +985,7 @@ export default function TerminalPage() {
                 onChange={(event) => setStyle(event.target.value as typeof style)}
                 aria-label="Trading style"
                 title="Trading style: timeframes, target scale, expiry"
-                className="h-[30px] shrink-0 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#232a35] px-1.5 font-mono text-[10px] text-[#c8d1c4]"
+                className="h-[30px] shrink-0 rounded-lg border border-[#fafafa]/[0.12] bg-[#232a35] px-1.5 font-mono text-[10px] text-[#c8d1c4]"
               >
                 <option value="scalper">Scalper</option>
                 <option value="intraday">Intraday</option>
@@ -1000,8 +1000,8 @@ export default function TerminalPage() {
                 className={cn(
                   "grid h-[30px] w-[30px] place-items-center rounded-lg border transition-colors disabled:opacity-40",
                   ict.explanation
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/10 text-[#f0b90b]"
-                    : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]",
+                    ? "border-[#e3af35]/45 bg-[#e3af35]/10 text-[#e3af35]"
+                    : "border-[#fafafa]/[0.12] text-[#a1a1aa] hover:border-[#fafafa]/30 hover:text-[#fafafa]",
                 )}
               >
                 {ict.explaining ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
@@ -1015,8 +1015,8 @@ export default function TerminalPage() {
                 className={cn(
                   "h-[30px] rounded-lg border px-2 font-mono text-[10px] tracking-[0.12em] uppercase transition-colors",
                   showIct
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/10 text-[#f0b90b]"
-                    : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]",
+                    ? "border-[#e3af35]/45 bg-[#e3af35]/10 text-[#e3af35]"
+                    : "border-[#fafafa]/[0.12] text-[#a1a1aa] hover:border-[#fafafa]/30 hover:text-[#fafafa]",
                 )}
               >
                 ICT
@@ -1030,8 +1030,8 @@ export default function TerminalPage() {
                 className={cn(
                   "grid h-[30px] w-[30px] place-items-center rounded-lg border transition-colors",
                   focus
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/10 text-[#f0b90b]"
-                    : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]",
+                    ? "border-[#e3af35]/45 bg-[#e3af35]/10 text-[#e3af35]"
+                    : "border-[#fafafa]/[0.12] text-[#a1a1aa] hover:border-[#fafafa]/30 hover:text-[#fafafa]",
                 )}
               >
                 {focus ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -1039,7 +1039,7 @@ export default function TerminalPage() {
               <Link
                 href="/alerts"
                 aria-label="Alerts"
-                className="grid h-[30px] w-[30px] place-items-center rounded-lg border border-[#f2f5f9]/[0.12] text-[#8d99a6] transition-colors hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]"
+                className="grid h-[30px] w-[30px] place-items-center rounded-lg border border-[#fafafa]/[0.12] text-[#a1a1aa] transition-colors hover:border-[#fafafa]/30 hover:text-[#fafafa]"
               >
                 <Bell className="h-3.5 w-3.5" />
               </Link>
@@ -1048,7 +1048,7 @@ export default function TerminalPage() {
 
           {/* chart stage — the chart is the page, so it takes every pixel the
               dock and the header do not need */}
-          <div className="relative min-h-0 flex-1 bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
+          <div className="relative min-h-0 flex-1 bg-[#101013] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
             <div className="absolute top-2 left-2 z-20">
               {quotaHit ? (
                 <div className="w-[16.5rem] rounded-xl border border-[#f6465d]/35 bg-[#12100f]/95 px-3 py-2.5 backdrop-blur-sm">
@@ -1056,14 +1056,14 @@ export default function TerminalPage() {
                     <span aria-hidden>!</span> limit reached
                   </p>
                   <p className="mt-1.5 text-[13px] leading-snug text-[#d5dbd1]">{quotaHit.message}</p>
-                  <p className="mt-1 font-mono text-[11px] text-[#8d99a6]">
+                  <p className="mt-1 font-mono text-[11px] text-[#a1a1aa]">
                     {planUsage
                       ? `${planUsage.usage.signals.used}/${planUsage.usage.signals.limit} signals · ${planUsage.usage.credits.used}/${planUsage.usage.credits.limit} credits used today`
                       : "Allowances reset at midnight GMT+7."}
                   </p>
                   <Link
                     href="/subscription"
-                    className="mt-2 flex items-center justify-center rounded-lg bg-gradient-to-b from-[#f3e2be] to-[#cfa964] px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#1a1d23] uppercase"
+                    className="mt-2 flex items-center justify-center rounded-lg bg-gradient-to-b from-[#f6e6c8] to-[#cfa964] px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-[#1a1d23] uppercase"
                   >
                     Upgrade the plan
                   </Link>
@@ -1167,7 +1167,7 @@ export default function TerminalPage() {
                 </>
               ) : (
                 <div className="grid h-full place-items-center">
-                  <span className="flex items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[#8d99a6] uppercase">
+                  <span className="flex items-center gap-2 font-mono text-[12px] tracking-[0.12em] text-[#a1a1aa] uppercase">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     {error ?? "loading live bars"}
                   </span>
@@ -1176,9 +1176,9 @@ export default function TerminalPage() {
             </div>
 
             {ict.explanation ? (
-              <div className="absolute right-20 bottom-10 z-20 max-h-[46%] w-[290px] overflow-auto rounded-lg border border-[#f0b90b]/30 bg-[#232a35]/95 p-3 shadow-lg backdrop-blur">
+              <div className="absolute right-20 bottom-10 z-20 max-h-[46%] w-[290px] overflow-auto rounded-lg border border-[#e3af35]/30 bg-[#232a35]/95 p-3 shadow-lg backdrop-blur">
                 <div className="mb-1.5 flex items-center gap-2">
-                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#f0b90b] uppercase">Zone read</span>
+                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#e3af35] uppercase">Zone read</span>
                   <span
                     className={cn(
                       "rounded px-1 py-0.5 font-mono text-[9px] tracking-[0.1em] uppercase",
@@ -1193,7 +1193,7 @@ export default function TerminalPage() {
                     type="button"
                     onClick={ict.clearExplanation}
                     aria-label="Close zone read"
-                    className="ml-auto font-mono text-[11px] text-[#7c8794] hover:text-[#f2f5f9]"
+                    className="ml-auto font-mono text-[11px] text-[#71717a] hover:text-[#fafafa]"
                   >
                     x
                   </button>
@@ -1203,7 +1203,7 @@ export default function TerminalPage() {
                     {ict.explanation.text}
                   </p>
                 ) : (
-                  <p className="font-mono text-[11px] text-[#7c8794]">
+                  <p className="font-mono text-[11px] text-[#71717a]">
                     No narration: {ict.explanation.reason ?? "unavailable"}
                   </p>
                 )}
@@ -1213,7 +1213,7 @@ export default function TerminalPage() {
                   </p>
                 ) : null}
                 {ict.summary ? (
-                  <p className="mt-1.5 font-mono text-[10px] text-[#7c8794]">
+                  <p className="mt-1.5 font-mono text-[10px] text-[#71717a]">
                     {ict.summary.zones} zones / {ict.summary.lines} lines
                   </p>
                 ) : null}
@@ -1273,7 +1273,7 @@ export default function TerminalPage() {
 
           {/* the only chrome at the bottom: the last order the ticket wrote and
               the clock. Everything the old bar repeated is on screen elsewhere. */}
-          <div className="flex items-center gap-2 border-t border-[#f2f5f9]/[0.06] bg-[#12161d] px-3 py-[3px]">
+          <div className="flex items-center gap-2 border-t border-[#fafafa]/[0.06] bg-[#101013] px-3 py-[3px]">
             {lastOrder ? (
               <span className="min-w-0 truncate font-mono text-[11px] text-[#7fe8c4]">recorded {lastOrder}</span>
             ) : null}

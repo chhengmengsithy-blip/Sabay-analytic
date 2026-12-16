@@ -68,7 +68,7 @@ export default function FeaturesPage() {
             <ul className="mt-4 space-y-2.5">
               {group.items.map((item) => (
                 <li key={item} className="flex gap-2.5 text-[15px] leading-relaxed text-white/65">
-                  <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#f0b90b]" />
+                  <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#e3af35]" />
                   {item}
                 </li>
               ))}

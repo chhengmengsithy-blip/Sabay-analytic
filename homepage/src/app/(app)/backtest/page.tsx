@@ -24,9 +24,9 @@ const SYMBOLS = ["XAUUSD", "BTCUSDT", "ETHUSDT", "EURUSD", "GBPUSD", "NAS100", "
 const TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"];
 
 const inputClass =
-  "w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 font-mono text-[14px] text-[#d5dbd1] outline-none focus:border-[#f0b90b]/45";
+  "w-full rounded-lg border border-[#fafafa]/[0.12] bg-[#17171b] px-3 py-2 font-mono text-[14px] text-[#d5dbd1] outline-none focus:border-[#fafafa]/35";
 const selectClass =
-  "w-full appearance-none rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 font-mono text-[13px] text-[#d5dbd1] outline-none focus:border-[#f0b90b]/45";
+  "w-full appearance-none rounded-lg border border-[#fafafa]/[0.12] bg-[#17171b] px-3 py-2 font-mono text-[13px] text-[#d5dbd1] outline-none focus:border-[#fafafa]/35";
 
 export default function BacktestPage() {
   const presets = useApi(() => deskApi.backtestPresets(), []);
@@ -109,7 +109,7 @@ export default function BacktestPage() {
         <Panel>
           <SectionTitle>Setup</SectionTitle>
           <div className="space-y-3">
-            <div className="flex rounded-lg border border-[#f2f5f9]/[0.12] p-0.5">
+            <div className="flex rounded-lg border border-[#fafafa]/[0.12] p-0.5">
               {(["strategy", "rules"] as const).map((option) => (
                 <button
                   key={option}
@@ -117,7 +117,7 @@ export default function BacktestPage() {
                   onClick={() => setMode(option)}
                   aria-pressed={mode === option}
                   className={`flex-1 rounded px-2 py-1.5 text-[13px] font-semibold capitalize ${
-                    mode === option ? "bg-[#f0b90b]/15 text-[#f0b90b]" : "text-[#8d99a6]"
+                    mode === option ? "bg-[#e3af35]/15 text-[#e3af35]" : "text-[#a1a1aa]"
                   }`}
                 >
                   {option === "strategy" ? "Strategy" : "Rule preset"}
@@ -134,9 +134,9 @@ export default function BacktestPage() {
                   className={selectClass}
                 >
                   {grouped.map(([key, group]) => (
-                    <optgroup key={key} label={group.label} className="bg-[#141a26]">
+                    <optgroup key={key} label={group.label} className="bg-[#17171b]">
                       {group.items.map((row) => (
-                        <option key={row.id} value={row.id} className="bg-[#141a26]">
+                        <option key={row.id} value={row.id} className="bg-[#17171b]">
                           {row.name}
                         </option>
                       ))}
@@ -155,7 +155,7 @@ export default function BacktestPage() {
                       className={selectClass}
                     >
                       {data.presets.map((preset) => (
-                        <option key={preset.id} value={preset.id} className="bg-[#141a26]">
+                        <option key={preset.id} value={preset.id} className="bg-[#17171b]">
                           {preset.name}
                         </option>
                       ))}
@@ -173,7 +173,7 @@ export default function BacktestPage() {
                 className={selectClass}
               >
                 {SYMBOLS.map((row) => (
-                  <option key={row} value={row} className="bg-[#141a26]">
+                  <option key={row} value={row} className="bg-[#17171b]">
                     {row}
                   </option>
                 ))}
@@ -188,7 +188,7 @@ export default function BacktestPage() {
                 className={selectClass}
               >
                 {TIMEFRAMES.map((row) => (
-                  <option key={row} value={row} className="bg-[#141a26]">
+                  <option key={row} value={row} className="bg-[#17171b]">
                     {row}
                   </option>
                 ))}
@@ -214,11 +214,11 @@ export default function BacktestPage() {
               type="button"
               onClick={run}
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-b from-[#ffd75e] to-[#f0b90b] px-3 py-2.5 text-[14px] font-semibold text-[#1a1d23] transition-transform hover:-translate-y-px disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-to-b from-[#f2c14e] to-[#e3af35] px-3 py-2.5 text-[14px] font-semibold text-[#1a1d23] transition-transform hover:-translate-y-px disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5" /> {busy ? "Replaying…" : "Run backtest"}
             </button>
-            <p className="text-[13px] leading-relaxed text-[#7c8794]">
+            <p className="text-[13px] leading-relaxed text-[#71717a]">
               {mode === "strategy"
                 ? "Each sample replays the full cycle on the bars before that point, keeps the setup this strategy argued for, and grades it forward."
                 : `${presets.data?.limits.min_bars ?? 80}–${presets.data?.limits.max_bars ?? 2000} bars. Win rate publishes only above ${presets.data?.limits.min_trades_for_win_rate ?? 30} trades.`}
@@ -271,17 +271,17 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
         <SectionTitle right={<Badge tone="neutral">{result.strategy.id}</Badge>}>
           {result.strategy.name}
         </SectionTitle>
-        <p className="mb-2 text-[13px] text-[#8d99a6]">
+        <p className="mb-2 text-[13px] text-[#a1a1aa]">
           {result.strategy.family_name ?? result.strategy.family} · {result.symbol} {result.timeframe}
         </p>
         {result.equity.length > 1 ? (
-          <div className="rounded-xl border border-[#f2f5f9]/[0.08] bg-gradient-to-b from-[#f0b90b]/[0.05] to-transparent p-4">
+          <div className="rounded-xl border border-[#fafafa]/[0.08] bg-gradient-to-b from-[#e3af35]/[0.05] to-transparent p-4">
             <Sparkline points={result.equity} tone={result.total_r >= 0 ? "bull" : "bear"} className="h-24" />
           </div>
         ) : (
-          <p className="text-[14px] text-[#8d99a6]">No closed trades in this sample — nothing to draw.</p>
+          <p className="text-[14px] text-[#a1a1aa]">No closed trades in this sample — nothing to draw.</p>
         )}
-        <p className="mt-2 text-[13px] leading-relaxed text-[#7c8794]">{result.note}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#71717a]">{result.note}</p>
       </Panel>
 
       {result.recent.length ? (
@@ -289,7 +289,7 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
           <SectionTitle>Last {result.recent.length} setups</SectionTitle>
           <div className="overflow-x-auto">
             <table className="w-full text-left font-mono text-[12px]">
-              <thead className="text-[#7c8794]">
+              <thead className="text-[#71717a]">
                 <tr>
                   <th className="py-1 pr-3 font-normal">bar</th>
                   <th className="py-1 pr-3 font-normal">side</th>
@@ -341,13 +341,13 @@ function RuleReport({ result }: { result: BacktestResult }) {
       <Panel>
         <SectionTitle right={<Badge tone="neutral">{result.rules}</Badge>}>Equity</SectionTitle>
         {result.equity && result.equity.length > 1 ? (
-          <div className="rounded-xl border border-[#f2f5f9]/[0.08] bg-gradient-to-b from-[#f0b90b]/[0.05] to-transparent p-4">
+          <div className="rounded-xl border border-[#fafafa]/[0.08] bg-gradient-to-b from-[#e3af35]/[0.05] to-transparent p-4">
             <Sparkline points={result.equity} tone={result.total_r >= 0 ? "bull" : "bear"} className="h-24" />
           </div>
         ) : (
-          <p className="text-[14px] text-[#8d99a6]">No equity series returned for this run.</p>
+          <p className="text-[14px] text-[#a1a1aa]">No equity series returned for this run.</p>
         )}
-        <p className="mt-2 text-[14px] leading-relaxed text-[#8d99a6]">
+        <p className="mt-2 text-[14px] leading-relaxed text-[#a1a1aa]">
           {result.note ?? `Average hold ${result.avg_bars_held} bars.`}
         </p>
         {result.window_limited ? (
@@ -355,7 +355,7 @@ function RuleReport({ result }: { result: BacktestResult }) {
             Window limited · {result.bars_available} bars available from the provider
           </p>
         ) : null}
-        <p className="mt-2 text-[13px] text-[#7c8794]">
+        <p className="mt-2 text-[13px] text-[#71717a]">
           Expectancy {result.expectancy}R · profit factor {result.profit_factor ?? "—"} · sample {result.trades} trades
         </p>
       </Panel>

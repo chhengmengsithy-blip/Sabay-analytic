@@ -25,7 +25,7 @@ function biasTone(bias: Bias): "bull" | "bear" | "neutral" {
 function Bullets({ items, empty, max = 8 }: { items: string[]; empty: string; max?: number }) {
   const shown = (items ?? []).filter(Boolean).slice(0, max);
   if (!shown.length) {
-    return <p className="text-[13px] leading-relaxed text-[#7c8794]">{empty}</p>;
+    return <p className="text-[13px] leading-relaxed text-[#71717a]">{empty}</p>;
   }
   return (
     <ul className="space-y-1.5">
@@ -41,9 +41,9 @@ function Bullets({ items, empty, max = 8 }: { items: string[]; empty: string; ma
 
 function KeyValue({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-lg bg-[#f2f5f9]/[0.03] px-2.5 py-2">
+    <div className="rounded-lg bg-[#fafafa]/[0.03] px-2.5 py-2">
       <p className="d3-label text-[12px]">{label}</p>
-      <p className="mt-1 font-mono text-[13px] text-[#f2f5f9]">{value || "—"}</p>
+      <p className="mt-1 font-mono text-[13px] text-[#fafafa]">{value || "—"}</p>
     </div>
   );
 }
@@ -52,8 +52,8 @@ function Notes({ title, items }: { title: string; items: string[] }) {
   const shown = (items ?? []).filter(Boolean);
   if (!shown.length) return null;
   return (
-    <details className="mt-2 rounded-lg border border-[#f5c542]/15 bg-[#f5c542]/[0.04] px-2.5 py-1.5">
-      <summary className="cursor-pointer font-mono text-[11px] tracking-[0.08em] text-[#f5c542] uppercase">
+    <details className="mt-2 rounded-lg border border-[#eec163]/15 bg-[#eec163]/[0.04] px-2.5 py-1.5">
+      <summary className="cursor-pointer font-mono text-[11px] tracking-[0.08em] text-[#eec163] uppercase">
         {title} · {shown.length}
       </summary>
       <ul className="mt-1 space-y-1">
@@ -77,13 +77,13 @@ function SectionHead({ icon, label, agent }: { icon: ReactNode; label: string; a
             {ok ? (agent.direction === "NEUTRAL" ? "neutral" : agent.direction.toLowerCase()) : agent.status}
           </Badge>
           {agent.confidence > 0 ? (
-            <span className="font-mono text-[12px] text-[#7c8794]">{Math.round(agent.confidence * 100)}%</span>
+            <span className="font-mono text-[12px] text-[#71717a]">{Math.round(agent.confidence * 100)}%</span>
           ) : null}
         </div>
       }
     >
       <span className="inline-flex items-center gap-2">
-        <span className="text-[#7c8794]">{icon}</span>
+        <span className="text-[#71717a]">{icon}</span>
         {label}
       </span>
     </SectionTitle>
@@ -140,7 +140,7 @@ export function TechnicalAnalysis({ technical }: { technical: SixAgentOutcome["t
       </div>
 
       {t.conflicts.length ? (
-        <p className="mt-2 rounded-md border border-[#f5c542]/20 bg-[#f5c542]/[0.05] px-2.5 py-1.5 text-[12px] leading-relaxed text-[#d8bd86]">
+        <p className="mt-2 rounded-md border border-[#eec163]/20 bg-[#eec163]/[0.05] px-2.5 py-1.5 text-[12px] leading-relaxed text-[#d8bd86]">
           {tidy(t.conflicts[0])}
         </p>
       ) : null}

@@ -57,14 +57,14 @@ type ScanRow = {
 };
 
 const C = {
-  bg: "#10151c",
-  panel: "#12161d",
+  bg: "#101013",
+  panel: "#101013",
   line: "rgba(238,241,234,0.08)",
-  text: "#f2f5f9",
+  text: "#fafafa",
   body: "#c8d1c4",
-  dim: "#8d99a6",
+  dim: "#a1a1aa",
   faint: "#6f7a6c",
-  gold: "#f0b90b",
+  gold: "#e3af35",
   up: "#0ecb81",
   down: "#f6465d",
 };

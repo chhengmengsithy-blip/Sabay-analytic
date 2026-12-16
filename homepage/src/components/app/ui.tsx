@@ -30,7 +30,7 @@ export function Panel({
       {/* one gold hairline across every panel's top edge — the brand's mark */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/35 to-transparent"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#e3af35]/35 to-transparent"
       />
       {children}
     </As>
@@ -52,10 +52,10 @@ export function PageHead({
   // `items-end` pushed the primary button down beside the description text and
   // made it read as if it belonged to the paragraph.
   return (
-    <header className="app-enter relative flex flex-col gap-5 border-b border-[#f2f5f9]/[0.08] pb-5 lg:flex-row lg:items-start lg:justify-between">
+    <header className="app-enter relative flex flex-col gap-5 border-b border-[#fafafa]/[0.08] pb-5 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0">
-        <p className="flex items-center gap-2.5 d3-label text-[#f0b90b]">
-          <span aria-hidden className="h-px w-6 bg-gradient-to-r from-[#f0b90b]/70 to-transparent" />
+        <p className="flex items-center gap-2.5 d3-label text-[#e3af35]">
+          <span aria-hidden className="h-px w-6 bg-gradient-to-r from-[#e3af35]/70 to-transparent" />
           {eyebrow}
         </p>
         <h1 className="d3-h1 mt-2">{title}</h1>
@@ -71,7 +71,7 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
     <div className="mb-4 flex items-center justify-between gap-3">
       <h2 className="flex items-center gap-2.5 d3-h2">
         {/* the tick marks the panel as a desk section, matching the LLM rail */}
-        <span aria-hidden className="h-3.5 w-[3px] shrink-0 rounded-full bg-gradient-to-b from-[#f0b90b] to-[#f0b90b]/30" />
+        <span aria-hidden className="h-3.5 w-[3px] shrink-0 rounded-full bg-gradient-to-b from-[#e3af35] to-[#e3af35]/30" />
         {children}
       </h2>
       {right}
@@ -82,12 +82,12 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 /* ── atoms ──────────────────────────────────────────────────────────── */
 
 const TONES: Record<string, string> = {
-  neutral: "border-[#f2f5f9]/[0.14] bg-[#f2f5f9]/[0.035] text-[#b3bbaf]",
-  gold: "border-[#f0b90b]/32 bg-[#f0b90b]/10 text-[#fbd34d]",
+  neutral: "border-[#fafafa]/[0.14] bg-[#fafafa]/[0.035] text-[#b3bbaf]",
+  gold: "border-[#e3af35]/32 bg-[#e3af35]/10 text-[#eec163]",
   bull: "border-[#0ecb81]/32 bg-[#0ecb81]/10 text-[#7fe8c4]",
   bear: "border-[#f6465d]/32 bg-[#f6465d]/10 text-[#ffa8b0]",
   jade: "border-[#0ecb81]/32 bg-[#0ecb81]/10 text-[#7fe8c4]",
-  warn: "border-[#f0b90b]/32 bg-[#f0b90b]/10 text-[#fbd34d]",
+  warn: "border-[#e3af35]/32 bg-[#e3af35]/10 text-[#eec163]",
   info: "border-[#4aa3ff]/32 bg-[#4aa3ff]/10 text-[#c2ddf5]",
   violet: "border-[#a06bff]/32 bg-[#a06bff]/10 text-[#cfc4ff]",
 };
@@ -155,7 +155,7 @@ export function Meter({
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   const fill = tone === "bull" ? "var(--bull)" : tone === "bear" ? "var(--bear)" : tone === "jade" ? "var(--bull)" : "var(--accent)";
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-[#f2f5f9]/[0.09]">
+    <div className="h-2 w-full overflow-hidden rounded-full bg-[#fafafa]/[0.09]">
       <div
         className="h-full rounded-full transition-[width] duration-500"
         style={{
@@ -178,7 +178,7 @@ export function Tabs({
   onChange: (t: string) => void;
 }) {
   return (
-    <div className="deck-scroll inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-[#f2f5f9]/[0.10] bg-[#141a26] p-1">
+    <div className="deck-scroll inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-[#fafafa]/[0.10] bg-[#17171b] p-1">
       {tabs.map((t) => (
         <button
           key={t}
@@ -187,8 +187,8 @@ export function Tabs({
           className={cn(
             "d3-focus rounded-[9px] px-3 py-1.5 text-[15px] transition-colors",
             active === t
-              ? "border border-[#f0b90b]/25 bg-[#f0b90b]/12 font-medium text-[#f6e9cf]"
-              : "border border-transparent text-[#8d99a6] hover:text-[#c3cabf]",
+              ? "border border-[#e3af35]/25 bg-[#e3af35]/12 font-medium text-[#f6e9cf]"
+              : "border border-transparent text-[#a1a1aa] hover:text-[#c3cabf]",
           )}
         >
           {t}
@@ -210,9 +210,9 @@ export function Toggle({
   onToggle: () => void;
 }) {
   return (
-    <div className="flex items-start justify-between gap-6 border-b border-[#f2f5f9]/[0.08] py-4 last:border-0">
+    <div className="flex items-start justify-between gap-6 border-b border-[#fafafa]/[0.08] py-4 last:border-0">
       <div>
-        <p className="text-[15px] font-medium text-[#f2f5f9]">{label}</p>
+        <p className="text-[15px] font-medium text-[#fafafa]">{label}</p>
         {hint ? <p className="d3-small mt-1 max-w-[52ch]">{hint}</p> : null}
       </div>
       <button
@@ -223,12 +223,12 @@ export function Toggle({
         onClick={onToggle}
         className={cn(
           "d3-focus relative mt-0.5 h-[26px] w-[44px] shrink-0 rounded-full border transition-colors",
-          on ? "border-[#f0b90b]/45 bg-[#f0b90b]/70" : "border-[#f2f5f9]/[0.14] bg-[#f2f5f9]/[0.05]",
+          on ? "border-[#e3af35]/45 bg-[#e3af35]/70" : "border-[#fafafa]/[0.14] bg-[#fafafa]/[0.05]",
         )}
       >
         <span
           className={cn(
-            "absolute top-[3px] h-[18px] w-[18px] rounded-full bg-[#141a26] transition-[left] duration-200",
+            "absolute top-[3px] h-[18px] w-[18px] rounded-full bg-[#17171b] transition-[left] duration-200",
             on ? "left-[22px]" : "left-[3px]",
           )}
         />
@@ -262,10 +262,10 @@ export function Select({
       aria-label={ariaLabel}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="d3-focus h-10 w-full appearance-none rounded-xl border border-white/[0.1] bg-[#141a26] px-3 text-[15px] text-[#d5dbd1] outline-none hover:border-[#f2f5f9]/[0.20]"
+      className="d3-focus h-10 w-full appearance-none rounded-xl border border-white/[0.1] bg-[#17171b] px-3 text-[15px] text-[#d5dbd1] outline-none hover:border-[#fafafa]/[0.20]"
     >
       {options.map((o) => (
-        <option key={o} value={o} className="bg-[#141a26]">
+        <option key={o} value={o} className="bg-[#17171b]">
           {o}
         </option>
       ))}
@@ -289,8 +289,8 @@ export function Sparkline({ points, tone = "gold", className }: { points: number
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-dashed border-[#f2f5f9]/[0.14] bg-gradient-to-b from-[#f2f5f9]/[0.03] to-transparent px-5 py-10 text-center text-[15px] leading-relaxed text-[#8d99a6]">
-      <span aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/30 to-transparent" />
+    <div className="relative overflow-hidden rounded-2xl border border-dashed border-[#fafafa]/[0.14] bg-gradient-to-b from-[#fafafa]/[0.03] to-transparent px-5 py-10 text-center text-[15px] leading-relaxed text-[#a1a1aa]">
+      <span aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#e3af35]/30 to-transparent" />
       {children}
     </div>
   );
@@ -306,7 +306,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         setDone(true);
         window.setTimeout(() => setDone(false), 1400);
       }}
-      className="d3-focus rounded-lg border border-[#f2f5f9]/[0.14] px-2.5 py-1 text-[14px] text-[#aab3a7] transition-colors hover:border-[#f0b90b]/45 hover:text-[#fbd34d]"
+      className="d3-focus rounded-lg border border-[#fafafa]/[0.14] px-2.5 py-1 text-[14px] text-[#aab3a7] transition-colors hover:border-[#e3af35]/45 hover:text-[#eec163]"
     >
       {done ? "Copied" : label}
     </button>

@@ -61,7 +61,6 @@ export function ThemeToggle({ className, label = "Switch theme" }: { className?:
         "border border-[color:var(--line-2)] bg-[color:var(--surface-2)]/60",
         "text-[color:var(--text-3)] transition-colors duration-200",
         "hover:border-[color:var(--accent)]/45 hover:text-[color:var(--text-1)]",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--accent)]",
         className,
       )}
       aria-label={`${label} — currently ${theme}`}

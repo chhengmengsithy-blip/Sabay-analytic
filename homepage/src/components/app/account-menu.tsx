@@ -54,7 +54,7 @@ export function AccountMenu({
     return (
       <Link
         href="/login"
-        className="grid h-7 w-7 place-items-center rounded-full border border-[#f0b90b]/30 bg-gradient-to-br from-gold-400/25 to-transparent font-mono text-[12px] text-[#fbd34d]"
+        className="grid h-7 w-7 place-items-center rounded-full border border-[#e3af35]/30 bg-gradient-to-br from-gold-400/25 to-transparent font-mono text-[12px] text-[#eec163]"
         aria-label="Sign in"
         title="Sign in to the desk API"
       >
@@ -75,8 +75,8 @@ export function AccountMenu({
         className={cn(
           "grid h-7 w-7 place-items-center rounded-full border font-mono text-[12px] transition-colors",
           open
-            ? "border-[#f0b90b]/70 bg-[#f0b90b]/15 text-[#fbd34d]"
-            : "border-[#f0b90b]/30 bg-gradient-to-br from-gold-400/25 to-transparent text-[#fbd34d] hover:border-[#f0b90b]/60",
+            ? "border-[#e3af35]/70 bg-[#e3af35]/15 text-[#eec163]"
+            : "border-[#e3af35]/30 bg-gradient-to-br from-gold-400/25 to-transparent text-[#eec163] hover:border-[#e3af35]/60",
         )}
       >
         {initials}
@@ -86,13 +86,13 @@ export function AccountMenu({
         <div
           role="menu"
           aria-label="Account"
-          className="absolute top-[calc(100%+6px)] right-0 z-40 w-[15.5rem] overflow-hidden rounded-xl border border-[#f2f5f9]/[0.12] bg-[#141a26] shadow-[0_18px_44px_-24px_rgba(0,0,0,0.85)]"
+          className="absolute top-[calc(100%+6px)] right-0 z-40 w-[15.5rem] overflow-hidden rounded-xl border border-[#fafafa]/[0.12] bg-[#17171b] shadow-[0_18px_44px_-24px_rgba(0,0,0,0.85)]"
         >
-          <div className="border-b border-[#f2f5f9]/[0.09] px-3 py-2.5">
+          <div className="border-b border-[#fafafa]/[0.09] px-3 py-2.5">
             <p className="truncate font-mono text-[11px] text-[#c2c9d2]" title={email}>
               {email}
             </p>
-            <p className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[#f0b90b] uppercase">{plan} plan</p>
+            <p className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[#e3af35] uppercase">{plan} plan</p>
           </div>
 
           <div className="p-1">
@@ -112,7 +112,7 @@ export function AccountMenu({
             ) : null}
           </div>
 
-          <div className="border-t border-[#f2f5f9]/[0.09] p-1">
+          <div className="border-t border-[#fafafa]/[0.09] p-1">
             <button
               type="button"
               role="menuitem"
@@ -150,7 +150,7 @@ function MenuLink({
       href={href}
       role="menuitem"
       onClick={onSelect}
-      className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-mono text-[12px] text-[#c8d1c4] transition-colors hover:bg-[#f2f5f9]/[0.06] hover:text-[#f2f5f9]"
+      className="flex items-center gap-2 rounded-lg px-2 py-1.5 font-mono text-[12px] text-[#c8d1c4] transition-colors hover:bg-[#fafafa]/[0.06] hover:text-[#fafafa]"
     >
       {children}
     </Link>

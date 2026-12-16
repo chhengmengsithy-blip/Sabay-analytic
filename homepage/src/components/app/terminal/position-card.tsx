@@ -44,11 +44,11 @@ function Row({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="font-mono text-[11px] tracking-[0.16em] text-[#7c8794] uppercase">{label}</span>
+      <span className="font-mono text-[11px] tracking-[0.16em] text-[#71717a] uppercase">{label}</span>
       <span
         className={cn(
           "font-mono text-[14px] leading-none font-semibold tabular-nums",
-          tone === "entry" ? "text-[#f2f5f9]" : tone === "stop" ? "text-[#f6465d]" : "text-[#0ecb81]",
+          tone === "entry" ? "text-[#fafafa]" : tone === "stop" ? "text-[#f6465d]" : "text-[#0ecb81]",
         )}
       >
         {value}
@@ -97,14 +97,14 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
         ? "text-[#7fe8c4]"
         : position === "invalidated"
           ? "text-[#f6465d]"
-          : "text-[#f0b90b]";
+          : "text-[#e3af35]";
 
   return (
     <div
       className={cn(
         "pointer-events-none w-[262px] overflow-hidden rounded-xl border backdrop-blur-[7px]",
         long
-          ? "border-[#0ecb81]/35 bg-[#10151c]/[0.9] shadow-[0_18px_44px_-18px_rgba(53,199,154,0.5)]"
+          ? "border-[#0ecb81]/35 bg-[#101013]/[0.9] shadow-[0_18px_44px_-18px_rgba(53,199,154,0.5)]"
           : "border-[#f6465d]/35 bg-[#130a0b]/[0.9] shadow-[0_18px_44px_-18px_rgba(240,101,111,0.5)]",
         className,
       )}
@@ -135,14 +135,14 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
           >
             {plan.side}
           </span>
-          <span className="mt-1 block font-mono text-[11px] tracking-[0.14em] text-[#8d99a6] uppercase">
+          <span className="mt-1 block font-mono text-[11px] tracking-[0.14em] text-[#a1a1aa] uppercase">
             {plan.orderKind === "RESTING" ? "limit · " : plan.orderKind === "TRADE_NOW" ? "market · " : ""}
             {plan.symbol} · {plan.timeframe}
           </span>
         </span>
         <span className="ml-auto text-right leading-none">
-          <span className="block font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">r:r</span>
-          <span className="mt-1 block font-mono text-[13px] font-semibold tabular-nums text-[#f2f5f9]">
+          <span className="block font-mono text-[11px] tracking-[0.14em] text-[#71717a] uppercase">r:r</span>
+          <span className="mt-1 block font-mono text-[13px] font-semibold tabular-nums text-[#fafafa]">
             1:{plan.rr}
           </span>
         </span>
@@ -165,18 +165,18 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
 
       {/* risk / reward bar, with a tick for where price is right now */}
       <div className="px-2.5 pb-2">
-        <div className="relative flex h-[3px] overflow-hidden rounded-full bg-[#f2f5f9]/[0.08]">
+        <div className="relative flex h-[3px] overflow-hidden rounded-full bg-[#fafafa]/[0.08]">
           <span className="h-full bg-[#f6465d]/70" style={{ width: `${(risk / (risk + reward || 1)) * 100}%` }} />
           <span className="h-full flex-1 bg-[#0ecb81]/70" />
           {travelled !== null ? (
             <span
               aria-hidden
-              className="absolute top-1/2 h-[7px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f2f5f9]"
+              className="absolute top-1/2 h-[7px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fafafa]"
               style={{ left: `${travelled * 100}%` }}
             />
           ) : null}
         </div>
-        <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-[#7c8794]">
+        <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-[#71717a]">
           <span>risk {riskPct.toFixed(2)}%</span>
           <span>target {rewardPct.toFixed(2)}%</span>
         </div>
@@ -184,8 +184,8 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
 
       {/* what price is doing against the plan, when the feed is live */}
       {position ? (
-        <div className="flex items-center gap-1.5 border-t border-[#f2f5f9]/[0.07] px-2.5 py-1.5">
-          <TrendingUp className="h-3 w-3 shrink-0 text-[#7c8794]" />
+        <div className="flex items-center gap-1.5 border-t border-[#fafafa]/[0.07] px-2.5 py-1.5">
+          <TrendingUp className="h-3 w-3 shrink-0 text-[#71717a]" />
           <span className={cn("font-mono text-[11px] tracking-[0.08em] uppercase", positionTone)}>{position}</span>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-[#9aa6b5]">
             {spot !== null ? fmtPrice(spot, plan.digits) : "—"}
@@ -194,11 +194,11 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
       ) : null}
 
       {/* confidence */}
-      <div className="flex items-center gap-2 border-t border-[#f2f5f9]/[0.07] px-2.5 py-1.5">
-        <Target className="h-3 w-3 shrink-0 text-[#7c8794]" />
-        <span className="font-mono text-[11px] tracking-[0.1em] text-[#7c8794] uppercase">confidence</span>
+      <div className="flex items-center gap-2 border-t border-[#fafafa]/[0.07] px-2.5 py-1.5">
+        <Target className="h-3 w-3 shrink-0 text-[#71717a]" />
+        <span className="font-mono text-[11px] tracking-[0.1em] text-[#71717a] uppercase">confidence</span>
         <span className="ml-auto flex items-center gap-1">
-          <span className="block h-[3px] w-[54px] overflow-hidden rounded-full bg-[#f2f5f9]/[0.10]">
+          <span className="block h-[3px] w-[54px] overflow-hidden rounded-full bg-[#fafafa]/[0.10]">
             <span
               className={cn("block h-full", long ? "bg-[#0ecb81]" : "bg-[#f6465d]")}
               style={{ width: `${Math.max(4, Math.min(100, plan.confidence))}%` }}
@@ -208,10 +208,10 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
         </span>
       </div>
 
-      <div className="flex items-center gap-1 border-t border-[#f2f5f9]/[0.07] px-2.5 py-1">
-        <ShieldAlert className="h-2.5 w-2.5 shrink-0 text-[#f0b90b]" />
-        <span className="truncate font-mono text-[11px] text-[#7c8794]">
-          invalidates at <span className="text-[#f0b90b]">{fmtPrice(plan.stop, plan.digits)}</span>
+      <div className="flex items-center gap-1 border-t border-[#fafafa]/[0.07] px-2.5 py-1">
+        <ShieldAlert className="h-2.5 w-2.5 shrink-0 text-[#e3af35]" />
+        <span className="truncate font-mono text-[11px] text-[#71717a]">
+          invalidates at <span className="text-[#e3af35]">{fmtPrice(plan.stop, plan.digits)}</span>
         </span>
       </div>
     </div>
@@ -226,15 +226,15 @@ export function NoPositionCard({ className, busy = false }: { className?: string
   return (
     <div
       className={cn(
-        "pointer-events-none flex w-[262px] items-center gap-2 rounded-xl border border-[#f2f5f9]/[0.12] bg-[#151a22]/[0.85] px-2.5 py-2 backdrop-blur-[6px]",
+        "pointer-events-none flex w-[262px] items-center gap-2 rounded-xl border border-[#fafafa]/[0.12] bg-[#151a22]/[0.85] px-2.5 py-2 backdrop-blur-[6px]",
         className,
       )}
     >
-      <span className="grid h-7 w-7 place-items-center rounded-md bg-[#f0b90b]/[0.12] text-[#f0b90b]">
+      <span className="grid h-7 w-7 place-items-center rounded-md bg-[#e3af35]/[0.12] text-[#e3af35]">
         {busy ? <Radar className="h-3.5 w-3.5" /> : <Crosshair className="h-3.5 w-3.5" />}
       </span>
       <span className="leading-tight">
-        <span className="block font-mono text-[11px] tracking-[0.14em] text-[#8d99a6] uppercase">
+        <span className="block font-mono text-[11px] tracking-[0.14em] text-[#a1a1aa] uppercase">
           {busy ? "reading the chart" : "no position"}
         </span>
         <span className="block font-mono text-[11px] text-[#6f7a6c]">

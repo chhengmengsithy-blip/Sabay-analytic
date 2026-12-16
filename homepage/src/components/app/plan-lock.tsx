@@ -44,7 +44,7 @@ const COPY: Record<PlanFeature, { title: string; blurb: string; gains: string[] 
 };
 
 const HEADLINE =
-  "mt-4 font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#f2f5f9] sm:text-[32px]";
+  "mt-4 font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#fafafa] sm:text-[32px]";
 
 export function LockedSurface({ feature, compact = false }: { feature: PlanFeature; compact?: boolean }) {
   const { planId } = usePlan();
@@ -52,13 +52,13 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
   const planName = planId ? planId[0].toUpperCase() + planId.slice(1) : "Free";
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#f2f5f9]/[0.14] bg-[#131922]">
+    <div className="relative overflow-hidden rounded-2xl border border-[#fafafa]/[0.14] bg-[#131922]">
       <div
         aria-hidden
         className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-gradient-to-br from-gold-400/25 to-transparent blur-2xl"
       />
       <div className={cn("relative", compact ? "p-6" : "px-6 py-10 sm:px-10")}>
-        <span className="inline-flex items-center gap-2 rounded-full border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-1 font-mono text-[12px] tracking-[0.14em] text-[#fbd34d] uppercase">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#fafafa]/[0.12] bg-[#17171b] px-3 py-1 font-mono text-[12px] tracking-[0.14em] text-[#eec163] uppercase">
           <Lock className="h-3 w-3" />
           {planName} plan
         </span>
@@ -75,7 +75,7 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
 
         <ul className="mt-5 grid gap-2 sm:grid-cols-3">
           {copy.gains.map((gain) => (
-            <li key={gain} className="flex items-start gap-2 rounded-xl border border-[#f2f5f9]/[0.08] bg-[#141a26] px-3 py-2.5">
+            <li key={gain} className="flex items-start gap-2 rounded-xl border border-[#fafafa]/[0.08] bg-[#17171b] px-3 py-2.5">
               <Check className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[#0ecb81]" />
               <span className="text-[13px] leading-snug text-[#c3cabf]">{gain}</span>
             </li>
@@ -92,14 +92,14 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
           </Link>
           <Link
             href="/terminal"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#f2f5f9]/[0.14] px-4 py-2.5 text-[14px] font-semibold text-[#c3cabf] transition-colors hover:bg-[#f2f5f9]/[0.04]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#fafafa]/[0.14] px-4 py-2.5 text-[14px] font-semibold text-[#c3cabf] transition-colors hover:bg-[#fafafa]/[0.04]"
           >
             Back to the terminal
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <p className="mt-4 font-mono text-[12px] leading-relaxed tracking-[0.04em] text-[#8d99a6] uppercase">
+        <p className="mt-4 font-mono text-[12px] leading-relaxed tracking-[0.04em] text-[#a1a1aa] uppercase">
           Terminal included on every plan · Free 3 signals/day · Plus 10/day · Pro 25/day + desks · Premium unlimited
         </p>
       </div>
@@ -111,8 +111,8 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
 function SignInPrompt({ feature }: { feature: PlanFeature }) {
   const copy = COPY[feature];
   return (
-    <div className="rounded-2xl border border-[#f2f5f9]/[0.14] bg-[#131922] px-6 py-10 sm:px-10">
-      <span className="inline-flex items-center gap-2 rounded-full border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-1 font-mono text-[12px] tracking-[0.14em] text-[#fbd34d] uppercase">
+    <div className="rounded-2xl border border-[#fafafa]/[0.14] bg-[#131922] px-6 py-10 sm:px-10">
+      <span className="inline-flex items-center gap-2 rounded-full border border-[#fafafa]/[0.12] bg-[#17171b] px-3 py-1 font-mono text-[12px] tracking-[0.14em] text-[#eec163] uppercase">
         <Lock className="h-3 w-3" /> signed out
       </span>
       <h1 className={HEADLINE}>Sign in to open the {copy.title.toLowerCase()}.</h1>
@@ -135,8 +135,8 @@ export function PlanGate({ feature, children }: { feature: PlanFeature; children
   if (loading) {
     return (
       <div className="space-y-3">
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-[#f2f5f9]/[0.06]" />
-        <div className="h-40 animate-pulse rounded-2xl border border-[#f2f5f9]/[0.08] bg-[#141a26]" />
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-[#fafafa]/[0.06]" />
+        <div className="h-40 animate-pulse rounded-2xl border border-[#fafafa]/[0.08] bg-[#17171b]" />
       </div>
     );
   }

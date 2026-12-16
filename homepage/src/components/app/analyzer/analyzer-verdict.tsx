@@ -77,11 +77,11 @@ function Points({ text, max = 3 }: { text?: string | null; max?: number }) {
 function More({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border-t border-[#f2f5f9]/[0.07]">
+    <div className="border-t border-[#fafafa]/[0.07]">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-1.5 px-1 py-2 font-mono text-[12px] tracking-[0.08em] text-[#7c8794] uppercase hover:text-[#b3bbaf]"
+        className="flex w-full items-center gap-1.5 px-1 py-2 font-mono text-[12px] tracking-[0.08em] text-[#71717a] uppercase hover:text-[#b3bbaf]"
       >
         <ChevronDown className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
         {label}
@@ -108,7 +108,7 @@ function LevelCell({
       className={cn(
         "rounded-lg border px-2.5 py-2",
         tone === "entry"
-          ? "border-[#f2f5f9]/[0.14] bg-[#f2f5f9]/[0.04]"
+          ? "border-[#fafafa]/[0.14] bg-[#fafafa]/[0.04]"
           : tone === "stop"
             ? "border-[#f6465d]/25 bg-[#f6465d]/[0.05]"
             : "border-[#0ecb81]/22 bg-[#0ecb81]/[0.05]",
@@ -161,7 +161,7 @@ export function VerdictCard({
           ? "border-[#0ecb81]/28 bg-gradient-to-br from-[#0ecb81]/[0.09] to-transparent"
           : tone === "bear"
             ? "border-[#f6465d]/28 bg-gradient-to-br from-[#f6465d]/[0.09] to-transparent"
-            : "border-[#f2f5f9]/[0.12] bg-[#10151c]",
+            : "border-[#fafafa]/[0.12] bg-[#101013]",
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +172,7 @@ export function VerdictCard({
               ? "bg-[#0ecb81]/15 text-[#4bd3a6]"
               : tone === "bear"
                 ? "bg-[#f6465d]/15 text-[#f4757e]"
-                : "bg-[#f2f5f9]/[0.06] text-[#b3bbaf]",
+                : "bg-[#fafafa]/[0.06] text-[#b3bbaf]",
           )}
         >
           {signal ? (
@@ -191,7 +191,7 @@ export function VerdictCard({
             : "NO TRADE"}
         </span>
 
-        <span className="font-mono text-[12px] tracking-[0.1em] text-[#7c8794] uppercase">
+        <span className="font-mono text-[12px] tracking-[0.1em] text-[#71717a] uppercase">
           {signal
             ? signal.order_type === "LIMIT"
               ? "wait for the pullback"
@@ -200,7 +200,7 @@ export function VerdictCard({
         </span>
 
         {confidence !== null && confidence !== undefined ? (
-          <span className="font-mono text-[12px] text-[#7c8794]">{Math.round(confidence * 100)}% confidence</span>
+          <span className="font-mono text-[12px] text-[#71717a]">{Math.round(confidence * 100)}% confidence</span>
         ) : null}
 
         {htf?.available ? (
@@ -211,7 +211,7 @@ export function VerdictCard({
                 ? "border-[#0ecb81]/35 text-[#4bd3a6]"
                 : agreement === "conflicts"
                   ? "border-[#f6465d]/35 text-[#f4757e]"
-                  : "border-[#f2f5f9]/15 text-[#8d99a6]",
+                  : "border-[#fafafa]/15 text-[#a1a1aa]",
             )}
             title={`${htf.timeframe} read: ${htf.decision ?? "—"}`}
           >
@@ -244,7 +244,7 @@ export function VerdictCard({
       ) : null}
 
       {signal ? (
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-[#7c8794]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-[#71717a]">
           <span>
             R:R 1:{signal.rr_tp1 ?? "—"} / 1:{signal.rr_tp2 ?? "—"}
           </span>
@@ -291,8 +291,8 @@ export function WhyThisTrade({ reasoning, extra }: { reasoning?: string | null; 
   const rest = toPoints(extra, 3);
   if (!points.length && !rest.length) return null;
   return (
-    <div className="mt-2 rounded-lg border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.02] px-3 py-2">
-      <p className="font-mono text-[12px] tracking-[0.12em] text-[#7c8794] uppercase">Why</p>
+    <div className="mt-2 rounded-lg border border-[#fafafa]/[0.08] bg-[#fafafa]/[0.02] px-3 py-2">
+      <p className="font-mono text-[12px] tracking-[0.12em] text-[#71717a] uppercase">Why</p>
       <div className="mt-1.5">
         <Points text={reasoning} max={3} />
       </div>
