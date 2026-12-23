@@ -80,7 +80,7 @@ work happens in-process (warmers, streams, alert evaluator).
 The product does **not** have one signal generator. It has four paths, and they
 share the same market data but differ in what they produce:
 
-All four paths take their side and levels from the **same** gate ladder — **SABAY Engine v15.0** (`gate-ladder-v15`; legacy `gate-ladder` v1–v14 rows stay in the record); trade-ready entries publish on **5m / 15m / 30m / 1h / 4h**, grade B+ (60), **ADX(14) ≤ 34** and higher-timeframe stretch **≤ 1.2 HTF ATR**. A readable-but-undecided higher timeframe can publish an aligned trigger or B+ pullback, while off-grid timeframes, late-trend and stretched-HTF setups stay priced as labelled plans
+All four paths take their side and levels from the **same** gate ladder — **SABAY Engine v16.0** (`gate-ladder-v16`; legacy `gate-ladder` v1–v15 rows stay in the record); trade-ready entries publish on **5m / 15m / 30m / 1h / 4h**, grade B+ (60), **ADX(14) ≤ 34** and higher-timeframe stretch **≤ 1.2 HTF ATR**. v16 keeps the same quality gate and widens publication: one active trade per symbol+timeframe, desk broadcast on all five timeframes and every trade-ready B+ rung. A readable-but-undecided higher timeframe can publish an aligned trigger or B+ pullback, while off-grid timeframes, late-trend and stretched-HTF setups stay priced as labelled plans
 (`structural.evaluate_any` → `structural.repair` → `engine_checks.audit_levels`), so
 they cannot disagree about what the plan is. They differ only in what they wrap
 around it.

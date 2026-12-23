@@ -216,21 +216,26 @@ def active_trade_signal(
     db: DBSession,
     symbol: str,
     *,
+    timeframe: str | None = None,
     user_id: str | None = None,
     exclude_card_id: str | None = None,
     exclude_signal_id: str | None = None,
 ) -> Signal | None:
-    """The one active trade signal for a symbol (per scope), if any.
+    """The one active trade signal for a symbol/timeframe (per scope), if any.
 
-    The desk keeps at most one open trade per instrument: a new TRADE_NOW is not
-    published while an earlier one is still pending/open/at TP1. A user sees the
-    desk-wide signals plus their own; the broadcaster checks the global scope.
+    v16 keeps one open trade per instrument **and timeframe**: a new TRADE_NOW on
+    15m is not published while an earlier 15m trade is pending/open/at TP1, but an
+    independent 1h or 4h setup on the same instrument may publish its own signal.
+    Opposite directions are still stopped by the symbol-wide flip cooldown, and
+    duplicate suppression stays per symbol/timeframe/direction.
     """
     stmt = select(Signal).where(
         Signal.symbol == symbol.upper(),
         Signal.kind.in_(TRADE_KINDS),
         Signal.state.in_(ACTIVE_TRADE_STATES),
     )
+    if timeframe:
+        stmt = stmt.where(Signal.timeframe == timeframe)
     if user_id is None:
         stmt = stmt.where(Signal.user_id.is_(None))
     else:
@@ -627,12 +632,14 @@ def create_card(
     # One active trade signal per symbol: a second setup waits as a plan until the
     # open trade resolves (TP1/stp/close).
     if card.kind == "TRADE_NOW":
-        active = active_trade_signal(db, card.symbol, user_id=user.id, exclude_card_id=card.id)
+        active = active_trade_signal(
+            db, card.symbol, timeframe=card.timeframe, user_id=user.id, exclude_card_id=card.id
+        )
         if active is not None:
             card.kind = "PLAN"
             caution_lines = list(json.loads(card.cautions_json or "[]"))
             caution_lines.append(
-                f"An active signal on {card.symbol} is still open — "
+                f"An active signal on {card.symbol} {card.timeframe} is still open — "
                 "this read stays a plan until it resolves."
             )
             card.cautions_json = json.dumps(caution_lines[:3])
@@ -959,13 +966,14 @@ def recheck(db: DBSession, user: User, card: Card) -> dict[str, Any]:
         active = active_trade_signal(
             db,
             card.symbol,
+            timeframe=card.timeframe,
             user_id=user.id,
             exclude_card_id=card.id,
             exclude_signal_id=existing_signal.id if existing_signal is not None else None,
         )
         if active is not None:
             card.state = "STILL"
-            note = f"active signal {active.id} is still open on {card.symbol}"
+            note = f"active signal {active.id} is still open on {card.symbol} {card.timeframe}"
             _event(db, card, "recheck_still", note)
             db.flush()
             return {

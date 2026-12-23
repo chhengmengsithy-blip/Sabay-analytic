@@ -175,21 +175,20 @@ TIER_COUNTER = "counter_htf"
 TIER_MOMENTUM = "momentum"
 TIER_ENGINE = "engine"
 
-#: Engine identity (final). v15 extends the ADX(14) maturity cap 32 -> 34 to catch
-#: more continuation setups while keeping the grade B+ floor and every safety band;
-#: it keeps v14's five trade-ready timeframes (5m/15m/30m/1h/4h), v12's 4h gated
-#: B+, readable-undecided aligned trigger and undecided-HTF pullback, v11's grade
-#: B+ floor, v10's 1.2 HTF ATR stretch cap, v7's 2.8R first target, v6's 2.5 ATR
-#: stop cap, v5's pullback-rejection entry rule, v4's volatility expansion, v2/v3
-#: filters, graded strength and the one-active-setup anti-spam layer; deterministic.
+#: Engine identity (final). v16 keeps v15's measured structural gate (ADX cap 34,
+#: five trade-ready timeframes, grade B+ floor, every safety band) and widens the
+#: publication scope without lowering signal quality: one active desk trade per
+#: symbol+timeframe instead of per symbol, desk broadcast on all five timeframes
+#: including 30m and for every trade-ready B+ rung (gated, aligned trigger, pullback),
+#: and up to five posts per sweep. Deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "15.0.0"
-ENGINE_LABEL = "SABAY Engine v15.0"
+ENGINE_VERSION = "16.0.0"
+ENGINE_LABEL = "SABAY Engine v16.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v15"
+GATE_ENGINE = "gate-ladder-v16"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {

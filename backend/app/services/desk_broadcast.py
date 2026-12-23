@@ -47,10 +47,10 @@ MIN_STRENGTH = 0.72
 #: A pair repeats at most this often, whatever its timeframe.
 PAIR_COOLDOWN_MS = 20 * 60_000
 #: Cap per sweep so a quiet hour arriving all at once is still readable.
-MAX_POSTS_PER_SWEEP = 3
+MAX_POSTS_PER_SWEEP = 5
 #: The pairs the desk watches. Overridable for tests and for a one-pair replay.
 SYMBOLS: tuple[str, ...] = ("XAUUSD", "BTCUSDT", "ETHUSDT", "EURUSD", "GBPUSD", "NAS100", "USO")
-TIMEFRAMES: tuple[str, ...] = ("5m", "15m", "1h", "4h")
+TIMEFRAMES: tuple[str, ...] = ("5m", "15m", "30m", "1h", "4h")
 
 
 def _conviction(score: float) -> str:
@@ -67,9 +67,10 @@ def _gated_setup(symbol: str, timeframe: str, side: str) -> structural.Setup | N
 
     A strategy score is not an edge on its own. This broadcast used to store every
     score above the floor, ungated, at the strategy's TP1 (1.5R) — 190 signals in
-    five days, 23% win, -93R. The only setups that may be announced now are the ones
-    the structural ladder calls **gated** for the same direction, and the levels are
-    the ladder's own, not the scan's.
+    five days, 23% win, -93R. v16 announces any structural rung that passed the
+    desk's trade-ready gate at grade B+ (gated, readable-undecided aligned trigger,
+    or aligned/undecided-HTF pullback) for the same direction; the levels are the
+    ladder's own, not the scan's.
     """
     try:
         bars = market.candles(symbol, timeframe, 260)
@@ -91,17 +92,18 @@ def _gated_setup(symbol: str, timeframe: str, side: str) -> structural.Setup | N
         )
     except Exception:  # a dead feed is not a reason to invent a signal
         return None
-    if not setup.found or setup.tier != structural.TIER_GATED or setup.card is None:
+    allowed = {structural.TIER_GATED, structural.TIER_ALIGNED_TRIGGER, structural.TIER_PULLBACK}
+    if not setup.found or setup.tier not in allowed or setup.card is None:
         return None
     if setup.card.get("direction") != side:
         return None
-    if not setup.card.get("trade_ready", True):
+    if setup.card.get("trade_ready") is not True:
         return None
     return setup
 
 
 def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
-    """Store the strong, new **gated** setups as desk signals. Returns what was created."""
+    """Store strong, new **trade-ready B+** setups as desk signals. Returns what was created."""
     created: list[Signal] = []
     now = now_ms()
     for row in rows:
@@ -144,7 +146,7 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
         # (any timeframe) blocks a new one until it resolves.
         from app.services import plans as plans_service
 
-        if plans_service.active_trade_signal(db, symbol, user_id=None) is not None:
+        if plans_service.active_trade_signal(db, symbol, timeframe=timeframe, user_id=None) is not None:
             continue
 
         # Measured family reliability from closed outcomes now feeds the live scan:
@@ -195,9 +197,10 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
             if now - int(last.opened_at or 0) < PAIR_COOLDOWN_MS:
                 continue
 
-        # The gate decides: no gated setup on this pair, no signal.
+        # The gate decides: no trade-ready B+ setup on this pair/timeframe, no signal.
         gated = _gated_setup(symbol, timeframe, side)
-        if gated is None or gated.card is None or gated.tier != structural.TIER_GATED:
+        allowed = {structural.TIER_GATED, structural.TIER_ALIGNED_TRIGGER, structural.TIER_PULLBACK}
+        if gated is None or gated.card is None or gated.tier not in allowed:
             continue
         card = gated.card
 
@@ -217,15 +220,15 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
             conviction=_conviction(float(score)),
             cautions_json=json.dumps(
                 [
-                    f"Gated setup: {card['trigger']} trigger, grade {card.get('grade', '?')} "
-                    f"(strength {card.get('strength_score', '?')}/100)",
+                    f"Trade-ready setup ({gated.tier}): {card['trigger']} trigger, grade "
+                    f"{card.get('grade', '?')} (strength {card.get('strength_score', '?')}/100)",
                     *(row.get("invalidations") or []),
                 ][:3]
             ),
             playbook=str(row.get("family") or "auto"),
             regime=row.get("regime"),
             source="desk",
-            order_type="MARKET",
+            order_type=str(card.get("order_type") or "MARKET"),
             state="pending",
             # Publication time, not bar time: a 4 h bar is hours old, and a message
             # about it must still count as new when it is sent.

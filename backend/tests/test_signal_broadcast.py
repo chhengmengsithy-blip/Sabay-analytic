@@ -436,3 +436,40 @@ def test_an_ungated_setup_is_never_announced(client: TestClient, sent, empty_sig
     )
     with SessionLocal() as db:
         assert desk_broadcast.publish_from_scan(db, [_scan_row(symbol="BTCUSDT", bar=8_889)]) == []
+
+
+def test_a_pullback_ready_setup_is_announced_with_its_limit_order(
+    empty_signals, monkeypatch
+) -> None:
+    """v16: every trade-ready B+ rung may broadcast, with the ladder's order type."""
+    from app.services import desk_broadcast, structural
+
+    card = {
+        "direction": "SELL",
+        "order_type": "LIMIT",
+        "trade_ready": True,
+        "entry": 3605.0,
+        "stop": 3615.0,
+        "tp1": 3596.0,
+        "tp2": 3592.0,
+        "trigger": "pullback",
+        "grade": "B",
+        "strength_score": 65,
+        "tier": structural.TIER_PULLBACK,
+        "tier_label": structural.TIER_LABELS[structural.TIER_PULLBACK],
+    }
+    monkeypatch.setattr(
+        desk_broadcast,
+        "_gated_setup",
+        lambda *a, **k: structural.Setup(card, "", 10.0, structural.TIER_PULLBACK),
+    )
+    row = _scan_row(symbol="XAUUSD", timeframe="30m", bar=1_700_000_777_000)
+    with SessionLocal() as db:
+        created = desk_broadcast.publish_from_scan(db, [row])
+        assert len(created) == 1
+        signal = created[0]
+        assert signal.order_type == "LIMIT"
+        assert signal.timeframe == "30m"
+        meta = json.loads(signal.why_json or "{}")
+        assert meta["tier"] == structural.TIER_PULLBACK
+        assert meta["trade_ready"] is True

@@ -1281,3 +1281,20 @@ grading/costs harness, deduped by pair/side over the grading horizon):
 v15 raises the ADX(14) maturity cap 32 → 34 while keeping the grade B+ floor and
 all safety bands. 1d was tested and rejected: 1d-only setups filled 42.9% at -0.23R
 (gated 50% / -0.10R, aligned 0% / -1.02R), so 1d stays a labelled plan.
+
+
+## Engine v16 — wider publication, same quality gate
+
+v16 does not loosen any structural entry filter: it keeps v15's measured gate
+(ADX(14) ≤ 34, grade B+ floor, 5m/15m/30m/1h/4h, all safety bands; backtest
+36 deduped trades, 63.9% win, +0.15R, PF 1.48). It widens where those good
+signals can appear:
+
+- **One active trade per symbol × timeframe** instead of one per symbol: an open
+  15m signal no longer blocks a new 1h or 4h setup on the same instrument. The
+  symbol-wide flip cooldown still forbids opposite-direction stacking, and
+  duplicate suppression stays per symbol/timeframe/direction.
+- **Desk broadcast announces every trade-ready B+ rung** (gated, aligned trigger,
+  pullback) instead of gated only, with the ladder's own order type and levels.
+- **Broadcast scans 30m too** (5m/15m/30m/1h/4h) and may publish up to five
+  setups per sweep instead of three.

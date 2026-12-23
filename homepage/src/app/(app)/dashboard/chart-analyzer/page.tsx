@@ -244,9 +244,9 @@ export default function ChartAnalyzerPage() {
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
-              title={[result?.engine, result?.engine_version].filter(Boolean).join(" · ") || "gate-ladder-v15"}
+              title={[result?.engine, result?.engine_version].filter(Boolean).join(" · ") || "gate-ladder-v16"}
             >
-              <Badge tone="gold">{result?.engine_label ?? "SABAY Engine v15.0"}</Badge>
+              <Badge tone="gold">{result?.engine_label ?? "SABAY Engine v16.0"}</Badge>
             </span>
             <Async query={me}>
               {(data) => (

@@ -173,3 +173,32 @@ def test_a_new_gated_trade_upgrades_the_active_plan_row_in_place(
     assert row.entry == card["entry"]
     after_used = client.get("/api/v1/me/usage").json()["data"]["signals"]["used"]
     assert after_used == before_used + 1, "the promoted trade spends exactly one signal credit"
+
+
+def test_active_trade_signal_is_scoped_per_timeframe(
+    client: TestClient, pro_account, monkeypatch
+):
+    """v16: an open 15m signal does not block a separate 1h trade on the same symbol."""
+    symbol, timeframe = "EURUSD", "15m"
+    _forced_analyze(monkeypatch, ["TRADE_NOW"])
+    base = floor_candle(plans.now_ms(), timeframe) + 60_000
+    monkeypatch.setattr(plans, "now_ms", lambda: base)
+
+    response = client.post("/api/v1/cards/analyze", json={"symbol": symbol, "timeframe": timeframe})
+    assert response.status_code == 200, response.text
+    assert response.json()["data"]["card"]["kind"] == "TRADE_NOW"
+
+    rows = _pair_signals(symbol, timeframe, pro_account["email"])
+    assert len(rows) == 1
+    with SessionLocal() as db:
+        row = db.get(Signal, rows[0].id)
+        assert row is not None
+        row.state = "open"
+        row.filled = True
+        db.commit()
+        user = db.scalar(select(User).where(User.email == pro_account["email"]))
+        assert user is not None
+        same = plans.active_trade_signal(db, symbol, timeframe=timeframe, user_id=user.id)
+        other = plans.active_trade_signal(db, symbol, timeframe="1h", user_id=user.id)
+        assert same is not None
+        assert other is None
