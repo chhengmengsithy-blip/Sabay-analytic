@@ -51,7 +51,7 @@ export const SYMBOLS = [
   { id: "USO", label: "US Crude", digits: 2, pip: 0.01, session: "New York" },
 ] as const;
 
-export const TIMEFRAMES = ["5m", "15m", "1h", "4h"] as const;
+export const TIMEFRAMES = ["5m", "15m", "30m", "1h", "4h"] as const;
 
 /** Fallback only: the terminal loads the real strategy list from /strategies. */
 export const PLAYBOOKS = ["Auto (AI picks best)"] as const;

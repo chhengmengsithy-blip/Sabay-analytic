@@ -1230,3 +1230,22 @@ v12 keeps the grade B+ (strength 60) floor and all existing safety bands; it ope
 - **pullback limits** at B+ when the higher timeframe is aligned or readable-and-undecided
 
 An unavailable/too-short higher timeframe is never treated as undecided; it stays a plan.
+
+
+## Engine v13 — 30m pullback limits and ADX plateau
+
+Second frequency pass after v12 (7-symbol × 5m/15m/30m/1h/4h provider replay, same
+grading/costs harness, deduped by pair/side over the grading horizon):
+
+| Rule set | Deduped trades | Win rate | Expectancy | PF |
+|---|---:|---:|---:|---:|
+| v12 | 19 | 63.2% | +0.28R | 1.93 |
+| **v13** | **26 (+37%)** | **69.2%** | **+0.30R** | **2.30** |
+
+v13 adds:
+- **30m pullback limits** at grade B+ (30m pullbacks measured 66.7% win / +0.38R raw;
+  gated 30m measured 25% / -0.67R, so it stays a plan only and is not published)
+- **ADX(14) cap 28 → 30** (the measured 27–30 plateau edge)
+
+Grade C setups were measured separately and rejected: pullback grade C filled only
+25% win / -0.60R raw (20% / -0.73R deduped), so the grade B+ floor stays.

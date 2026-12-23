@@ -458,7 +458,7 @@ def test_contracting_volatility_is_a_caution_not_a_blocker():
 
 
 def test_a_mature_trend_above_the_adx_cap_is_priced_but_not_trade_ready():
-    bars, htf = _healthy_rejection_series(drift=0.08)
+    bars, htf = _healthy_rejection_series(drift=0.09)
     setup = structural.evaluate_any(
         symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=htf
     )
@@ -475,7 +475,7 @@ def test_a_mature_trend_above_the_adx_cap_is_priced_but_not_trade_ready():
 def test_a_slow_timeframe_is_priced_but_not_trade_ready():
     bars, htf = _healthy_rejection_series()
     setup = structural.evaluate_any(
-        symbol="XAUUSD", timeframe="30m", bars=bars, digits=2, htf_bars=htf
+        symbol="XAUUSD", timeframe="1d", bars=bars, digits=2, htf_bars=htf
     )
     assert setup.found is True and setup.tier == structural.TIER_GATED, setup.reason
     card = setup.card
@@ -499,6 +499,29 @@ def test_a_4h_gated_setup_is_trade_ready():
     assert card["strength_score"] >= structural.MIN_TRADE_READY_STRENGTH
     assert card["trade_ready"] is True
     assert card["gated_ready"] is True
+
+
+def test_a_30m_pullback_is_trade_ready_while_30m_gated_stays_a_plan():
+    """v13: 30m pullback limits publish; 30m gated reads stay labelled plans."""
+    bars, htf = _calm_pullback_series()
+    setup = structural.evaluate_any(
+        symbol="XAUUSD", timeframe="30m", bars=bars, digits=2, htf_bars=htf
+    )
+    assert setup.found is True and setup.tier == structural.TIER_PULLBACK, setup.reason
+    card = setup.card
+    assert card is not None
+    assert card["timeframe_ready"] is True
+    assert card["pullback_ready"] is True
+    assert card["trade_ready"] is True
+
+    gated_bars, gated_htf = _healthy_rejection_series()
+    gated = structural.evaluate_any(
+        symbol="XAUUSD", timeframe="30m", bars=gated_bars, digits=2, htf_bars=gated_htf
+    )
+    assert gated.found is True and gated.tier == structural.TIER_GATED, gated.reason
+    assert gated.card is not None
+    assert gated.card["trade_ready"] is False
+    assert any("measured trade-ready timeframes" in warning.lower() for warning in gated.card["warnings"])
 
 
 def _flat_htf() -> list[dict[str, float | int]]:

@@ -23,7 +23,7 @@ import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
 const SYMBOLS = ["XAUUSD", "BTCUSDT", "ETHUSDT", "EURUSD", "GBPUSD", "NAS100", "USO"];
-const TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"];
+const TIMEFRAMES = ["5m", "15m", "30m", "1h", "4h", "1d"];
 const PLATFORMS = ["MT5", "MT4", "TradingView", "other"];
 const MIME: Record<string, "image/png" | "image/jpeg" | "image/webp"> = {
   png: "image/png",
@@ -244,9 +244,9 @@ export default function ChartAnalyzerPage() {
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
-              title={[result?.engine, result?.engine_version].filter(Boolean).join(" · ") || "gate-ladder-v12"}
+              title={[result?.engine, result?.engine_version].filter(Boolean).join(" · ") || "gate-ladder-v13"}
             >
-              <Badge tone="gold">{result?.engine_label ?? "SABAY Engine v12.0"}</Badge>
+              <Badge tone="gold">{result?.engine_label ?? "SABAY Engine v13.0"}</Badge>
             </span>
             <Async query={me}>
               {(data) => (
