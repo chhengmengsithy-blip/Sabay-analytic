@@ -8,10 +8,10 @@ from app.services import analysis, grading, structural
 
 
 def test_engine_v11_constants_are_set():
-    assert structural.ENGINE_VERSION == "14.0.0"
-    assert structural.GATE_ENGINE == "gate-ladder-v14"
+    assert structural.ENGINE_VERSION == "15.0.0"
+    assert structural.GATE_ENGINE == "gate-ladder-v15"
     assert structural.GATE_ENGINE_LEGACY == "gate-ladder"
-    assert "v14.0" in structural.ENGINE_LABEL
+    assert "v15.0" in structural.ENGINE_LABEL
     assert structural.MIN_TRADE_READY_STRENGTH == 60
     assert structural.REJECT_TOUCH_ATR == 0.8
     assert structural.STOP_MAX_ATR == 2.5
@@ -21,7 +21,7 @@ def test_engine_v11_constants_are_set():
     assert 2.0 < structural.TP4_R <= 2.5
     assert 2.5 < structural.TP5_R <= 3.0
     assert frozenset({"5m", "15m", "30m", "1h", "4h"}) == structural.TRADE_READY_TIMEFRAMES
-    assert structural.MAX_ADX == 32.0
+    assert structural.MAX_ADX == 34.0
     assert structural.MAX_HTF_STRETCH_ATR == 1.2
 
 
@@ -42,10 +42,10 @@ def test_analysis_payload_carries_engine_v11():
 
 def test_grading_accepts_legacy_v1_to_v11_gate_engine_rows():
     legacy = SimpleNamespace(why_json='{"engine":"gate-ladder","tp2":2440}')
-    current = SimpleNamespace(why_json='{"engine":"gate-ladder-v14","tp2":2440}')
+    current = SimpleNamespace(why_json='{"engine":"gate-ladder-v15","tp2":2440}')
     rows = [
         SimpleNamespace(why_json=f'{{"engine":"gate-ladder-{tag}","tp2":2440}}')
-        for tag in ("v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13")
+        for tag in ("v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10", "v11", "v12", "v13", "v14")
     ]
     other = SimpleNamespace(why_json='{"engine":"other-engine"}')
     assert grading._is_gated_row(legacy) is True
@@ -68,4 +68,4 @@ def test_chart_analyzer_payload_and_signal_carry_engine_v11(monkeypatch):
     assert signal["engine"] == structural.GATE_ENGINE
     assert signal["engine_version"] == structural.ENGINE_VERSION
     assert signal["engine_label"] == structural.ENGINE_LABEL
-    assert signal["engine_label"] == "SABAY Engine v14.0"
+    assert signal["engine_label"] == "SABAY Engine v15.0"

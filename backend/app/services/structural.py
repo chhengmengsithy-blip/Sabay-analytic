@@ -98,7 +98,7 @@ TRADE_READY_TIMEFRAMES = frozenset({"5m", "15m", "30m", "1h", "4h"})
 #: win 91.7% -> 100%, E[R] +2.24R -> +2.63R; independent archive 27 -> 16
 #: trades, win 77.8% -> 81.2%, E[R] +1.60R -> +1.86R; both datasets and both
 #: chronological halves improved. The 27-30 band is a plateau.
-MAX_ADX = 32.0
+MAX_ADX = 34.0
 RSI_EXHAUSTION_HIGH = 75.0
 RSI_EXHAUSTION_LOW = 25.0
 
@@ -175,21 +175,21 @@ TIER_COUNTER = "counter_htf"
 TIER_MOMENTUM = "momentum"
 TIER_ENGINE = "engine"
 
-#: Engine identity (final). v14 puts all three ready rungs on all five published
-#: timeframes (5m/15m/30m/1h/4h) and moves the ADX(14) cap 30 -> 32; it keeps v12's
-#: 4h gated B+, readable-undecided aligned trigger and undecided-HTF pullback,
-#: v11's grade B+ floor, v10's 1.2 HTF ATR stretch cap, v7's 2.8R first target,
-#: v6's 2.5 ATR stop cap, v5's pullback-rejection entry rule, v4's volatility
-#: expansion, v2/v3 filters, graded strength and the one-active-setup anti-spam
-#: layer; the ladder logic is deterministic.
+#: Engine identity (final). v15 extends the ADX(14) maturity cap 32 -> 34 to catch
+#: more continuation setups while keeping the grade B+ floor and every safety band;
+#: it keeps v14's five trade-ready timeframes (5m/15m/30m/1h/4h), v12's 4h gated
+#: B+, readable-undecided aligned trigger and undecided-HTF pullback, v11's grade
+#: B+ floor, v10's 1.2 HTF ATR stretch cap, v7's 2.8R first target, v6's 2.5 ATR
+#: stop cap, v5's pullback-rejection entry rule, v4's volatility expansion, v2/v3
+#: filters, graded strength and the one-active-setup anti-spam layer; deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "14.0.0"
-ENGINE_LABEL = "SABAY Engine v14.0"
+ENGINE_VERSION = "15.0.0"
+ENGINE_LABEL = "SABAY Engine v15.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v14"
+GATE_ENGINE = "gate-ladder-v15"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -732,9 +732,11 @@ def _decorate(
     # win rate 56.5% -> 62.1%, expectancy +0.09R -> +0.15R and PF 1.26 -> 1.47.
     # v13 added 30m pullback limits and moved the ADX cap 28 -> 30: deduped trades
     # went 19 -> 26 (+37%), win 63.2% -> 69.2%, expectancy +0.28R -> +0.30R, PF 1.93 -> 2.30.
-    # v14 puts all three ready rungs on all five timeframes and opens ADX to 32:
+    # v14 put all three ready rungs on all five timeframes and opened ADX to 32:
     # on the 5-timeframe 7-symbol replay deduped trades went 25 -> 30, win
     # 64.0% -> 66.7%, expectancy +0.23R -> +0.27R, PF 1.83 -> 2.06.
+    # v15 extends the ADX cap 32 -> 34: deduped trades 31 -> 36, win 51.6% -> 63.9%,
+    # expectancy -0.02R -> +0.15R, PF 0.96 -> 1.48 on the six-timeframe sample.
     base_readable = len(bars) >= MIN_BARS
     htf_readable = (
         len(htf_bars) >= HTF_MIN_BARS

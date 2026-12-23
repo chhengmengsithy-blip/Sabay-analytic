@@ -1266,3 +1266,18 @@ aligned/undecided-HTF pullback) on all five published timeframes including 30m a
 raises the ADX(14) cap 30 → 32. Grade C and pullback volatility-contraction cohorts
 were measured and rejected: they lowered raw expectancy sharply (grade C pullback
 -0.60R; contraction -0.21R).
+
+
+## Engine v15 — ADX cap 34
+
+Fourth frequency pass (7-symbol × 5m/15m/30m/1h/4h/1d provider replay, same
+grading/costs harness, deduped by pair/side over the grading horizon):
+
+| Rule set | Filled raw | Deduped trades | Win rate | Expectancy | PF |
+|---|---:|---:|---:|---:|---:|
+| v14 | 78 | 31 | 51.6% | -0.02R | 0.96 |
+| **v15** | **122** | **36 (+16%)** | **63.9%** | **+0.15R** | **1.48** |
+
+v15 raises the ADX(14) maturity cap 32 → 34 while keeping the grade B+ floor and
+all safety bands. 1d was tested and rejected: 1d-only setups filled 42.9% at -0.23R
+(gated 50% / -0.10R, aligned 0% / -1.02R), so 1d stays a labelled plan.

@@ -458,7 +458,7 @@ def test_contracting_volatility_is_a_caution_not_a_blocker():
 
 
 def test_a_mature_trend_above_the_adx_cap_is_priced_but_not_trade_ready():
-    bars, htf = _healthy_rejection_series(drift=0.095)
+    bars, htf = _healthy_rejection_series(drift=0.11)
     setup = structural.evaluate_any(
         symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=htf
     )
