@@ -127,3 +127,24 @@ def test_market_plan_is_the_shared_decision_and_costs_no_quota(client, account):
         assert plan[key] == decision.get(key), key
     assert plan["source"] == "shared structural gate ladder"
     assert "quota" not in plan
+
+
+def test_gold_focus_reads_all_timeframes_without_quota(client):
+    response = client.get("/api/v1/markets/gold-focus")
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["symbol"] == "XAUUSD"
+    assert data["engine"] and data["engine_version"] and data["engine_label"]
+    assert [row["timeframe"] for row in data["rows"]] == ["5m", "15m", "30m", "1h", "4h"]
+    for row in data["rows"]:
+        assert "trade_ready" in row and "grade" in row and "warnings" in row
+        assert isinstance(row["warnings"], list)
+    if data["ready"]:
+        assert data["best"] is not None
+        assert data["best"]["trade_ready"] is True
+        assert data["best"]["strength_score"] == max(
+            row["strength_score"] or 0 for row in data["rows"] if row["trade_ready"]
+        )
+    else:
+        assert data["best"] is None
+    assert "quota" not in data

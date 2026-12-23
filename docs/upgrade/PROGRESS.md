@@ -1298,3 +1298,15 @@ signals can appear:
   pullback) instead of gated only, with the ladder's own order type and levels.
 - **Broadcast scans 30m too** (5m/15m/30m/1h/4h) and may publish up to five
   setups per sweep instead of three.
+
+
+## Gold Focus — XAUUSD across every timeframe
+
+Gold now has a dedicated read on the Terminal: GET /api/v1/markets/gold-focus
+returns 5m/15m/30m/1h/4h XAUUSD structural rows (tier, grade, strength, levels,
+warnings, trade_ready) with the strongest trade-ready B+ row picked as best.
+The Terminal renders a compact Gold Focus strip under the instrument header:
+timeframe chips show each real grade, a trade-ready row lights as BUY/SELL with
+entry/TP1, and clicking a chip switches the chart. Best Setup now includes 30m
+on gold (the strongest gold timeframe in the gold-only replay). No quota, no LLM,
+and no weak gold signal is forced while gold is range-bound/contracting.

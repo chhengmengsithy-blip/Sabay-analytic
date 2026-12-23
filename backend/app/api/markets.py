@@ -23,6 +23,7 @@ from app.engines.llm import memory as desk_memory
 from app.services import (
     analysis,
     calendar,
+    decision,
     desk_ai,
     desk_llm,
     engine,
@@ -31,6 +32,7 @@ from app.services import (
     market,
     market_hours,
     sentiment,
+    structural,
     usage,
 )
 
@@ -290,6 +292,119 @@ def market_plan(
     }
 
 
+GOLD_FOCUS_TIMEFRAMES = ("5m", "15m", "30m", "1h", "4h")
+
+
+@router.get("/gold-focus")
+def gold_focus():
+    """XAUUSD across every published timeframe, scored by the same shared gate.
+
+    The gold desk view: one fast read of all five timeframes with the structural
+    card's own tier, grade, strength and trade-ready flag. No quota, no LLM, no
+    second opinion - the same gate Terminal and Chart use. "best" is the
+    strongest trade-ready row, or null when gold is ranging/contracting.
+    """
+    symbol = "XAUUSD"
+    info = market.symbol_info(symbol)
+    now = now_ms()
+    price = market.quote(symbol, now)
+    rows: list[dict[str, Any]] = []
+    for timeframe in GOLD_FOCUS_TIMEFRAMES:
+        row: dict[str, Any] = {
+            "timeframe": timeframe,
+            "available": False,
+            "direction": None,
+            "trade_ready": False,
+            "tier": None,
+            "tier_label": None,
+            "grade": None,
+            "strength": None,
+            "strength_score": None,
+            "order_type": None,
+            "entry": None,
+            "stop": None,
+            "tp1": None,
+            "tp2": None,
+            "tp3": None,
+            "tp4": None,
+            "tp5": None,
+            "rr": None,
+            "trigger": None,
+            "warnings": [],
+            "reason": None,
+        }
+        try:
+            bars = market.candles(symbol, timeframe, 260)
+            if len(bars) < structural.MIN_FALLBACK_BARS:
+                row["reason"] = (
+                    f"{len(bars)} bars is not enough for a gold read "
+                    f"(needs {structural.MIN_FALLBACK_BARS})."
+                )
+                rows.append(row)
+                continue
+            htf_bars = (
+                decision.fetch_htf_bars(symbol, timeframe)
+                if decision.higher_timeframe(timeframe)
+                else None
+            )
+            setup = structural.evaluate_any(
+                symbol=symbol,
+                timeframe=timeframe,
+                bars=bars,
+                digits=info.digits,
+                price=price,
+                htf_bars=htf_bars,
+            )
+            card = setup.card
+            if not setup.found or card is None:
+                row["reason"] = setup.reason or "no structural setup on this series."
+                rows.append(row)
+                continue
+            row.update(
+                {
+                    "available": True,
+                    "direction": card.get("direction"),
+                    "trade_ready": bool(card.get("trade_ready")),
+                    "tier": card.get("tier"),
+                    "tier_label": card.get("tier_label"),
+                    "grade": card.get("grade"),
+                    "strength": card.get("strength"),
+                    "strength_score": card.get("strength_score"),
+                    "order_type": card.get("order_type"),
+                    "entry": card.get("entry"),
+                    "stop": card.get("stop"),
+                    "tp1": card.get("tp1"),
+                    "tp2": card.get("tp2"),
+                    "tp3": card.get("tp3"),
+                    "tp4": card.get("tp4"),
+                    "tp5": card.get("tp5"),
+                    "rr": card.get("rr"),
+                    "trigger": card.get("trigger"),
+                    "warnings": list(card.get("warnings") or [])[:3],
+                    "reason": card.get("trigger_note") or None,
+                }
+            )
+        except Exception as exc:  # a dead feed is reported, never invented
+            row["reason"] = f"gold read unavailable ({type(exc).__name__})."
+        rows.append(row)
+    ready = [row for row in rows if row.get("trade_ready")]
+    ready.sort(key=lambda row: float(row.get("strength_score") or 0), reverse=True)
+    return {
+        "ok": True,
+        "data": {
+            "symbol": symbol,
+            "engine": structural.GATE_ENGINE,
+            "engine_version": structural.ENGINE_VERSION,
+            "engine_label": structural.ENGINE_LABEL,
+            "price": price,
+            "as_of": now,
+            "ready": len(ready),
+            "best": ready[0] if ready else None,
+            "rows": rows,
+        },
+    }
+
+
 @router.post("/ask")
 async def ask_desk(payload: dict, user: OptionalUser = None):
     """A real model turn grounded in the live read.
@@ -482,7 +597,7 @@ async def best_setup(db: DB, user: OptionalUser, payload: dict | None = None) ->
     symbol = market.symbol_info(str(body.get("symbol") or "XAUUSD")).id
     risk = str(body.get("risk") or "Medium")
     raw = body.get("timeframes") or ["5m", "15m", "1h"]
-    timeframes = tuple(tf for tf in raw if tf in market.TIMEFRAMES)[:3] or ("5m", "15m", "1h")
+    timeframes = tuple(tf for tf in raw if tf in market.TIMEFRAMES)[:4] or ("5m", "15m", "1h")
     best_key = f"best:{symbol}" if user is not None else f"anon:best:{symbol}"
     if not desk_ai._allow(best_key):
         return {"ok": False, "error": {"code": "rate_limited", "message": "Too many scans; wait a moment."}}

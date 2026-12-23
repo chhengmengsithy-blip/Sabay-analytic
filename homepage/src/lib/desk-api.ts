@@ -803,6 +803,60 @@ export const deskApi = {
       symbols: Array<{ symbol: string; bias: string; factors: string; note: string; key_level: number }>;
       note: string;
     }>("/pulse"),
+  goldFocus: () =>
+    request<{
+      symbol: string;
+      engine: string;
+      engine_version: string;
+      engine_label: string;
+      price: number;
+      as_of: number;
+      ready: number;
+      best: {
+        timeframe: string;
+        direction: "BUY" | "SELL";
+        order_type: string | null;
+        entry: number;
+        stop: number;
+        tp1: number;
+        tp2: number;
+        tp3: number | null;
+        tp4: number | null;
+        tp5: number | null;
+        rr: number | null;
+        tier: string | null;
+        tier_label: string | null;
+        grade: string | null;
+        strength: number | null;
+        strength_score: number | null;
+        trigger: string | null;
+        warnings: string[];
+        reason: string | null;
+      } | null;
+      rows: Array<{
+        timeframe: string;
+        available: boolean;
+        direction: "BUY" | "SELL" | null;
+        trade_ready: boolean;
+        tier: string | null;
+        tier_label: string | null;
+        grade: string | null;
+        strength: number | null;
+        strength_score: number | null;
+        order_type: string | null;
+        entry: number | null;
+        stop: number | null;
+        tp1: number | null;
+        tp2: number | null;
+        tp3: number | null;
+        tp4: number | null;
+        tp5: number | null;
+        rr: number | null;
+        trigger: string | null;
+        warnings: string[];
+        reason: string | null;
+      }>;
+    }>("/markets/gold-focus"),
   marketsStatus: () =>
     request<{
       live: boolean;

@@ -28,6 +28,7 @@ import { ageLabel, badgeClass, describeFeed, fetchSmdiCandles, utcClock, type Fe
 import { useSmdiStream } from "@/lib/use-smdi-stream";
 import { useLiveFeed } from "@/lib/use-live-feed";
 import { MarketWatch, type WatchItem } from "@/components/app/terminal/market-watch";
+import { GoldFocus } from "@/components/app/terminal/gold-focus";
 import { MarketStrip } from "@/components/app/terminal/market-strip";
 import { TradingViewLogo } from "@/components/app/terminal/tradingview-logo";
 import { AnalysisDock, type ScanRow, type ScanState } from "@/components/app/terminal/analysis-dock";
@@ -687,7 +688,7 @@ export default function TerminalPage() {
       const response = await fetch("/api/desk/markets/best-setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, risk: scan.risk, timeframes: ["5m", "15m", "1h"] }),
+        body: JSON.stringify({ symbol, risk: scan.risk, timeframes: ["5m", "15m", "30m", "1h"] }),
       });
       const body = await response.json();
       if (!body?.ok) throw new Error(body?.error?.message ?? "best setup unavailable");
@@ -1322,6 +1323,17 @@ export default function TerminalPage() {
               </Link>
             </div>
           </header>
+
+          {symbol === "XAUUSD" ? (
+            <GoldFocus
+              timeframe={timeframe}
+              onPick={(next) => {
+                if ((TIMEFRAMES as readonly string[]).includes(next)) {
+                  setTimeframe(next as (typeof TIMEFRAMES)[number]);
+                }
+              }}
+            />
+          ) : null}
 
           {/* one-line market read: session, 24h range, ATR regime, fear & greed, next release, feed */}
           <MarketStrip
