@@ -12,7 +12,7 @@ import { useApi } from "@/lib/use-api";
 import { useTranslate } from "@/lib/use-translate";
 import { cn } from "@/lib/utils";
 
-const TAGS = ["All", "Macro", "Commodities", "Crypto", "FX", "Equities"];
+const TAGS = ["All", "War", "Macro", "Commodities", "Crypto", "FX", "Equities"];
 
 /** The three views of the same wire: everything, the loud part, and the log. */
 type Mode = "all" | "breaking" | "hot" | "wire";
@@ -304,8 +304,9 @@ export default function NewsPage() {
       <Panel>
         <SectionTitle>Where these come from</SectionTitle>
         <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
-          Yahoo Finance instrument feeds, MarketWatch and Google News topic searches — all public, no key. A headline is
-          dropped when it has no parseable publication time or does not mention this desk&apos;s instruments, so an item can
+          Yahoo Finance instrument feeds, MarketWatch and Google News topic searches (including war and geopolitical
+          coverage) — all public, no key. A headline is dropped when it has no parseable publication time or does not
+          mention the topic or instrument it was fetched for, so an item can
           never claim to be &ldquo;now&rdquo; without a timestamp. Headlines are context, not signals: the desk never opens a
           trade because of a headline, and a blackout window pauses entries around major releases.
         </p>

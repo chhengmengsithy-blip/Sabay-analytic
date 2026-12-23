@@ -62,12 +62,32 @@ GOOGLE = """<?xml version="1.0" encoding="UTF-8"?>
 </channel></rss>"""
 
 
+WAR_RSS = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <item>
+    <title>Missile strikes port as war widens</title>
+    <link>https://example.com/war-port</link>
+    <description>Military officials said shelling continued overnight.</description>
+    <pubDate>{fresh}</pubDate>
+    <source>Reuters</source>
+  </item>
+  <item>
+    <title>Software stocks rise on earnings</title>
+    <link>https://example.com/software</link>
+    <description>A software company beat estimates.</description>
+    <pubDate>{fresh}</pubDate>
+    <source>Market Watch</source>
+  </item>
+</channel></rss>"""
+
+
 def _fresh(minutes_ago: int = 5) -> str:
     return format_datetime(datetime.now(tz=UTC) - timedelta(minutes=minutes_ago))
 
 
 COMMODITY_FEED = news.Feed("Yahoo Finance", "https://example.com/rss", "Commodities", news.COMMODITY)
 CRYPTO_FEED = news.Feed("Yahoo Finance", "https://example.com/rss", "Crypto", news.CRYPTO)
+WAR_FEED = news.Feed("Google News", "https://example.com/rss", "War", news.WAR)
 
 
 @pytest.fixture(autouse=True)
@@ -129,6 +149,15 @@ class TestParsing:
     def test_tag_follows_content_not_only_the_feed(self) -> None:
         items = news.parse_feed(RSS.format(fresh=_fresh()), CRYPTO_FEED)
         assert items[0]["tag"] == "Crypto"
+
+    def test_war_feed_accepts_war_stories_and_tags_them_war(self) -> None:
+        items = news.parse_feed(WAR_RSS.format(fresh=_fresh()), WAR_FEED)
+        assert [item["headline_en"] for item in items] == ["Missile strikes port as war widens"]
+        assert items[0]["tag"] == "War"
+
+    def test_short_keyword_war_does_not_match_software(self) -> None:
+        items = news.parse_feed(WAR_RSS.format(fresh=_fresh()), WAR_FEED)
+        assert all("Software" not in item["headline_en"] for item in items)
 
 
 class TestMerge:

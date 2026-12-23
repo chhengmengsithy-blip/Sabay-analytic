@@ -11,7 +11,8 @@ Sources
   gold story.
 * **MarketWatch** — top stories and market pulse (Dow Jones public feeds).
 * **Google News search** — topic queries with a `when:` window, for coverage the
-  instrument feeds miss. The item's publisher is taken from the feed's `<source>`.
+  instrument feeds miss, including war / military / Middle East / Ukraine queries.
+  The item's publisher is taken from the feed's `<source>`.
 
 Rules
 -----
@@ -104,8 +105,47 @@ MACRO = (
     "tariff",
 )
 EQUITY = ("nasdaq", "s&p", "stocks", "equit", "wall street", "dow", "shares", "earnings", "index")
+WAR = (
+    "war",
+    "wars",
+    "warfare",
+    "wartime",
+    "war-torn",
+    "military",
+    "troops",
+    "missile",
+    "missiles",
+    "airstrike",
+    "airstrikes",
+    "air strike",
+    "shelling",
+    "artillery",
+    "ceasefire",
+    "invasion",
+    "armed conflict",
+    "geopolitical",
+    "combat",
+    "battlefield",
+    "frontline",
+    "front line",
+    "drone attack",
+    "offensive",
+    "nato",
+    "gaza",
+    "ukraine",
+    "russia",
+    "israel",
+    "hamas",
+    "hezbollah",
+    "sanctions",
+)
 
 FEEDS: tuple[Feed, ...] = (
+    # war + geopolitics
+    Feed("Google News", GOOGLE.format(query="war+when:1d"), "War", WAR),
+    Feed("Google News", GOOGLE.format(query="military+conflict+when:1d"), "War", WAR),
+    Feed("Google News", GOOGLE.format(query="ukraine+war+when:1d"), "War", WAR),
+    Feed("Google News", GOOGLE.format(query="middle+east+war+when:2d"), "War", WAR),
     # commodity + metals
     Feed("Yahoo Finance", YAHOO.format(symbol="GC=F"), "Commodities", COMMODITY),
     Feed("Yahoo Finance", YAHOO.format(symbol="SI=F"), "Commodities", COMMODITY),
@@ -132,7 +172,7 @@ FEEDS: tuple[Feed, ...] = (
     Feed("Google News", GOOGLE.format(query="wall+street+markets+when:1d"), "Equities", EQUITY + MACRO),
 )
 
-TAG_ORDER = ("Macro", "Commodities", "Crypto", "FX", "Equities")
+TAG_ORDER = ("War", "Macro", "Commodities", "Crypto", "FX", "Equities")
 
 _cache: tuple[float, list[dict[str, Any]], list[str]] | None = None
 _last_error: str | None = None
@@ -192,10 +232,20 @@ def _text(node: ET.Element, *names: str) -> str:
 
 def _matches(text: str, keywords: Iterable[str]) -> bool:
     lowered = text.lower()
-    return any(word in lowered for word in keywords)
+    for word in keywords:
+        # Three-letter and shorter plain words (war, fed, oil, cpi) must stand as
+        # words: substring matching would let "software" satisfy "war" or
+        # "warning" satisfy "war". Longer stems such as "commodit" stay substring.
+        if word.isalpha() and len(word) <= 3:
+            if re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", lowered):
+                return True
+        elif word in lowered:
+            return True
+    return False
 
 
 TAG_WORDS: dict[str, tuple[str, ...]] = {
+    "War": WAR,
     "Commodities": COMMODITY,
     "Crypto": CRYPTO,
     "FX": FX,
