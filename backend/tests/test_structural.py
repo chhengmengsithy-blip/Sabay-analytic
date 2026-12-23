@@ -365,7 +365,7 @@ def _calm_pullback_series():
     for index in range(300):
         wave = math.sin(index / 2.3) * 1.5 + math.sin(7 + index / 5.0) * 0.54
         open_ = price
-        close = price + 0.03 + wave * 0.3
+        close = price + 0.04 + wave * 0.3
         high = max(open_, close) + abs(wave) * 0.3 + 0.2
         low = min(open_, close) - abs(wave) * 0.3 - 0.2
         bars.append(
@@ -458,7 +458,7 @@ def test_contracting_volatility_is_a_caution_not_a_blocker():
 
 
 def test_a_mature_trend_above_the_adx_cap_is_priced_but_not_trade_ready():
-    bars, htf = _healthy_rejection_series(drift=0.09)
+    bars, htf = _healthy_rejection_series(drift=0.095)
     setup = structural.evaluate_any(
         symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=htf
     )
@@ -501,8 +501,8 @@ def test_a_4h_gated_setup_is_trade_ready():
     assert card["gated_ready"] is True
 
 
-def test_a_30m_pullback_is_trade_ready_while_30m_gated_stays_a_plan():
-    """v13: 30m pullback limits publish; 30m gated reads stay labelled plans."""
+def test_a_30m_pullback_and_gated_are_trade_ready():
+    """v14: all three ready rungs publish on 30m."""
     bars, htf = _calm_pullback_series()
     setup = structural.evaluate_any(
         symbol="XAUUSD", timeframe="30m", bars=bars, digits=2, htf_bars=htf
@@ -520,8 +520,9 @@ def test_a_30m_pullback_is_trade_ready_while_30m_gated_stays_a_plan():
     )
     assert gated.found is True and gated.tier == structural.TIER_GATED, gated.reason
     assert gated.card is not None
-    assert gated.card["trade_ready"] is False
-    assert any("measured trade-ready timeframes" in warning.lower() for warning in gated.card["warnings"])
+    assert gated.card["timeframe_ready"] is True
+    assert gated.card["gated_ready"] is True
+    assert gated.card["trade_ready"] is True
 
 
 def _flat_htf() -> list[dict[str, float | int]]:

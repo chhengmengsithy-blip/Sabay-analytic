@@ -959,7 +959,7 @@ export default function TerminalPage() {
         orderType: planOrderType,
         entryZone: limitBand,
         tierLabel: decision.tier_label ?? null,
-        engineLabel: decision.engine_label ?? "SABAY Engine v13.0",
+        engineLabel: decision.engine_label ?? "SABAY Engine v14.0",
         grade: decision.grade ?? null,
         strength: decision.strength ?? null,
         tradeReady: decision.trade_ready ?? null,

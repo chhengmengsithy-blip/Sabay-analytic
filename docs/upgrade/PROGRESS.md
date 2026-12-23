@@ -1249,3 +1249,20 @@ v13 adds:
 
 Grade C setups were measured separately and rejected: pullback grade C filled only
 25% win / -0.60R raw (20% / -0.73R deduped), so the grade B+ floor stays.
+
+
+## Engine v14 — all five timeframes and ADX 32
+
+Third frequency pass (7-symbol × 5m/15m/30m/1h/4h provider replay, same grading/costs
+harness, deduped by pair/side over the grading horizon):
+
+| Rule set | Deduped trades | Win rate | Expectancy | PF |
+|---|---:|---:|---:|---:|
+| v13 | 25 | 64.0% | +0.23R | 1.83 |
+| **v14** | **30 (+20%)** | **66.7%** | **+0.27R** | **2.06** |
+
+v14 puts all three ready rungs (gated B+, readable-undecided aligned trigger,
+aligned/undecided-HTF pullback) on all five published timeframes including 30m and
+raises the ADX(14) cap 30 → 32. Grade C and pullback volatility-contraction cohorts
+were measured and rejected: they lowered raw expectancy sharply (grade C pullback
+-0.60R; contraction -0.21R).

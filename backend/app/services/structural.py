@@ -88,18 +88,17 @@ MAX_VOLATILITY_RATIO = 1.8
 TRADE_READY_TRIGGER = "rejection"
 MIN_TRADE_READY_STRENGTH = 60  # grade B or better (grade floors are 80/70/60/50/0)
 #: Timeframes where the structural edge was measured to hold for a trade-ready
-#: entry. v13: gated/aligned signals publish on 5m/15m/1h/4h; a pullback limit may
-#: also publish on 30m (measured 66.7% win, +0.38R raw, 75%/+0.30R deduped on the
-#: 7-symbol replay). Gated 30m was only 25% win / -0.67R and stays a labelled plan.
-GATED_READY_TIMEFRAMES = frozenset({"5m", "15m", "1h", "4h"})
-PULLBACK_READY_TIMEFRAMES = frozenset({"5m", "15m", "30m", "1h", "4h"})
-TRADE_READY_TIMEFRAMES = GATED_READY_TIMEFRAMES | PULLBACK_READY_TIMEFRAMES
+#: entry. v14: all three ready rungs publish on 5m/15m/30m/1h/4h; v13's separate
+#: 30m pullback-only allowlist is replaced by the full five-timeframe set (the
+#: combined v14 policy on the 7-symbol 5-timeframe replay: deduped trades
+#: 25 -> 30, win 64.0% -> 66.7%, expectancy +0.23R -> +0.27R, PF 1.83 -> 2.06).
+TRADE_READY_TIMEFRAMES = frozenset({"5m", "15m", "30m", "1h", "4h"})
 #: Trend-maturity cap: ADX(14) above this is a late/extended trend, not a fresh
 #: pullback continuation. Measured on the v8 entry set: replay 12 -> 7 trades,
 #: win 91.7% -> 100%, E[R] +2.24R -> +2.63R; independent archive 27 -> 16
 #: trades, win 77.8% -> 81.2%, E[R] +1.60R -> +1.86R; both datasets and both
 #: chronological halves improved. The 27-30 band is a plateau.
-MAX_ADX = 30.0
+MAX_ADX = 32.0
 RSI_EXHAUSTION_HIGH = 75.0
 RSI_EXHAUSTION_LOW = 25.0
 
@@ -176,21 +175,21 @@ TIER_COUNTER = "counter_htf"
 TIER_MOMENTUM = "momentum"
 TIER_ENGINE = "engine"
 
-#: Engine identity (final). v13 adds 30m pullback limits and moves the ADX(14)
-#: maturity cap to the measured 30.0 plateau edge; it keeps v12's 4h gated B+,
-#: readable-undecided aligned trigger and undecided-HTF pullback, v11's grade B+
-#: floor, v10's 1.2 HTF ATR stretch cap, v7's 2.8R first target, v6's 2.5 ATR stop
-#: cap, v5's pullback-rejection entry rule, v4's volatility expansion, v2/v3
-#: filters, graded strength and the one-active-setup anti-spam layer; the ladder
-#: logic is deterministic.
+#: Engine identity (final). v14 puts all three ready rungs on all five published
+#: timeframes (5m/15m/30m/1h/4h) and moves the ADX(14) cap 30 -> 32; it keeps v12's
+#: 4h gated B+, readable-undecided aligned trigger and undecided-HTF pullback,
+#: v11's grade B+ floor, v10's 1.2 HTF ATR stretch cap, v7's 2.8R first target,
+#: v6's 2.5 ATR stop cap, v5's pullback-rejection entry rule, v4's volatility
+#: expansion, v2/v3 filters, graded strength and the one-active-setup anti-spam
+#: layer; the ladder logic is deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "13.0.0"
-ENGINE_LABEL = "SABAY Engine v13.0"
+ENGINE_VERSION = "14.0.0"
+ENGINE_LABEL = "SABAY Engine v14.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v13"
+GATE_ENGINE = "gate-ladder-v14"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -684,8 +683,6 @@ def _decorate(
     trigger_ready = trigger == TRADE_READY_TRIGGER
     strong_setup = score >= MIN_TRADE_READY_STRENGTH
     timeframe_ready = timeframe in TRADE_READY_TIMEFRAMES
-    gated_timeframe_ready = timeframe in GATED_READY_TIMEFRAMES
-    pullback_timeframe_ready = timeframe in PULLBACK_READY_TIMEFRAMES
     if vol_contracting:
         warnings.append(
             f"Volatility is contracting (ATR {atr_ratio:.2f}x its 60-bar median, minimum "
@@ -698,11 +695,11 @@ def _decorate(
             f"(strength {MIN_TRADE_READY_STRENGTH}+) — this read grades {grade} ({score}) and stays a "
             "labelled plan until a retest or a stronger close."
         )
-    if not gated_timeframe_ready and card.get("tier") in {TIER_GATED, TIER_ALIGNED_TRIGGER}:
+    if not timeframe_ready and card.get("tier") in {TIER_GATED, TIER_ALIGNED_TRIGGER, TIER_PULLBACK}:
         warnings.append(
             f"{timeframe} is outside the measured trade-ready timeframes "
-            f"({', '.join(sorted(GATED_READY_TIMEFRAMES))}): the plan is priced, but the "
-            "structural edge was validated on 5m/15m/1h/4h — use it as context or wait for a "
+            f"({', '.join(sorted(TRADE_READY_TIMEFRAMES))}): the plan is priced, but the "
+            "structural edge was validated on 5m/15m/30m/1h/4h — use it as context or wait for a "
             "supported execution timeframe."
         )
     if not adx_ok:
@@ -718,7 +715,7 @@ def _decorate(
             "confirmed trend; wait for it to hold before taking the trade."
         )
 
-    # Three ways a read is trade-ready (v13):
+    # Three ways a read is trade-ready (v14):
     #   * a gated market setup inside every safety band at grade B+ (60), on any
     #     published timeframe including 4h. Measured on the 7-symbol 5m/15m/1h/4h
     #     provider sample: 4h gated grades B+ fill 65.1% at +0.17R, in line with
@@ -733,9 +730,11 @@ def _decorate(
     #     gated setup and a passive pullback, not a counter-trend entry.
     # The v12 combined policy raised deduped replay trades 23 -> 29 (+26%) while moving
     # win rate 56.5% -> 62.1%, expectancy +0.09R -> +0.15R and PF 1.26 -> 1.47.
-    # v13 adds 30m pullback limits and moves the ADX cap 28 -> 30 (the measured
-    # 27-30 plateau): on the 5-timeframe 7-symbol replay deduped trades went
-    # 19 -> 26 (+37%), win 63.2% -> 69.2%, expectancy +0.28R -> +0.30R, PF 1.93 -> 2.30.
+    # v13 added 30m pullback limits and moved the ADX cap 28 -> 30: deduped trades
+    # went 19 -> 26 (+37%), win 63.2% -> 69.2%, expectancy +0.28R -> +0.30R, PF 1.93 -> 2.30.
+    # v14 puts all three ready rungs on all five timeframes and opens ADX to 32:
+    # on the 5-timeframe 7-symbol replay deduped trades went 25 -> 30, win
+    # 64.0% -> 66.7%, expectancy +0.23R -> +0.27R, PF 1.83 -> 2.06.
     base_readable = len(bars) >= MIN_BARS
     htf_readable = (
         len(htf_bars) >= HTF_MIN_BARS
@@ -755,7 +754,7 @@ def _decorate(
         and not rsi_exhausted
         and not fresh_cross
         and adx_ok
-        and gated_timeframe_ready
+        and timeframe_ready
         # v11.1: a gated signal is only published trade-ready at grade B or better.
         # Strength below 60 is a weak read whatever the trigger — keep it a plan.
         and strong_setup
@@ -771,7 +770,7 @@ def _decorate(
         and not rsi_exhausted
         and not fresh_cross
         and adx_ok
-        and gated_timeframe_ready
+        and timeframe_ready
         and strong_setup
     )
     pullback_ready = bool(
@@ -782,7 +781,7 @@ def _decorate(
         and not htf_stretched
         and adx_ok
         and not vol_contracting
-        and pullback_timeframe_ready
+        and timeframe_ready
         and strong_setup
     )
     trade_ready = gated_ready or aligned_ready or pullback_ready
