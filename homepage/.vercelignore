@@ -1,0 +1,11 @@
+node_modules
+.next
+.next-dev
+.next-prod
+.next-test2
+.audit
+.backup-dark
+.chrome-shot
+.pytest_cache
+shots
+.env*
