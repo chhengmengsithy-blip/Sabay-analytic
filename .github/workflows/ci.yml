@@ -42,10 +42,10 @@ jobs:
           python -m pip install --index-url https://pypi.org/simple -r requirements-dev.txt
 
       - name: Lint (ruff)
-        run: python -m ruff check app/engines app/smdi app/api/engines.py tests/engines tests/smdi
+        run: python -m ruff check app scripts tests
 
       - name: Type check (mypy)
-        run: python -m mypy app/engines app/smdi app/api/engines.py
+        run: python -m mypy app
 
       # The suite is offline-safe: providers are mocked with recorded payloads and
       # no key is needed, so CI runs with an empty environment.

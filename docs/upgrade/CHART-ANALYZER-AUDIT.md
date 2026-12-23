@@ -293,7 +293,7 @@ and `evidence_summary`.
 |---|---|
 | Separate model call per panel role | cost: six extra 12–30 s calls per read. The roles are named, the uncovered ones are disclosed, and the evidence is attributed to an engine — but the calls are not split. |
 | Fundamental series (yields, CPI, NFP) | the repository has no provider for these; the desk reports them missing rather than inventing numbers. |
-| MAE/MFE used to mine failing conditions | the data is captured and stored; the lesson-mining over it is not written. |
+| MAE/MFE used to mine failing conditions | **closed** — `grading` captures MFE/MAE, `Signal` persists them, and `memory.derive()` mines give-back, stopped-from-profit, deep-heat and fast-fail lessons with sample sizes. |
 | Vision cross-check on a live vision provider | implemented and unit-tested; the sandbox has no vision model, so the live path returns `vision_cross: null`. |
 
 Final verification of this pass: fresh-database backend suite **1003 passed, 0 failed**;
@@ -305,11 +305,11 @@ MTF 1h confirms), `intel` with 7 fresh headlines, `counter`, `candidates`
 | Item | Why it is still open |
 |---|---|
 | Panel *roles* as separate model calls (vision/ICT/SMC/SNR/PA/MTF analysts) | the deterministic half (roles, discount, counter) is done; splitting the model panel into six roles would multiply the 12–30 s panel cost. Needs a product decision. |
-| News provider wiring into the analyzer | the contract, ageing, dedupe and reliability are done; the analyzer path has no headline provider of its own and says so. |
+| News provider wiring into the analyzer | **done** — the analyzer reads `desk_llm.symbol_news` and macro context through the ageing/dedupe/tier pipeline; unavailable feeds are stated explicitly. |
 | Fundamentals provider values | the asset-class relevance map is done; the macro provider still returns nothing on this path in the sandbox. |
-| Strategy-family backtest through the card engine | `strategy_backtest` already replays the catalog; the new costs/walk-forward landed on the rules-based `/backtest`. Bridging the two is next. |
+| Strategy-family backtest through the card engine | **done** — `strategy_backtest.run` replays one catalog strategy with costs/walk-forward/sessions, and `run_book` replays the whole catalog on shared cut points with metrics and calibration. |
 | MAE/MFE capture and per-condition failure mining | grading records outcomes and R; excursion capture is not implemented. |
-| Analyzer UI sections for ICT/SMC/SNR/PA/MTF | the page shows snapshot, four candidates, counter and intel; per-section engine output is not rendered yet. |
+| Analyzer UI sections for ICT/SMC/SNR/PA/MTF | **done** — `analyzer-detail.tsx` renders evidence-by-section, snapshot, four candidates, counter and intel blocks. |
 | Vision-vs-data cross-checks beyond the offset | still only the percentage offset + quality audit. |
 
 See §7 for the decisions that shaped this list.

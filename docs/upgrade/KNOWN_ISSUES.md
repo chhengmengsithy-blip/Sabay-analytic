@@ -30,10 +30,9 @@
 
 ## Technical debt
 
-- `app/services/desk_llm.py` still holds the older nine-specialist panel. It now speaks `NO_SETUP`,
-  but it is a second, slower path to a similar answer. Consolidating it into the six-agent module
-  is a follow-up, not done here (removing it would break the existing panel UI).
-- `app/services/{_biquote_part2,_biquote_part3}.py` are leftovers from composing `biquote.py`.
+- `app/services/desk_llm.py` delegates its deep panel to `six_agents.analyze_six`; the older
+  nine-specialist implementation is gone. The synchronous endpoint remains for compatibility, and
+  both surfaces share one decision vocabulary.
 - The verify scripts for live provider data (`verify-biquote.mjs`) are environment-dependent: they
   need the provider to be reachable, and a degraded uplink produces failures that are not code
   regressions (documented in `backend/docs/engine/BIQUOTE_LIVE_VALIDATION.md`).

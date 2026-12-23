@@ -103,7 +103,7 @@ record("provider badge", badge !== null, `badge="${badge}"`);
 
 const statusBar = await evaluate(`(() => {
   const main = document.querySelector("main") || document.body;
-  const bar = [...main.querySelectorAll("span")].map((n) => (n.textContent || "").trim()).find((t) => /biquote · connected/i.test(t));
+  const bar = [...main.querySelectorAll("span")].map((n) => (n.textContent || "").trim()).find((t) => /biquote/i.test(t) && /(connected|live)/i.test(t) && !/offline|stale/i.test(t));
   return bar ?? null;
 })()`);
 record("status bar reports connection", statusBar !== null, `"${statusBar}"`);
@@ -168,7 +168,7 @@ for (let attempt = 0; attempt < 15; attempt += 1) {
   cryptoBadge = await evaluate(`(() => {
     const text = document.body.innerText || "";
     const lines = text.split(String.fromCharCode(10));
-    const hit = lines.find((line) => /binance/i.test(line));
+    const hit = lines.find((line) => /binance/i.test(line) && /(connected|live)/i.test(line) && !/offline|stale/i.test(line));
     return hit ? hit.trim().slice(0, 60) : null;
   })()`);
   if (cryptoBadge) break;
@@ -185,9 +185,8 @@ let backStatus = null;
 for (let attempt = 0; attempt < 20; attempt += 1) {
   await sleep(1000);
   backStatus = await evaluate(`(() => {
-    const dot = String.fromCharCode(183);
     const lines = (document.body.innerText || "").split(String.fromCharCode(10));
-    const hit = lines.find((line) => line.toLowerCase().includes("biquote " + dot + " connected"));
+    const hit = lines.find((line) => /biquote/i.test(line) && /(connected|live)/i.test(line) && !/offline|stale/i.test(line));
     return hit ? hit.trim().slice(0, 60) : null;
   })()`);
   if (backStatus) break;

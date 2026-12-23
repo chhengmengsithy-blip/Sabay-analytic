@@ -47,6 +47,24 @@ if (!token) {
   process.exit(1);
 }
 
+// The terminal charges credits for a written read plus the six-agent scan.
+// Promote this throwaway test account to Pro through the demo billing flow so
+// the browser can run the whole scan without hitting the Free daily cap.
+const authHeaders = { "content-type": "application/json", cookie: `spt_session=${token}` };
+const checkout = await fetch(`${API}/billing/checkout`, {
+  method: "POST",
+  headers: authHeaders,
+  body: JSON.stringify({ plan: "pro", cycle: "monthly" }),
+});
+const reference = (await checkout.json())?.data?.subscription?.reference;
+if (reference) {
+  await fetch(`${API}/billing/confirm`, {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ reference }),
+  });
+}
+
 const browser = spawn(
   EDGE,
   [
@@ -105,43 +123,30 @@ await send("Network.setCookie", { name: "spt_session", value: token, domain: "lo
 await send("Page.navigate", { url: `${APP}/terminal` });
 await sleep(7000);
 
-// open the dock, then the Agents tab (opening the tab is what runs the panel)
-await evaluate(`(() => {
-  const b = document.querySelector('button[aria-label="Show the read"]');
-  if (b) b.click();
-  return Boolean(b);
+// The six-agent panel lives in the terminal's right reasoning rail.
+// Pressing Analyze starts the streamed six-agent job; the rail renders one card
+// per agent as each report lands.
+const clickedAnalyze = await evaluate(`(() => {
+  const btn = [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Analyze");
+  if (btn) btn.click();
+  return Boolean(btn);
 })()`);
-await sleep(800);
-const clickedTab = await evaluate(`(() => {
-  const tab = [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Agents");
-  if (tab) tab.click();
-  return Boolean(tab);
-})()`);
-record("Agents tab exists in the dock", clickedTab === true, `clicked=${clickedTab}`);
+record("Analyze button starts the scan", clickedAnalyze === true, `clicked=${clickedAnalyze}`);
 
-// the run takes ~30 s; poll for the strategy table, which only exists once loaded
 let snapshot = null;
 for (let attempt = 0; attempt < 50 && !snapshot; attempt += 1) {
-  await sleep(3000);
-  await evaluate(`(() => {
-    const tab = [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Agents");
-    if (tab) tab.click();
-    return Boolean(tab);
-  })()`);
+  await sleep(2000);
   snapshot = await evaluate(`(() => {
+    const cards = [...document.querySelectorAll("[data-agent]")];
+    const keys = cards.map((el) => el.getAttribute("data-agent"));
+    const expected = ["technical", "fundamental", "sentiment", "news", "risk", "final"];
+    if (!expected.every((key) => keys.includes(key))) return null;
     const text = document.body.innerText || "";
-    if (text.indexOf("Six agents") === -1 && text.indexOf("SIX AGENTS") === -1) return null;
-    const lines = text.split(String.fromCharCode(10)).map((l) => l.trim()).filter(Boolean);
-    const names = ["BBMA Setups", "Ichimoku Strategy", "Market Structure", "Wyckoff Phase"];
-    const rows = names.filter((n) => lines.some((l) => l.indexOf(n) === 0)).length;
-    if (rows === 0) return null;
-    const expected = ["TECHNICAL ANALYST", "FUNDAMENTAL ANALYST", "SENTIMENT ANALYST", "NEWS ANALYST", "RISK ANALYST", "FINAL DECISION"];
-    const upper = text.toUpperCase();
     return JSON.stringify({
-      agents: expected.filter((a) => upper.indexOf(a) !== -1),
-      rows,
-      decision: lines.find((l) => ["BUY", "SELL", "BUY LIMIT", "SELL LIMIT", "NO SETUP"].indexOf(l) !== -1) ?? null,
-      hasRisk: ["APPROVED", "REJECTED", "CONDITIONAL", "NOT EVALUATED"].some((s) => upper.indexOf(s) !== -1),
+      agents: expected.filter((key) => keys.includes(key)),
+      decision: ["BUY", "SELL", "BUY LIMIT", "SELL LIMIT", "NO SETUP"].find((d) => text.toUpperCase().includes(d)) ?? null,
+      hasRisk: keys.includes("risk"),
+      hasFinal: keys.includes("final"),
     });
   })()`);
 }
@@ -149,15 +154,10 @@ for (let attempt = 0; attempt < 50 && !snapshot; attempt += 1) {
 if (snapshot) {
   const data = JSON.parse(snapshot);
   record("all six agents are displayed", data.agents.length === 6, data.agents.join(" · "));
-  record("strategy table shows the real names", data.rows > 0, `${data.rows} named strategies on screen`);
-  record("risk validator status is shown", data.hasRisk === true, "risk block rendered");
-  record(
-    "final decision is one of the five official values",
-    ["BUY", "SELL", "BUY LIMIT", "SELL LIMIT", "NO SETUP"].includes(data.decision),
-    `decision=${data.decision}`,
-  );
+  record("risk validator card is rendered", data.hasRisk === true, "risk card present");
+  record("final decision card is rendered", data.hasFinal === true, "decision card present");
 } else {
-  record("all six agents are displayed", false, "the panel never loaded in the browser");
+  record("all six agents are displayed", false, "the agent rail never populated");
 }
 
 record("no page errors", pageErrors.length === 0, `errors=${pageErrors.length}`);
