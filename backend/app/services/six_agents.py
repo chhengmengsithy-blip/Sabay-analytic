@@ -1556,8 +1556,12 @@ def validate_final_decision(
     # A pending order is judged on the level it would fill at: the model's own if it
     # proposed one, otherwise the deterministic plan's.
     reference = entry if proposed_entry is None else float(proposed_entry)
-    full_ladder = tp3 is not None and tp4 is not None and tp5 is not None
-    ladder = [entry, tp1, tp2, tp3, tp4, tp5] if full_ladder else [entry, tp1, tp2]
+    if tp3 is not None and tp4 is not None and tp5 is not None:
+        full_ladder = True
+        ladder = [entry, tp1, tp2, tp3, tp4, tp5]
+    else:
+        full_ladder = False
+        ladder = [entry, tp1, tp2]
     ordered = all(ladder[i] < ladder[i + 1] for i in range(len(ladder) - 1)) if side == "BUY" else all(
         ladder[i] > ladder[i + 1] for i in range(len(ladder) - 1)
     )
