@@ -51,8 +51,13 @@ type ScanRow = {
   stop?: number | null;
   tp1?: number | null;
   tp2?: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr?: number | null;
   score?: number | null;
+  grade?: string | null;
+  watchlist?: number;
   family?: string | null;
   bar_ms?: number;
   price?: number | null;
@@ -67,6 +72,9 @@ type PlanRow = {
   stop?: number | null;
   tp1?: number | null;
   tp2?: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr?: number | null;
   tier?: string | null;
   tier_label?: string | null;
@@ -321,24 +329,31 @@ export default function ChartPage() {
   // Which pairs are actually carrying a label right now. The rail shows a dot so a
   // reader can see the desk found something without opening every symbol in turn.
   const armed = useMemo(() => {
-    const found = new Map<string, number>();
+    const found = new Map<string, { score: number; grade: string | null }>();
     for (const row of rows) {
       if (!row.drawable || (row.score ?? 0) < MIN_STRENGTH) continue;
-      found.set(`${row.symbol}:${row.timeframe}`, row.score ?? 0);
+      found.set(`${row.symbol}:${row.timeframe}`, { score: row.score ?? 0, grade: row.grade ?? null });
     }
     return found;
   }, [rows]);
 
-  const elsewhere = useMemo(
-    () =>
-      [...armed.entries()]
-        .filter(([key]) => key !== `${symbol}:${timeframe}`)
-        .map(([key, score]) => {
-          const [sym, tf] = key.split(":");
-          return { symbol: sym, timeframe: tf, score };
-        })
-        .sort((a, b) => b.score - a.score),
-    [armed, symbol, timeframe],
+  const otherArmed = useMemo(() => {
+    const list: { symbol: string; timeframe: string; score: number; grade: string | null }[] = [];
+    for (const [key, value] of armed.entries()) {
+      if (key === `${symbol}:${timeframe}`) continue;
+      const [sym, tf] = key.split(":");
+      list.push({ symbol: sym, timeframe: tf, score: value.score, grade: value.grade });
+    }
+    return list.sort((a, b) => b.score - a.score);
+  }, [armed, symbol, timeframe]);
+
+  const elsewhere = otherArmed;
+
+  // The current pair's cycle row: the developing watchlist count comes straight
+  // from the strategy cycle (never published, never drawn).
+  const currentScan = useMemo(
+    () => rows.find((row) => row.symbol === symbol && row.timeframe === timeframe) ?? null,
+    [rows, symbol, timeframe],
   );
 
   const trade = useMemo(() => {
@@ -351,6 +366,9 @@ export default function ChartPage() {
       stop: plan.stop,
       tp1: plan.tp1,
       tp2: plan.tp2 ?? null,
+      tp3: plan.tp3 ?? null,
+      tp4: plan.tp4 ?? null,
+      tp5: plan.tp5 ?? null,
     };
   }, [plan, symbol, timeframe]);
 
@@ -385,6 +403,9 @@ export default function ChartPage() {
         stop: trade.stop,
         tp1: trade.tp1,
         tp2: trade.tp2,
+        tp3: trade.tp3,
+        tp4: trade.tp4,
+        tp5: trade.tp5,
         digits,
         from_ms: candles.length ? candles[Math.max(0, candles.length - 12)].t : null,
       }
@@ -480,18 +501,27 @@ export default function ChartPage() {
               >
                 {fmtChange(change)}
               </span>
+              {currentScan?.watchlist ? (
+                <span
+                  className="font-mono text-[10px]"
+                  style={{ color: C.gold }}
+                  title="Setups that passed geometry checks but sit below the publication floor — developing, never signals"
+                >
+                  · {currentScan.watchlist} developing
+                </span>
+              ) : null}
               {plan && plan.symbol === symbol && plan.timeframe === timeframe && trade ? (
                 <span
                   className="font-mono text-[10px] tracking-[0.04em] uppercase"
                   style={{ color: plan.trade_ready ? C.up : C.gold }}
                   title={plan.tier_label ?? plan.tier ?? "shared structural plan"}
                 >
-                  {plan.engine_label ?? "SABAY Engine v10.0"}
+                  {plan.engine_label ?? "SABAY Engine v11.0"}
                   {" · "}
                   {plan.grade ? `grade ${plan.grade} · ` : ""}
                   {typeof plan.strength === "number" ? `${Math.round(plan.strength * 100)}% · ` : ""}
                   {plan.trade_ready ? "trade ready" : "plan only"}
-                  {" · exit half at TP1 / runner TP2"}
+                  {" · targets TP1-TP5"}
                 </span>
               ) : null}
             </div>
@@ -518,12 +548,13 @@ export default function ChartPage() {
                   setSymbol(elsewhere[0].symbol);
                   setTimeframe(elsewhere[0].timeframe);
                 }}
-                title="Open the strongest pair the desk has a setup on"
+                title={`Open the strongest pair the desk has a setup on${elsewhere[0].grade ? ` (grade ${elsewhere[0].grade})` : ""}`}
                 className="rounded-lg px-2 py-[3px] font-mono text-[10px] tracking-[0.06em] uppercase"
                 style={{ border: `1px solid rgba(217,190,134,0.45)`, color: C.gold }}
               >
                 {elsewhere.length} setup{elsewhere.length > 1 ? "s" : ""} · {elsewhere[0].symbol}{" "}
                 {elsewhere[0].timeframe}
+                {elsewhere[0].grade ? ` · ${elsewhere[0].grade}` : ""}
               </button>
             ) : null}
 

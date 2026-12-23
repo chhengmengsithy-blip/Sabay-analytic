@@ -93,9 +93,29 @@ def _loads(raw: str | None) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
+def _card_targets(card: Card) -> tuple[float, float, float, float, float]:
+    """Full TP1-TP5 ladder, deriving legacy rows from entry/stop on read."""
+    stored = (getattr(card, "tp3", None), getattr(card, "tp4", None), getattr(card, "tp5", None))
+    if all(value is not None for value in stored):
+        return (card.tp1, card.tp2, float(card.tp3), float(card.tp4), float(card.tp5))  # type: ignore[arg-type]
+    risk = abs(float(card.entry) - float(card.stop))
+    sign = 1.0 if card.direction == "BUY" else -1.0
+    info = market.symbol_info(card.symbol)
+    multiples = (
+        structural.TP1_R,
+        structural.TP2_R,
+        structural.TP3_R,
+        structural.TP4_R,
+        structural.TP5_R,
+    )
+    levels = [round(float(card.entry) + sign * risk * mult, info.digits) for mult in multiples]
+    return (levels[0], levels[1], levels[2], levels[3], levels[4])
+
+
 def serialize_card(card: Card, *, cached: bool = False, snapshot: dict | None = None) -> dict[str, Any]:
     import json
 
+    tp1, tp2, tp3, tp4, tp5 = _card_targets(card)
     return {
         "id": card.id,
         "symbol": card.symbol,
@@ -105,8 +125,11 @@ def serialize_card(card: Card, *, cached: bool = False, snapshot: dict | None = 
         "entry": card.entry,
         "entry_zone": [card.entry_low, card.entry_high] if card.entry_low is not None else None,
         "stop": card.stop,
-        "tp1": card.tp1,
-        "tp2": card.tp2,
+        "tp1": tp1,
+        "tp2": tp2,
+        "tp3": tp3,
+        "tp4": tp4,
+        "tp5": tp5,
         "rr": card.rr,
         "factors": {"met": card.factors_met, "total": card.factors_total},
         "conviction": card.conviction,
@@ -129,7 +152,7 @@ def serialize_card(card: Card, *, cached: bool = False, snapshot: dict | None = 
         "grade": getattr(card, "grade", None),
         "trade_ready": getattr(card, "trade_ready", None),
         "warnings": _loads(getattr(card, "warnings_json", None)),
-        "exit_policy": "half at TP1, stop to entry, runner to TP2",
+        "exit_policy": "scale out TP1-TP4, runner to TP5",
         "state": card.state,
         "rechecks_used": card.rechecks_used,
         "rechecks_left": max(0, cfg.rechecks_per_card_per_day - card.rechecks_used),
@@ -269,12 +292,17 @@ def signal_for_card(db: DBSession, user: User, card: Card) -> Signal | None:
 
 def signal_meta(card: Card, *, extra: dict | None = None) -> dict:
     """The provenance block stored in ``why_json`` for a card signal."""
+    tp1, tp2, tp3, tp4, tp5 = _card_targets(card)
     meta = {
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "tp2": card.tp2,
-        "exit_policy": "half at TP1, stop to entry, runner to TP2",
+        "tp1": tp1,
+        "tp2": tp2,
+        "tp3": tp3,
+        "tp4": tp4,
+        "tp5": tp5,
+        "exit_policy": "scale out TP1-TP4, runner to TP5",
         "tier": getattr(card, "tier", None),
         "tier_label": getattr(card, "tier_label", None),
         "strength": getattr(card, "strength", None),
@@ -374,7 +402,7 @@ def create_card(
         switched = existing.playbook != requested
         stale = switched or any(
             abs((getattr(existing, field) or 0.0) - getattr(fresh, field)) > tolerance
-            for field in ("entry", "stop", "tp1", "tp2")
+            for field in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5")
         )
         if stale:
             for field in (
@@ -382,6 +410,9 @@ def create_card(
                 "stop",
                 "tp1",
                 "tp2",
+                "tp3",
+                "tp4",
+                "tp5",
                 "rr",
                 "kind",
                 "direction",
@@ -504,6 +535,9 @@ def create_card(
         stop=result.stop,
         tp1=result.tp1,
         tp2=result.tp2,
+        tp3=result.tp3,
+        tp4=result.tp4,
+        tp5=result.tp5,
         rr=result.rr,
         factors_met=result.factors_met,
         factors_total=result.factors_total,
@@ -564,9 +598,9 @@ def create_card(
                 f"{card.kind.replace('_', ' ')} withheld — the strategy cycle reads {decision}"
                 + (" against this direction" if against else " (no qualifying setup)")
             )
-            existing = list(json.loads(card.cautions_json or "[]"))
-            existing.append(note)
-            card.cautions_json = json.dumps(existing)
+            caution_lines = list(json.loads(card.cautions_json or "[]"))
+            caution_lines.append(note)
+            card.cautions_json = json.dumps(caution_lines)
             _event(db, card, "strategy_disagrees", note)
 
     # A lane that measurably loses is not published. The card is still returned
@@ -583,11 +617,11 @@ def create_card(
             cast(Any, card).lane_bench = lane
             # The caution has to land in the persisted column: a dynamic attribute
             # would not survive serialization or the next read.
-            existing = list(_json.loads(card.cautions_json or "[]"))
-            existing.append(
+            caution_lines = list(_json.loads(card.cautions_json or "[]"))
+            caution_lines.append(
                 f"Lane benched — {card.timeframe} {card.playbook}: {lane.get('reason')}"
             )
-            card.cautions_json = _json.dumps(existing)
+            card.cautions_json = _json.dumps(caution_lines)
             _event(db, card, "lane_benched", lane.get("reason") or "lane benched")
 
     # One active trade signal per symbol: a second setup waits as a plan until the
@@ -596,12 +630,12 @@ def create_card(
         active = active_trade_signal(db, card.symbol, user_id=user.id, exclude_card_id=card.id)
         if active is not None:
             card.kind = "PLAN"
-            existing = list(json.loads(card.cautions_json or "[]"))
-            existing.append(
+            caution_lines = list(json.loads(card.cautions_json or "[]"))
+            caution_lines.append(
                 f"An active signal on {card.symbol} is still open — "
                 "this read stays a plan until it resolves."
             )
-            card.cautions_json = json.dumps(existing[:3])
+            card.cautions_json = json.dumps(caution_lines[:3])
             _event(db, card, "active_signal_open", f"active signal {active.id} on {card.symbol}")
 
     # Flip-flop guard: an opposite-direction signal published moments ago blocks a
@@ -611,14 +645,14 @@ def create_card(
     if flip_blocked and opposite is not None:
         if card.kind == "TRADE_NOW":
             card.kind = "PLAN"
-        existing = list(json.loads(card.cautions_json or "[]"))
+        caution_lines = list(json.loads(card.cautions_json or "[]"))
         age_minutes = max(0, round((now_ms() - int(opposite.opened_at or 0)) / 60_000))
-        existing.append(
+        caution_lines.append(
             f"Opposite {opposite.direction} signal on {card.symbol} was published "
             f"{age_minutes} min ago — this read stays a plan and is not added to the feed "
             f"during the {int(cfg.signal_flip_cooldown_minutes)} min flip cooldown."
         )
-        card.cautions_json = json.dumps(existing[:4])
+        card.cautions_json = json.dumps(caution_lines[:4])
         _event(db, card, "flip_cooldown", f"opposite {opposite.direction} signal {opposite.id}")
 
     # Anti-spam / one-active-setup rule. A repeated read of the same pair, timeframe
@@ -638,14 +672,14 @@ def create_card(
                 duplicate_suppressed = True
                 if card.kind == "TRADE_NOW":
                     card.kind = "PLAN"
-                existing = list(json.loads(card.cautions_json or "[]"))
-                existing.insert(
+                caution_lines = list(json.loads(card.cautions_json or "[]"))
+                caution_lines.insert(
                     0,
                     f"An active {active_same.kind} {active_same.direction} signal on "
                     f"{card.symbol} {card.timeframe} is still {active_same.state} — this read "
                     "updates the plan on screen and is not added as another signal.",
                 )
-                card.cautions_json = json.dumps(existing[:4])
+                card.cautions_json = json.dumps(caution_lines[:4])
                 _event(
                     db,
                     card,

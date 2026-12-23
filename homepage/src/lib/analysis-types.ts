@@ -35,7 +35,15 @@ export type Decision = {
   stop: number;
   tp1: number;
   tp2: number;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr: number;
+  rr_tp1?: number;
+  rr_tp2?: number;
+  rr_tp3?: number;
+  rr_tp4?: number;
+  rr_tp5?: number;
   atr: number;
   /** MARKET takes it here, LIMIT rests at the zone, NONE means there is no card. */
   order_type?: "MARKET" | "LIMIT" | "NONE";
@@ -110,6 +118,9 @@ export type ExecutionRead = {
   stop?: number | null;
   tp1?: number | null;
   tp2?: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr?: number | null;
   conviction?: string | null;
   label?: string | null;
@@ -136,7 +147,7 @@ export type Reasoning = {
       bos: string;
       choch: string;
       fvgs: { kind: string; top: number; bottom: number; index: number }[];
-      order_block: { kind: string; top: number; bottom: number } | null;
+      order_block: { kind: string; top: number; bottom: number; mitigated?: boolean; strength?: number; displacement_atr?: number } | null;
       liquidity_sweep: string;
       range_position: number;
       zone: string;
@@ -219,6 +230,9 @@ export type Panel = {
     stop_loss: number | null;
     tp1: number | null;
     tp2: number | null;
+    tp3?: number | null;
+    tp4?: number | null;
+    tp5?: number | null;
     confidence: number;
     rationale: string[];
     invalidation: string[];
@@ -260,6 +274,9 @@ export type AiRead = {
     stop: number;
     tp1: number;
     tp2: number;
+    tp3?: number | null;
+    tp4?: number | null;
+    tp5?: number | null;
     rr: number;
     /** MARKET takes it here; LIMIT rests at a level the model proposed and the desk validated. */
     order_type?: "MARKET" | "LIMIT" | "NONE";
@@ -396,12 +413,21 @@ export type SixAgentRisk = {
   stop: number | null;
   tp1: number | null;
   tp2: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr_tp1: number | null;
   rr_tp2: number | null;
+  rr_tp3?: number | null;
+  rr_tp4?: number | null;
+  rr_tp5?: number | null;
   entry_check: string;
   stop_check: string;
   tp1_check: string;
   tp2_check: string;
+  tp3_check?: string;
+  tp4_check?: string;
+  tp5_check?: string;
   spread: number | null;
   spread_check: string;
   volatility_check: string;
@@ -423,8 +449,14 @@ export type SixAgentFinal = {
   stop: number | null;
   tp1: number | null;
   tp2: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr_tp1: number | null;
   rr_tp2: number | null;
+  rr_tp3?: number | null;
+  rr_tp4?: number | null;
+  rr_tp5?: number | null;
   confidence: number;
   setup_type: string;
   supporting_strategies: string[];

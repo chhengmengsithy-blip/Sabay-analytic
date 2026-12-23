@@ -171,6 +171,15 @@ STYLES: tuple[TradingStyle, ...] = (
     ),
 )
 
+#: Five-target R ladder per trading style. Each tuple obeys the desk bands:
+#: TP1 0.5-1R, TP2 1-1.5R, TP3 (1.5,2]R, TP4 (2,2.5]R, TP5 (2.5,3]R.
+#: Swing targets sit higher inside the same bands than scalp/intraday.
+STYLE_TARGET_LADDER: dict[str, tuple[float, float, float, float, float]] = {
+    "scalper": (0.7, 1.2, 1.7, 2.2, 2.7),
+    "intraday": (0.8, 1.25, 1.75, 2.25, 2.75),
+    "swing": (0.9, 1.4, 1.9, 2.4, 2.9),
+}
+
 DEFAULT_PROFILE = "medium"
 DEFAULT_STYLE = "intraday"
 

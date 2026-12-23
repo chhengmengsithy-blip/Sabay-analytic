@@ -119,22 +119,22 @@ def upsert(
 
                 for chunk_start in range(0, len(rows), 400):
                     chunk = rows[chunk_start : chunk_start + 400]
-                    stmt = pg_insert(HistoryBar).values(chunk)
-                    stmt = stmt.on_conflict_do_update(
+                    pg_stmt: Any = pg_insert(HistoryBar).values(chunk)
+                    pg_stmt = pg_stmt.on_conflict_do_update(
                         index_elements=["symbol", "timeframe", "t"],
                         set_={
-                            "o": stmt.excluded.o,
-                            "h": stmt.excluded.h,
-                            "l": stmt.excluded.l,
-                            "c": stmt.excluded.c,
-                            "v": stmt.excluded.v,
-                            "provider": stmt.excluded.provider,
-                            "provider_symbol": stmt.excluded.provider_symbol,
-                            "basis": stmt.excluded.basis,
-                            "fetched_at": stmt.excluded.fetched_at,
+                            "o": pg_stmt.excluded.o,
+                            "h": pg_stmt.excluded.h,
+                            "l": pg_stmt.excluded.l,
+                            "c": pg_stmt.excluded.c,
+                            "v": pg_stmt.excluded.v,
+                            "provider": pg_stmt.excluded.provider,
+                            "provider_symbol": pg_stmt.excluded.provider_symbol,
+                            "basis": pg_stmt.excluded.basis,
+                            "fetched_at": pg_stmt.excluded.fetched_at,
                         },
                     )
-                    db.execute(stmt)
+                    db.execute(pg_stmt)
                     written += len(chunk)
                 db.commit()
         finally:

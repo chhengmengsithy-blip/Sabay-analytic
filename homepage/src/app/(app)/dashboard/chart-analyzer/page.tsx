@@ -5,13 +5,22 @@ import { Camera, ImageUp, Layers, Loader2, ScanEye, Upload, X } from "lucide-rea
 
 import { ActionError, Async, errorMessage } from "@/components/app/async";
 import { AnalyzerRun } from "@/components/app/analyzer/analyzer-run";
-import { VerdictCard } from "@/components/app/analyzer/analyzer-verdict";
+import { VerdictCard, WhyThisTrade, tidy } from "@/components/app/analyzer/analyzer-verdict";
+import {
+  AgentsBoard,
+  CandidatesCard,
+  CounterCard,
+  HtfCard,
+  MarketCard,
+  StructureCard,
+  VisionCard,
+} from "@/components/app/analyzer/analyzer-detail";
 import { Reveal } from "@/components/app/reveal";
 import { Badge, Field, PageHead, Panel, SectionTitle, Select } from "@/components/app/ui";
 import { deskApi } from "@/lib/desk-api";
 import type { ChartRead } from "@/lib/desk-api";
 import { useApi } from "@/lib/use-api";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const SYMBOLS = ["XAUUSD", "BTCUSDT", "ETHUSDT", "EURUSD", "GBPUSD", "NAS100", "USO"];
 const TIMEFRAMES = ["5m", "15m", "1h", "4h", "1d"];
@@ -207,8 +216,14 @@ export default function ChartAnalyzerPage() {
             stop: final.stop as number,
             tp1: final.tp1 as number,
             tp2: final.tp2 as number,
+            tp3: final.tp3 ?? null,
+            tp4: final.tp4 ?? null,
+            tp5: final.tp5 ?? null,
             rr_tp1: final.rr_tp1,
             rr_tp2: final.rr_tp2,
+            rr_tp3: final.rr_tp3 ?? null,
+            rr_tp4: final.rr_tp4 ?? null,
+            rr_tp5: final.rr_tp5 ?? null,
             source: "six agents",
             reasoning: final.technical_summary ?? null,
             order_type: (Math.abs(pct) <= 0.05 ? "MARKET" : "LIMIT") as "MARKET" | "LIMIT",
@@ -229,9 +244,9 @@ export default function ChartAnalyzerPage() {
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
-              title={[result?.engine, result?.engine_version].filter(Boolean).join(" · ") || "gate-ladder-v10"}
+              title={[result?.engine, result?.engine_version].filter(Boolean).join(" · ") || "gate-ladder-v11"}
             >
-              <Badge tone="gold">{result?.engine_label ?? "SABAY Engine v10.0"}</Badge>
+              <Badge tone="gold">{result?.engine_label ?? "SABAY Engine v11.0"}</Badge>
             </span>
             <Async query={me}>
               {(data) => (
@@ -422,112 +437,73 @@ export default function ChartAnalyzerPage() {
           ) : null}
 
           {result ? (
-            <>
-              <Reveal delay={100}>
-              <Panel className="!p-0">
-                <div className="flex flex-wrap items-center gap-2 border-b border-[#f2f5f9]/[0.08] px-3 py-2">
-                  <span className="font-mono text-[12px] tracking-[0.12em] text-[#7c8794] uppercase">Verdict</span>
-                  <span className="font-mono text-[12px] text-[#b3bbaf]">
-                    {result.symbol} · {result.timeframe}
-                  </span>
-                  {result.image.read ? (
-                    <Badge tone="jade">read by {result.image.provider}</Badge>
-                  ) : (
-                    <Badge tone="neutral">live bars</Badge>
-                  )}
-                  <span className="ml-auto font-mono text-[12px] text-[#5C6055]">
-                    {result.image.candles_read ? `${result.image.candles_read} candles` : "no candles"} ·{" "}
-                    {result.image.analysis_source ?? "engine"}
-                  </span>
-                </div>
+            <div className="space-y-3">
+              {/* ── the verdict: side, geometry, levels, caveats ── */}
+              <Reveal delay={60}>
+                <section className="d3-card overflow-hidden">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-[var(--d3-line)] px-4 py-2.5 sm:px-5">
+                    <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent)] uppercase">Verdict</span>
+                    <span className="font-mono text-[12px] text-[var(--d3-text-2)]">
+                      {result.symbol} · {result.timeframe}
+                    </span>
+                    {result.image.read ? (
+                      <Badge tone="jade">read by {result.image.provider}</Badge>
+                    ) : (
+                      <Badge tone="info">live bars</Badge>
+                    )}
+                    <span className="ml-auto font-mono text-[10.5px] text-[var(--d3-text-2)]">
+                      {result.image.candles_read
+                        ? `${result.image.candles_read} candles transcribed`
+                        : "no candles transcribed"}
+                    </span>
+                  </div>
 
-                <div className="p-3">
-                  <VerdictCard
-                    signal={shownSignal}
-                    htf={htf}
-                    decision={final?.decision ?? result.card?.kind}
-                    confidence={final?.confidence ?? null}
-                    withheld={result.signal_withheld}
-                    noSetupReason={final?.no_setup_reason ?? null}
-                    agentsDecision={final?.decision ?? null}
-                    agentsReason={final?.no_setup_reason ?? null}
-                  />
-                  {/* The four candidates, side by side. The trader sees what was
-                      rejected and why, not only the answer the desk kept. */}
-                  {result.candidates ? (
-                    <div className="mt-3 rounded-xl border border-[#eef1f8]/[0.08] bg-[#eef1f8]/[0.02] p-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-[10px] tracking-[0.14em] text-[#7f8a9d] uppercase">
-                          four candidates
-                        </p>
-                        <Badge tone={result.candidates.status === "SIGNAL" ? "jade" : "warn"}>
-                          {result.candidates.status === "SIGNAL"
-                            ? (result.candidates.signal_type ?? "signal").replace("_", " ")
-                            : "waiting"}
-                        </Badge>
-                      </div>
-                      <ul className="mt-1.5 space-y-1">
-                        {result.candidates.candidates.map((row) => (
-                          <li
-                            key={row.kind}
-                            className={cn(
-                              "flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-md px-2 py-1",
-                              row.kind === result.candidates!.signal_type
-                                ? "bg-[#35c79a]/[0.07]"
-                                : row.eligible
-                                  ? "bg-[#eef1f8]/[0.03]"
-                                  : "opacity-70",
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "w-[74px] shrink-0 font-mono text-[11px] tracking-[0.06em] uppercase",
-                                row.eligible ? "text-[#c3cbc0]" : "text-[#7f8a9d]",
-                              )}
-                            >
-                              {row.kind.replace("_", " ")}
-                            </span>
-                            <span className="font-mono text-[11px] tabular-nums text-[#99a4b5]">
-                              {row.entry === null ? "—" : formatPrice(row.entry, result.symbol === "XAUUSD" ? 2 : 2)}
-                              {row.rr !== null ? ` · ${row.rr}R` : ""}
-                              {row.distance_atr !== null ? ` · ${row.distance_atr} ATR` : ""}
-                            </span>
-                            <span className="ml-auto font-mono text-[10px] text-[#7f8a9d]">
-                              {row.eligible
-                                ? `score ${row.score.toFixed(1)}`
-                                : (row.blockers[0] ?? "not available")}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#7f8a9d]">
-                        {result.candidates.note}
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-              </Panel>
-
-              <Panel>
-                <SectionTitle right={<ScanEye className="h-3.5 w-3.5 text-[#7c8794]" />}>Run</SectionTitle>
-                <div className="space-y-1">
-                  {result.stages.map((stage) => (
-                    <div
-                      key={stage.name}
-                      className="flex items-center justify-between rounded-md bg-[#f2f5f9]/[0.025] px-2.5 py-1.5"
-                    >
-                      <span className="text-[13px] text-[#b3bbaf]">{stage.name}</span>
-                      <span className="font-mono text-[12px] text-[#2fbc92]">{stage.status}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-2 font-mono text-[12px] text-[#7c8794]">
-                  {result.checked}
-                  {result.usage ? ` · credits left ${result.usage.credits.left}` : ""}
-                </p>
-              </Panel>
+                  <div className="p-3.5 sm:p-4">
+                    <VerdictCard
+                      signal={shownSignal}
+                      htf={htf}
+                      decision={final?.decision ?? result.card?.kind}
+                      confidence={final?.confidence ?? null}
+                      withheld={result.signal_withheld}
+                      noSetupReason={final?.no_setup_reason ?? null}
+                      agentsDecision={final?.decision ?? null}
+                      agentsReason={final?.no_setup_reason ?? null}
+                    />
+                    {shownSignal ? <WhyThisTrade reasoning={shownSignal.reasoning} /> : null}
+                  </div>
+                </section>
               </Reveal>
-            </>
+
+              {/* ── the four candidates that were scored, and why one won ── */}
+              <CandidatesCard candidates={result.candidates} />
+
+              {/* ── the evidence behind the verdict ── */}
+              <div className="grid gap-3 xl:grid-cols-12">
+                <div className="space-y-3 xl:col-span-7">
+                  <AgentsBoard agents={result.agents} />
+                  <StructureCard sections={result.sections} />
+                </div>
+                <div className="space-y-3 xl:col-span-5">
+                  <HtfCard htf={result.htf} />
+                  <CounterCard counter={result.counter} />
+                  <VisionCard
+                    image={result.image}
+                    visionCross={result.vision_cross}
+                    symbol={result.symbol}
+                    timeframe={result.timeframe}
+                  />
+                  <MarketCard
+                    snapshot={result.snapshot}
+                    dataQuality={result.data_quality}
+                    stages={result.stages}
+                    checked={result.checked}
+                    usage={result.usage}
+                    evidenceSummary={result.evidence_summary}
+                  />
+                </div>
+              </div>
+
+            </div>
           ) : !run ? (
             <Panel>
               <SectionTitle>No read yet</SectionTitle>

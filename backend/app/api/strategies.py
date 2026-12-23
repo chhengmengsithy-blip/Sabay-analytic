@@ -387,7 +387,7 @@ def strategy_detail(strategy_id: str, user: CurrentUser) -> dict[str, Any]:
 __all__ = ["CycleIn", "all_families", "router"]
 
 
-def _family_reliability(db: Any, user: Any | None = None) -> dict[str, float]:
+def _family_reliability(db: Any, user: Any | None = None) -> dict[str, Any]:
     """Measured weight per family, from graded signals. Never raises.
 
     Families with fewer than the minimum sample come back at the neutral 0.5, so a

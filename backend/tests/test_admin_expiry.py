@@ -12,11 +12,11 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from app.main import app
 from sqlalchemy import select
 
 from app.core.config import PLAN_LIMITS
 from app.core.db import SessionLocal
+from app.main import app
 from app.models import User
 from app.services.plan_expiry import sweep_expired
 
@@ -81,7 +81,6 @@ def test_expiry_refused_on_a_free_plan(client, admin_client):
 
 
 def test_an_expired_plan_reads_as_free_in_the_quota_layer(client, admin_client):
-    from sqlalchemy import select
 
     from app.core.db import SessionLocal
     from app.models import User

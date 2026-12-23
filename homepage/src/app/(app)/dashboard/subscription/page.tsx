@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Check, Lock, QrCode, Sparkles } from "lucide-react";
 
 import { ActionError, Async, errorMessage } from "@/components/app/async";
+import { CreditRequestPanel } from "@/components/app/credit-request-panel";
 import { CopyButton, Field, PageHead, Panel, SectionTitle, Tabs } from "@/components/app/ui";
 import { deskApi } from "@/lib/desk-api";
 import { clearPlanCache, usePlan } from "@/lib/use-plan";
@@ -178,6 +179,8 @@ export default function SubscriptionPage() {
           </dl>
         </Panel>
       ) : null}
+
+      <CreditRequestPanel onRequested={() => usage.reload()} />
 
       <Async query={plans}>
         {(data) => (

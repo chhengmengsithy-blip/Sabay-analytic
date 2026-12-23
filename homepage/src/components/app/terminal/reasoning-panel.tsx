@@ -298,6 +298,9 @@ export function ReasoningPanel({
                 ["Stop", fmtPrice(d.stop, digits), CORAL],
                 ["TP 1", fmtPrice(d.tp1, digits), JADE],
                 ["TP 2", fmtPrice(d.tp2, digits), JADE],
+                ...(d.tp3 != null ? [["TP 3", fmtPrice(d.tp3, digits), JADE] as const] : []),
+                ...(d.tp4 != null ? [["TP 4", fmtPrice(d.tp4, digits), JADE] as const] : []),
+                ...(d.tp5 != null ? [["TP 5", fmtPrice(d.tp5, digits), JADE] as const] : []),
               ].map(([k, v, c]) => (
                 <div
                   key={k}

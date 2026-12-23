@@ -856,7 +856,7 @@ def history_candles(
             if now - stored_at <= ttl:
                 return payload
     step_ms = TF_SECONDS.get(tf, TF_SECONDS["15m"]) * 1000
-    archive = {"bars": [], "count": 0, "earliest": None, "latest": None, "providers": []}
+    archive: dict[str, Any] = {"bars": [], "count": 0, "earliest": None, "latest": None, "providers": []}
     if _archive_enabled():
         archive = history_archive.read(info.id, tf, start, end)
         if (

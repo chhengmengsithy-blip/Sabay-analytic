@@ -12,7 +12,8 @@ from fastapi import APIRouter, Query
 
 from app.core.deps import DB, CurrentUser
 from app.schemas import AnnotationExplainIn
-from app.services import annotations, usage
+from app.services import annotations as annotation_service
+from app.services import usage
 
 router = APIRouter(prefix="/charts", tags=["charts"])
 
@@ -31,7 +32,7 @@ async def chart_annotations(
     Free and read-only (F-11): the chart polls this, so it never spends credits
     or calls a model. The narration lives on ``POST /charts/annotations/explain``.
     """
-    payload = annotations.build(
+    payload = annotation_service.build(
         symbol,
         timeframe,
         limit=limit,
@@ -43,7 +44,7 @@ async def chart_annotations(
 @router.post("/annotations/explain")
 async def chart_annotations_explain(body: AnnotationExplainIn, user: CurrentUser, db: DB) -> dict[str, Any]:
     """Metered model narration of the same geometry (F-11: a POST, never a GET)."""
-    payload = annotations.build(
+    payload = annotation_service.build(
         body.symbol,
         body.timeframe,
         limit=body.limit,
@@ -51,7 +52,7 @@ async def chart_annotations_explain(body: AnnotationExplainIn, user: CurrentUser
     )
     if payload.get("available"):
         async with usage.charged(db, user, "zone_explain") as note:
-            payload["explanation"] = await annotations.explain(
+            payload["explanation"] = await annotation_service.explain(
                 payload, symbol=body.symbol.upper(), timeframe=body.timeframe
             )
             if note is not None:

@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 #: One cycle per closed bar, like the panel's own per-bar cache. Recomputing a
 #: full detector sweep on every request would be pure waste: the bars did not change.
-_CYCLE_CACHE: dict[tuple[str, str, int], tuple[float, dict[str, Any]]] = {}
+_CYCLE_CACHE: dict[tuple[str, str, int, str, str], tuple[float, dict[str, Any]]] = {}
 _CYCLE_CACHE_SECONDS = 180.0
 
 
@@ -134,14 +134,14 @@ async def analyze_agents(
             source="api",
             user_id=user.id if user else None,
         )
-    payload = outcome.model_dump()
+    response_payload = outcome.model_dump()
     # The cycle the panel reasoned over, so the UI can show which risk profile and
     # style produced it — and why a style refuses this timeframe.
     if strategy_context is not None:
-        payload["strategy"] = strategy_context
+        response_payload["strategy"] = strategy_context
     if note is not None:
-        payload["quota"] = note.as_dict()
-    return {"ok": True, "data": payload}
+        response_payload["quota"] = note.as_dict()
+    return {"ok": True, "data": response_payload}
 
 
 @router.get("/agents/history")
@@ -206,6 +206,9 @@ async def _run_agents_job(
     include_strategy_cycle: bool,
     memory: str | None,
     user_id: str | None,
+    account: dict[str, Any] | None = None,
+    contract: dict[str, Any] | None = None,
+    spread: float | None = None,
 ) -> None:
     job = _AGENT_JOBS.get(job_id)
     if job is None:
@@ -222,6 +225,9 @@ async def _run_agents_job(
             symbol,
             timeframe,
             risk_label=risk,
+            account=account,
+            contract=contract,
+            spread=spread,
             strategy_context=strategy_context,
             memory=memory,
             on_event=on_event,
@@ -285,6 +291,9 @@ async def start_agents_job(
                 include_strategy_cycle=body.include_strategy_cycle,
                 memory=memory,
                 user_id=user.id if user is not None else None,
+                account=body.account,
+                contract=body.contract,
+                spread=body.spread,
             )
         )
         _AGENT_TASKS.add(task)

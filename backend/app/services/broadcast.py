@@ -61,15 +61,22 @@ def format_signal(signal: Signal, card: Card | None = None) -> str:
     digits = _digits(signal.symbol)
     why = _why_of(signal)
     tp1 = card.tp1 if card else signal.target
-    tp2 = card.tp2 if card else why.get("tp2")
+    tps = [
+        tp1,
+        card.tp2 if card else why.get("tp2"),
+        getattr(card, "tp3", None) if card else why.get("tp3"),
+        getattr(card, "tp4", None) if card else why.get("tp4"),
+        getattr(card, "tp5", None) if card else why.get("tp5"),
+    ]
     lines = [
         f"SABAY | {signal.direction} {signal.symbol} {signal.timeframe}",
         f"entry {_money(signal.entry, digits)}",
         f"stop  {_money(signal.stop, digits)}",
         f"TP1   {_money(tp1, digits)}",
     ]
-    if tp2 is not None:
-        lines.append(f"TP2   {_money(tp2, digits)}")
+    for index, level in enumerate(tps[1:], start=2):
+        if level is not None:
+            lines.append(f"TP{index}   {_money(level, digits)}")
     reasons = [str(item) for item in (why.get("why") or [])][:4]
     if reasons:
         lines.append("why: " + " | ".join(reasons))

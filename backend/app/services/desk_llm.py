@@ -105,8 +105,8 @@ ANALYSIS PROTOCOL (run in order, cite the supplied evidence at each step):
 5. Direction continuity: an opposite signal inside the 120-minute flip cooldown or
    an active trade on the same symbol is a whipsaw/hedge, not an opportunity; do not
    flip sides on one wick or one oscillator.
-6. Risk and payoff: the desk scale-out is TP1 2.8R (bank half, stop to entry) and
-   TP2 3.5R; invalidation sits closer than TP1 and outside the spread. Strength score
+6. Risk and payoff: the desk target ladder is TP1 0.5-1R, TP2 1-1.5R, TP3
+   (1.5,2]R, TP4 (2,2.5]R and TP5 (2.5,3]R; invalidation sits outside the spread. Strength score
    and grade describe confluence - NEVER translate them into a win probability.
 7. Conflict audit: if your side conflicts with the deterministic read or with HTF,
    name the conflict explicitly. If it cannot be resolved from supplied evidence,
@@ -154,6 +154,8 @@ def _normalise_read(parsed: dict[str, Any]) -> dict[str, Any]:
         }.get(cleaned, cleaned)
     conf = out.get("confidence")
     try:
+        if conf is None:
+            raise ValueError("missing confidence")
         if isinstance(conf, str):
             conf = conf.strip().rstrip("%")
         value = float(conf)
@@ -166,11 +168,11 @@ def _normalise_read(parsed: dict[str, Any]) -> dict[str, Any]:
         if field in out and not isinstance(out[field], str):
             out[field] = str(out[field])
     for field in ("risks", "invalidations", "evidence_refs"):
-        value = out.get(field)
-        if isinstance(value, str):
-            out[field] = [value] if value.strip() else []
-        elif isinstance(value, list):
-            out[field] = [str(item) for item in value]
+        list_value = out.get(field)
+        if isinstance(list_value, str):
+            out[field] = [list_value] if list_value.strip() else []
+        elif isinstance(list_value, list):
+            out[field] = [str(item) for item in list_value]
     return out
 
 
@@ -555,7 +557,8 @@ def _prompt(
     if not analysis.is_refused(decision.get("direction")):
         lines.append(
             f"Desk levels: entry {decision.get('entry')}, stop {decision.get('stop')}, "
-            f"TP1 {decision.get('tp1')}, TP2 {decision.get('tp2')} ({decision.get('rr')}:1)."
+            f"TP1 {decision.get('tp1')}, TP2 {decision.get('tp2')}, TP3 {decision.get('tp3')}, "
+            f"TP4 {decision.get('tp4')}, TP5 {decision.get('tp5')} ({decision.get('rr')}:1)."
         )
     if engines.get("available"):
         lines.append(f"ENGINE EVIDENCE ({engines['engines_run']} engines ran):")
@@ -574,6 +577,12 @@ def _prompt(
         # What the desk has measured about its own closed reads on this pair. It is
         # evidence with sample sizes, not a rule, and it is labelled that way.
         lines.append(memory)
+    from app.engines.llm import knowledge as trading_knowledge
+
+    knowledge_block = trading_knowledge.prompt_block(symbol=symbol, timeframe=timeframe, limit=3)
+    if knowledge_block:
+        # Curated mechanics matched to this symbol/timeframe; context, never a signal.
+        lines.append(knowledge_block)
     lines.append(
         "Apply the analysis protocol. Choose the side for this read (NO_SETUP when the "
         "entry-timing, data-quality or conflict rules block it) and explain it from the evidence above."
@@ -629,14 +638,19 @@ def desk_levels(read: dict[str, Any], side: str) -> dict[str, Any] | None:
     from app.services import structural
 
     risk = 1.5 * atr_value
+    multiples = (
+        structural.TP1_R,
+        structural.TP2_R,
+        structural.TP3_R,
+        structural.TP4_R,
+        structural.TP5_R,
+    )
     if side == "BUY":
         stop = entry - risk
-        tp1 = entry + risk * structural.TP1_R
-        tp2 = entry + risk * structural.TP2_R
+        tp1, tp2, tp3, tp4, tp5 = (entry + risk * mult for mult in multiples)
     elif side == "SELL":
         stop = entry + risk
-        tp1 = entry - risk * structural.TP1_R
-        tp2 = entry - risk * structural.TP2_R
+        tp1, tp2, tp3, tp4, tp5 = (entry - risk * mult for mult in multiples)
     else:
         return None
     digits = market.symbol_info(read.get("symbol", "XAUUSD")).digits
@@ -645,8 +659,11 @@ def desk_levels(read: dict[str, Any], side: str) -> dict[str, Any] | None:
         "stop": round(stop, digits),
         "tp1": round(tp1, digits),
         "tp2": round(tp2, digits),
-        "rr": round(abs(tp1 - entry) / max(abs(entry - stop), 1e-9), 2),
-        "source": f"desk (ATR 1.5x stop, {structural.TP1_R}R/{structural.TP2_R}R targets)",
+        "tp3": round(tp3, digits),
+        "tp4": round(tp4, digits),
+        "tp5": round(tp5, digits),
+        "rr": round(abs(tp5 - entry) / max(abs(entry - stop), 1e-9), 2),
+        "source": "desk (ATR 1.5x stop, TP1-TP5 R ladder)",
     }
 
 
@@ -811,6 +828,9 @@ async def _deep_payload(
                 "stop_loss": final.stop,
                 "tp1": final.tp1,
                 "tp2": final.tp2,
+                "tp3": getattr(final, "tp3", None),
+                "tp4": getattr(final, "tp4", None),
+                "tp5": getattr(final, "tp5", None),
                 "confidence": float(final.confidence or 0.0),
                 "rationale": [final.technical_summary] if final.technical_summary else [],
                 "invalidation": [final.no_setup_reason] if final.no_setup_reason else [],
@@ -888,6 +908,9 @@ def read_payload(*, final: Any, findings: list[dict[str, Any]], outcome: Any, pr
             stop=float(final.stop),
             tp1=float(final.tp1),
             tp2=float(final.tp2),
+            tp3=getattr(final, "tp3", None),
+            tp4=getattr(final, "tp4", None),
+            tp5=getattr(final, "tp5", None),
             zone=None,
         )
 
@@ -916,6 +939,9 @@ def read_payload(*, final: Any, findings: list[dict[str, Any]], outcome: Any, pr
             "stop": final.stop,
             "tp1": final.tp1,
             "tp2": final.tp2,
+            "tp3": getattr(final, "tp3", None),
+            "tp4": getattr(final, "tp4", None),
+            "tp5": getattr(final, "tp5", None),
             "rr": final.rr_tp1,
             # MARKET takes it here, LIMIT rests at a level the model proposed and the
             # desk then justified with its own arithmetic.
@@ -1122,7 +1148,7 @@ Rules:
 - Use only the evidence given. Never invent a number, indicator or headline.
 - Strength score is confluence, not win probability; never promise profit.
 - If none of them is worth taking now, return NO_SETUP and explain what is missing.
-- You do not set prices; the desk owns entry, stop and targets (TP1 2.8R, TP2 3.5R).
+- You do not set prices; the desk owns entry, stop and targets (TP1-TP5 R ladder).
 
 Return STRICT JSON only:
 {"best_timeframe": "5m|15m|1h|...",

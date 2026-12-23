@@ -117,6 +117,9 @@ class SignalProposal(BaseModel):
     stop_loss: float | None = None
     tp1: float | None = None
     tp2: float | None = None
+    tp3: float | None = None
+    tp4: float | None = None
+    tp5: float | None = None
     confidence: float = Field(ge=0, le=1)
     rationale: list[str] = Field(min_length=1)
     invalidation: list[str] = Field(min_length=1)
@@ -217,6 +220,9 @@ def validate_proposal(
         stop_loss=proposal.stop_loss,
         tp1=proposal.tp1,
         tp2=proposal.tp2,
+        tp3=proposal.tp3,
+        tp4=proposal.tp4,
+        tp5=proposal.tp5,
         confidence=proposal.confidence,
         rationale=proposal.rationale,
         invalidation=proposal.invalidation,

@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Loader2, Sparkles, Zap } from "lucide-react";
+import { SignalBrief } from "@/components/app/terminal/signal-brief";
 import styles from "@/components/app/terminal/analysis-dock.module.css";
 import { cn } from "@/lib/utils";
 import { fmtPrice } from "@/lib/market";
@@ -116,9 +117,14 @@ export function AnalysisDock({
     stop: number;
     tp1: number;
     tp2: number;
+    tp3?: number | null;
+    tp4?: number | null;
+    tp5?: number | null;
     rr: number;
     confidence: number;
     order_type?: "MARKET" | "LIMIT" | "NONE";
+    /** Last traded price: lets a resting limit say how far the fill still is. */
+    spot?: number | null;
   } | null;
   readNote?: string | null;
   /** The models' own five-way answer, shown beside the desk card. */
@@ -147,6 +153,7 @@ export function AnalysisDock({
     : null;
 
   const ready = Boolean(reasoning);
+  const decision = reasoning?.decision ?? null;
   const nextEvent = now
     ? events.filter((event) => event.ts > now).sort((a, b) => a.ts - b.ts)[0]
     : undefined;
@@ -182,12 +189,69 @@ export function AnalysisDock({
             >
               {plan.order_type === "LIMIT" ? "limit" : "market"}
             </span>
+            {plan.order_type === "LIMIT" && typeof plan.spot === "number" && plan.spot > 0 ? (
+              <span
+                className="shrink-0 font-mono text-[11px] tabular-nums text-[#f0b90b]"
+                title={`Last price ${fmtPrice(plan.spot, digits)} — the limit fills when price trades back to the entry`}
+              >
+                wait {Math.abs(((plan.entry - plan.spot) / plan.spot) * 100).toFixed(2)}%
+              </span>
+            ) : null}
+            {decision?.quality ? (
+              <span
+                className={cn(
+                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[10.5px] tracking-[0.06em] uppercase",
+                  decision.quality === "high"
+                    ? "border-[#0ecb81]/35 text-[#0ecb81]"
+                    : decision.quality === "medium"
+                      ? "border-[#f0b90b]/35 text-[#f0b90b]"
+                      : "border-[#ff9f43]/40 text-[#ff9f43]",
+                )}
+                title={decision.tier_label ?? undefined}
+              >
+                {decision.quality === "high" ? "full gate" : decision.quality === "medium" ? "partial gate" : "weak gate"}
+              </span>
+            ) : null}
+            {decision?.grade || typeof decision?.strength === "number" ? (
+              <span
+                className="shrink-0 rounded border border-[#f2f5f9]/[0.14] px-1.5 py-[2px] font-mono text-[10.5px] text-[#c2c9d2]"
+                title={decision?.tier_label ?? undefined}
+              >
+                {decision?.grade ? `grade ${decision.grade}` : ""}
+                {typeof decision?.strength === "number"
+                  ? `${decision.grade ? " · " : ""}${Math.round(decision.strength * 100)}/100`
+                  : ""}
+              </span>
+            ) : null}
+            {reasoning?.htf?.available ? (
+              <span
+                className={cn(
+                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[10.5px] tracking-[0.06em] uppercase",
+                  reasoning.htf.agreement === "confirms"
+                    ? "border-[#0ecb81]/30 text-[#0ecb81]"
+                    : reasoning.htf.agreement === "conflicts"
+                      ? "border-[#f6465d]/35 text-[#f6465d]"
+                      : "border-[#f2f5f9]/[0.14] text-[#9aa6b5]",
+                )}
+                title={reasoning.htf.summary ?? undefined}
+              >
+                {reasoning.htf.timeframe} {reasoning.htf.agreement}
+              </span>
+            ) : null}
+            {decision?.trade_ready === true ? (
+              <span className="shrink-0 rounded border border-[#0ecb81]/35 bg-[#0ecb81]/[0.08] px-1.5 py-[2px] font-mono text-[10.5px] tracking-[0.06em] text-[#0ecb81] uppercase">
+                trade ready
+              </span>
+            ) : null}
             <ul className="flex min-w-0 items-center gap-2 overflow-hidden font-mono text-[12px] text-[#8d99a6]">
               {[
                 ["entry", plan.entry],
                 ["stop", plan.stop],
                 ["tp1", plan.tp1],
                 ["tp2", plan.tp2],
+                ...(plan.tp3 != null ? [["tp3", plan.tp3] as const] : []),
+                ...(plan.tp4 != null ? [["tp4", plan.tp4] as const] : []),
+                ...(plan.tp5 != null ? [["tp5", plan.tp5] as const] : []),
               ].map(([label, value]) => (
                 <li key={String(label)} className="flex shrink-0 items-baseline gap-1">
                   <span className="tracking-[0.1em] text-[#8d99a6] uppercase">{label}</span>
@@ -246,11 +310,18 @@ export function AnalysisDock({
           <button
             type="button"
             onClick={() => onOpen(!open)}
-            aria-label={open ? "Hide the read" : "Show the read"}
+            aria-label={open ? "Hide the signal brief" : "Show the signal brief"}
             aria-expanded={open}
-            className={styles.iconBtn}
+            title={open ? "Hide the signal brief" : "Signal brief: setup, checks, levels and market read"}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] border px-2 font-mono text-[10.5px] tracking-[0.08em] uppercase transition-colors",
+              open
+                ? "border-[#f0b90b]/45 bg-[#f0b90b]/[0.08] text-[#f0b90b]"
+                : "border-[#f2f5f9]/[0.14] text-[#8d99a6] hover:border-[#f2f5f9]/[0.28] hover:text-[#f2f5f9]",
+            )}
           >
-            {open ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+            {open ? "Hide" : "Brief"}
           </button>
         </div>
       </div>
@@ -307,7 +378,7 @@ export function AnalysisDock({
         </div>
       ) : null}
 
-      <div className={cn("min-h-0", open ? "flex flex-col" : "hidden")}>
+      <div className={cn("min-h-0", open ? "deck-scroll flex max-h-[42vh] flex-col overflow-y-auto" : "hidden")}>
       {/* status line: what the desk is doing, nothing to switch between */}
       <div className="flex items-center gap-2 border-t border-[#f2f5f9]/[0.08] px-3 py-1.5">
         <span className="flex items-center gap-1 rounded border border-[#f2f5f9]/[0.12] px-1 py-[1px] font-mono text-[12px] text-[#8d99a6]">
@@ -337,6 +408,9 @@ export function AnalysisDock({
           {busy ? "Scanning" : ready ? "Ready" : "Idle"}
         </span>
       </div>
+
+      {/* the deterministic read behind the card: setup, checks, levels, market */}
+      {reasoning ? <SignalBrief reasoning={reasoning} digits={digits} /> : null}
 
       {/* footer hint */}
       <div className="flex items-center gap-1.5 border-t border-[#f2f5f9]/[0.09] px-2.5 py-1.5">

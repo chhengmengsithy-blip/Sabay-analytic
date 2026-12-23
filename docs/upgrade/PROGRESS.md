@@ -1172,3 +1172,43 @@ websocket flake (passes twice in isolation, unrelated to this change).
 Verified live: `POST /chart-analyzer/analyze` → 200 in 27 s with no provider configured,
 stages `Image read: skipped · Six agents: done (partial) · HTF: done · Verdict: done`,
 signal still produced from the engines.
+
+## Next-steps close-out — sizing UI, excursion mining, graded strategy badges
+
+| Open item | What landed |
+|---|---|
+| Proposal grade/watchlist in the UI | `chart` page reads `grade` and `watchlist` from `/strategies/scan`; the strongest-setup jump shows the grade and the header shows the developing count (never drawn, never published). The Signals page already renders the grade badge. |
+| Position sizing from the UI | The Terminal has an optional **Sizing** panel (balance, risk %, contract size, tick size, tick value, min lot, lot step). Values are sent as `account`/`contract` with the six-agent scan job; the backend forwards them into `analyze_six` → risk agent; `RiskReport.sizing` now returns the real `position_size` result (lots / risk money / unavailable reason) and the panel echoes it. Nothing is sent or invented until the trader fills the fields. |
+| MAE/MFE lesson mining | `Signal` model now declares the migrated `mfe_r` / `mae_r` columns (capture was silently skipped before), and `memory.derive()` mines four excursion patterns with n≥3 (`gave_back`, `stopped_from_profit`, `deep_heat_winners`, `fast_fail`), surfaced in the desk-memory prompt. |
+| Live strategy-book backtest | `POST /backtest/strategy/book` verified on the running desk with the demo account: real provider history, 8 cut points, shared snapshots, walk-forward halves, metrics/calibration returned. |
+| Knowledge base / skills v11 | Curated 26-entry trading knowledge library with context retrieval, prompt injection, `/engines/llm/knowledge*` routes, five new v11 skills and a fabricated-citation audit (`ungrounded_knowledge`). |
+
+Verification: backend full pytest suite passed (including new knowledge, memory v2,
+backtest analytics and sizing-job tests); `ruff` clean on changed modules; frontend
+`tsc --noEmit` clean and `next build` exit 0; browser check of `/terminal` opened the
+Sizing panel (7 inputs), accepted values and reported "will be computed from these
+inputs on the next scan", with zero page errors; `/chart` loaded cleanly.
+
+Still external/blocked (unchanged, documented): COT/ETF providers have no free
+source wired; vision cross-check needs a live vision quota; splitting every panel
+role into a separate model call is a cost/product decision; legacy browser
+verification scripts (`verify-six-agents`, `verify-biquote`) still target the
+previous dock/status-bar markup and need selector refresh.
+
+## Admin control room — redesign, IP visibility, AI credit requests, account deletion
+
+- **Redesigned header**: `components/app/admin/hero.tsx` — "Admin control room" band with gradient wash, live staff pills (traders, active today, pending AI credit requests, staff) and refresh/export actions.
+- **AI credit requests**: new `credit_requests` table + `usage_daily.credits_bonus`. Traders request extra credits for today on the Subscription page (`CreditRequestPanel`); staff approve/deny in the admin queue (`CreditRequestsPanel`) with editable grant amount + note. Approved credits raise today's AI credit ceiling only (`usage.py`), never the plan. Admin overview adds pending/today/granted counters; PulseBand and Hero show them.
+- **User IP visibility**: `users.signup_ip`, `users.last_ip`, `users.last_seen_at`, populated on register and every successful sign-in (including Google exchange). Shown in the trader table (IP + relative last-seen), the trader drawer ("Sign-in network"), the credit request queue and user detail API.
+- **Delete account**: `DELETE /admin/users/{id}` soft-deletes the account, revokes all sessions, auto-denies pending credit requests, blocks self/last-admin deletion, and writes `admin_user_delete` + `account_deleted` audit rows. The trader drawer has a typed-email confirmation Danger zone.
+- **Extra detail**: user table now shows SIG / ANA / CRD usage meters and last IP; drawer shows AI credit request history; admins/migration added for the new columns.
+
+Verified: full backend pytest suite passed; new `tests/test_admin_credit_ip_delete.py` (4 tests); ruff clean on changed backend files; frontend `tsc --noEmit` clean and `next build` exit 0; headless-browser check of `/dashboard/admin` (hero, credit queue, IP column, approve action, drawer network + danger zone) and `/dashboard/subscription` (credit request panel) with zero page errors.
+
+## Five-target ladder — TP1 to TP5 in R bands (0.5R..3R)
+
+- New shared module `app/engines/targets.py`: canonical ladder rules TP1 0.5–1R, TP2 1–1.5R, TP3 (1.5–2R], TP4 (2–2.5R], TP5 (2.5–3R] and band validation.
+- **Engine**: structural gate, desk engine, strategy setup layer (per-style ladders for scalp/intraday/swing), risk validator, six-agent risk/final reports, chart-read analyzer, candidates, grading runner, broadcasts and backtest replay all emit and validate all five levels. Risk metrics expose `rr_tp1..rr_tp5`; legacy two-target payloads remain readable.
+- **Persistence/API**: cards/trades/agent_reads store `tp3..tp5` (migrated columns; legacy cards derive the full ladder on read). `/markets/analysis`, `/markets/plan`, `/markets/read`, signal/agent history, strategy scan, backtest and chart-read payloads include TP1–TP5.
+- **UI**: Terminal position card, plan-only card, order ticket, analysis dock, signal brief, model scan panel, reasoning panel, six-agent panel, decision history and signals feed show TP1–TP5; Chart draws TP1–TP5 tags/rulers; Chart Analyzer verdict shows the five level cells, price ladder, R:R stats and candidate table columns.
+- Tests: full backend suite passed (including new `tests/test_five_targets.py` covering band boundaries and API surfaces); frontend typecheck + next build pass; browser check of `/chart` confirmed TP1–TP5 tags render cleanly.

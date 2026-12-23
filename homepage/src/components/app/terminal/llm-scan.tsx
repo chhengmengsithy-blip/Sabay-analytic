@@ -424,7 +424,7 @@ export function LlmReasoning({
           `${decision.direction} · ${decision.confidence}% confidence · score ${decision.score > 0 ? "+" : ""}${decision.score.toFixed(1)}`,
           noTrade
             ? "no card: evidence under threshold"
-            : `entry ${fmtPrice(decision.entry, digits)} · stop ${fmtPrice(decision.stop, digits)} · tp1 ${fmtPrice(decision.tp1, digits)}`,
+            : `entry ${fmtPrice(decision.entry, digits)} · stop ${fmtPrice(decision.stop, digits)} · tp1 ${fmtPrice(decision.tp1, digits)} · tp2 ${fmtPrice(decision.tp2, digits)}${decision.tp3 != null ? ` · tp3 ${fmtPrice(decision.tp3, digits)}` : ""}${decision.tp4 != null ? ` · tp4 ${fmtPrice(decision.tp4, digits)}` : ""}${decision.tp5 != null ? ` · tp5 ${fmtPrice(decision.tp5, digits)}` : ""}`,
         ]
       : ["waiting for a read"],
     technical: [
@@ -807,6 +807,10 @@ export function LlmReasoning({
                   ["entry", decision.entry],
                   ["stop", decision.stop],
                   ["tp1", decision.tp1],
+                  ["tp2", decision.tp2],
+                  ...(decision.tp3 != null ? [["tp3", decision.tp3] as const] : []),
+                  ...(decision.tp4 != null ? [["tp4", decision.tp4] as const] : []),
+                  ...(decision.tp5 != null ? [["tp5", decision.tp5] as const] : []),
                 ] as const).map(([label, value]) => (
                   <div key={label} className="bg-[#1b212b] px-1.5 py-2 text-center">
                     <p className="font-mono text-[9px] tracking-[0.14em] text-[#7c8794] uppercase">{label}</p>

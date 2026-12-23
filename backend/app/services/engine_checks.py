@@ -303,6 +303,9 @@ def audit_levels(
     stop: float,
     tp1: float,
     tp2: float,
+    tp3: float | None = None,
+    tp4: float | None = None,
+    tp5: float | None = None,
     price: float,
     atr: float,
     min_rr: float = 1.5,
@@ -328,13 +331,32 @@ def audit_levels(
         (stop < entry) if buy else (stop > entry),
         f"entry {entry} · stop {stop}",
     )
+    full_ladder = tp3 is not None and tp4 is not None and tp5 is not None
+    ladder = (tp1, tp2, tp3, tp4, tp5) if full_ladder else (tp1, tp2)
+    ladder_values = [float(v) for v in ladder if v is not None]
+    sequence = [entry, *ladder_values]
+    ordered = all(sequence[i] < sequence[i + 1] for i in range(len(sequence) - 1)) if buy else all(
+        sequence[i] > sequence[i + 1] for i in range(len(sequence) - 1)
+    )
     check(
         "targets are on the winning side",
-        (tp1 > entry and tp2 > tp1) if buy else (tp1 < entry and tp2 < tp1),
-        f"tp1 {tp1} · tp2 {tp2}",
+        ordered,
+        " · ".join(f"TP{i} {v}" for i, v in enumerate(ladder_values, start=1)),
     )
     check("risk is not zero", risk > 0, f"risk {risk:.6f}")
-    check("reward:risk floor", rr >= min_rr, f"tp1 pays {rr:.2f}R, the floor is {min_rr}R")
+    if full_ladder:
+        from app.engines.targets import ladder_band_issues
+
+        band = ladder_band_issues(direction, entry, stop, (tp1, tp2, tp3, tp4, tp5))
+        check(
+            "five-target R-band ladder",
+            not band,
+            "; ".join(message for _code, message in band)
+            if band
+            else f"TP1 {rr:.2f}R inside 0.5-1R; ladder ordered to TP5",
+        )
+    else:
+        check("reward:risk floor", rr >= min_rr, f"tp1 pays {rr:.2f}R, the floor is {min_rr}R")
     if atr > 0:
         check(
             "stop is not inside the noise",

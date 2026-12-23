@@ -23,7 +23,7 @@ reports its status and the caller decides (never a silent pass).
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -77,8 +77,8 @@ def to_market_data(symbol: str, timeframe: str, bars: list[dict[str, Any]]) -> M
     ]
     return MarketData(
         symbol=info.id,
-        asset_class=_asset_class(info.id),
-        timeframe=timeframe,
+        asset_class=cast(Any, _asset_class(info.id)),
+        timeframe=cast(Any, timeframe),
         candles=candles,
         digits=info.digits,
     )

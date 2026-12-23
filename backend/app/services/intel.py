@@ -183,6 +183,7 @@ def news_intel(items: Iterable[dict[str, Any]], *, now: int, asset: str = "") ->
         kept_tokens.append((tokens, title))
 
         source = str(item.get("source") or "unattributed")
+        freshness_note: str | None
         if age is None:
             undated += 1
             stale = True

@@ -89,9 +89,10 @@ def test_a_gated_setup_is_published_with_audited_levels(monkeypatch):
     assert signal["strategy"] == "structural"
     assert signal["direction"] == "BUY"
     assert signal["order_type"] == "MARKET"
-    assert signal["stop"] < signal["entry"] < signal["tp1"] < signal["tp2"]
+    assert signal["stop"] < signal["entry"] < signal["tp1"] < signal["tp2"] < signal["tp3"] < signal["tp4"] < signal["tp5"]
     assert signal["stop_atr"] >= 1.8
-    assert signal["rr_tp1"] >= 1.5
+    risk = abs(signal["entry"] - signal["stop"])
+    assert 0.5 <= abs(signal["tp1"] - signal["entry"]) / risk <= 1.0
     # The audit ran on the published setup and did not object.
     assert data["candidates"] is not None
     assert data["candidates"].get("enforced") is not False
@@ -117,10 +118,10 @@ def test_a_choppy_series_still_publishes_a_plan_and_names_its_rung(monkeypatch):
     assert signal["reasoning"]
     # The levels are always in order for the side the card was built on.
     if signal["direction"] == "BUY":
-        assert signal["stop"] < signal["entry"] < signal["tp1"] < signal["tp2"]
+        assert signal["stop"] < signal["entry"] < signal["tp1"] < signal["tp2"] < signal["tp3"] < signal["tp4"] < signal["tp5"]
     else:
-        assert signal["stop"] > signal["entry"] > signal["tp1"] > signal["tp2"]
-    assert signal["rr_tp1"] is not None and signal["rr_tp1"] >= 1.5
+        assert signal["stop"] > signal["entry"] > signal["tp1"] > signal["tp2"] > signal["tp3"] > signal["tp4"] > signal["tp5"]
+    assert signal["rr_tp1"] is not None and 0.5 <= signal["rr_tp1"] <= 1.0
     assert data["signal_withheld"] is None
     stages = {stage["name"]: stage["status"] for stage in data["stages"]}
     assert any(name.startswith("Desk signal") and status == "done" for name, status in stages.items())
@@ -169,7 +170,8 @@ def test_the_analyzer_never_answers_without_a_plan(monkeypatch):
         assert signal["stop"] != signal["entry"]
         risk = abs(signal["entry"] - signal["stop"])
         assert risk > 0
-        assert abs(signal["tp1"] - signal["entry"]) / risk >= 1.5
+        assert 0.5 <= abs(signal["tp1"] - signal["entry"]) / risk <= 1.0
+        assert 2.5 < abs(signal["tp5"] - signal["entry"]) / risk <= 3.0
         stages = {stage["name"]: stage["status"] for stage in data["stages"]}
         assert any(name_.startswith("Desk signal") and status == "done" for name_, status in stages.items()), name
 

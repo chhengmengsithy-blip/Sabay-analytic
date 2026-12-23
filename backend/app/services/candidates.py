@@ -45,6 +45,9 @@ class Candidate:
     stop: float | None = None
     tp1: float | None = None
     tp2: float | None = None
+    tp3: float | None = None
+    tp4: float | None = None
+    tp5: float | None = None
     rr: float | None = None
     distance_atr: float | None = None
     score: float = 0.0
@@ -61,6 +64,9 @@ class Candidate:
             "stop": self.stop,
             "tp1": self.tp1,
             "tp2": self.tp2,
+            "tp3": self.tp3,
+            "tp4": self.tp4,
+            "tp5": self.tp5,
             "rr": self.rr,
             "distance_atr": self.distance_atr,
             "score": round(self.score, 3),
@@ -82,42 +88,69 @@ def _level_candidate(
     digits: int,
     min_rr: float,
     max_distance_atr: float | None,
+    tp3: float | None = None,
+    tp4: float | None = None,
+    tp5: float | None = None,
 ) -> Candidate:
     side = "BUY" if kind.startswith("BUY") else "SELL"
     order_type = "MARKET" if kind in {"BUY", "SELL"} else "LIMIT"
+    entry_value = round(entry, digits)
+    stop_value = round(stop, digits)
+    if order_type == "LIMIT":
+        # A limit entry moves the fill, so re-derive the R ladder from the new
+        # entry/stop pair to keep every target inside its R band.
+        from app.engines.targets import TP_R, ladder_prices
+
+        risk_value = abs(entry_value - stop_value)
+        tp1, tp2, tp3, tp4, tp5 = (
+            round(value, digits) for value in ladder_prices(side, entry_value, risk_value, TP_R)
+        )
+    tp1_value = round(tp1, digits)
+    tp2_value = round(tp2, digits)
+    tp3_value = round(tp3, digits) if tp3 is not None else None
+    tp4_value = round(tp4, digits) if tp4 is not None else None
+    tp5_value = round(tp5, digits) if tp5 is not None else None
     candidate = Candidate(
         kind=kind,
         side=side,
         order_type=order_type,
-        entry=round(entry, digits),
-        stop=round(stop, digits),
-        tp1=round(tp1, digits),
-        tp2=round(tp2, digits),
+        entry=entry_value,
+        stop=stop_value,
+        tp1=tp1_value,
+        tp2=tp2_value,
+        tp3=tp3_value,
+        tp4=tp4_value,
+        tp5=tp5_value,
     )
 
     # The side rule comes first: it is what makes a limit a limit. Reporting "the
     # reward is thin" first would bury the actual reason the order is not valid.
     if order_type == "LIMIT":
-        if side == "BUY" and not candidate.entry < price:
+        if side == "BUY" and not entry_value < price:
             candidate.blockers.append("a buy limit must sit below the price")
-        if side == "SELL" and not candidate.entry > price:
+        if side == "SELL" and not entry_value > price:
             candidate.blockers.append("a sell limit must sit above the price")
 
     audit = engine_checks.audit_levels(
         direction=side,
-        entry=candidate.entry,
-        stop=candidate.stop,
-        tp1=candidate.tp1,
-        tp2=candidate.tp2,
+        entry=entry_value,
+        stop=stop_value,
+        tp1=tp1_value,
+        tp2=tp2_value,
+        tp3=tp3_value,
+        tp4=tp4_value,
+        tp5=tp5_value,
         price=price,
         atr=atr,
         min_rr=min_rr,
     )
-    candidate.rr = audit.get("rr_tp1")
+    risk = abs(entry_value - stop_value)
+    final_target = tp5_value if tp5_value is not None else tp1_value
+    candidate.rr = round(abs(final_target - entry_value) / risk, 2) if risk else audit.get("rr_tp1")
     if not audit["ok"]:
         candidate.blockers.extend(f"level audit: {name}" for name in audit["failed"])
 
-    distance = abs(candidate.entry - price)
+    distance = abs(entry_value - price)
     candidate.distance_atr = round(distance / atr, 3) if atr else None
 
     if order_type == "LIMIT":
@@ -134,7 +167,6 @@ def _level_candidate(
 
     candidate.eligible = not candidate.blockers
     return candidate
-
 
 def _score(candidate: Candidate, *, zone_kind: str | None, zone_quality: float, location: float) -> float:
     """A measured score, on one scale, so 'now' and 'limit' can be compared."""
@@ -163,6 +195,9 @@ def evaluate(
     stop: float | None,
     tp1: float | None,
     tp2: float | None,
+    tp3: float | None = None,
+    tp4: float | None = None,
+    tp5: float | None = None,
     zone: dict[str, Any] | None = None,
     zone_quality: float = 1.0,
     range_position: float | None = None,
@@ -222,7 +257,9 @@ def evaluate(
     # All four are built every cycle, including the opposite market side: the report
     # has to be able to say "the other board was checked and rejected", not just
     # pretend it does not exist.
-    for kind in ("BUY", "SELL"):
+    market_kinds: tuple[CandidateKind, ...] = ("BUY", "SELL")
+    limit_kinds: tuple[CandidateKind, ...] = ("BUY_LIMIT", "SELL_LIMIT")
+    for kind in market_kinds:
         candidates.append(
             _level_candidate(
                 kind,
@@ -230,6 +267,9 @@ def evaluate(
                 stop=stop,
                 tp1=tp1,
                 tp2=tp2,
+                tp3=tp3,
+                tp4=tp4,
+                tp5=tp5,
                 price=price,
                 atr=atr,
                 digits=digits,
@@ -239,7 +279,7 @@ def evaluate(
         )
 
     if zone_level is None:
-        for kind in ("BUY_LIMIT", "SELL_LIMIT"):
+        for kind in limit_kinds:
             candidate = Candidate(
                 kind=kind,
                 side="BUY" if kind == "BUY_LIMIT" else "SELL",
@@ -248,7 +288,7 @@ def evaluate(
             candidate.blockers.append("no structure supplies a limit level on this snapshot")
             candidates.append(candidate)
     else:
-        for kind in ("BUY_LIMIT", "SELL_LIMIT"):
+        for kind in limit_kinds:
             candidates.append(
                 _level_candidate(
                     kind,
@@ -256,6 +296,9 @@ def evaluate(
                     stop=stop,
                     tp1=tp1,
                     tp2=tp2,
+                    tp3=tp3,
+                    tp4=tp4,
+                    tp5=tp5,
                     price=price,
                     atr=atr,
                     digits=digits,
@@ -310,6 +353,9 @@ def evaluate(
         "stop": best.stop,
         "tp1": best.tp1,
         "tp2": best.tp2,
+        "tp3": best.tp3,
+        "tp4": best.tp4,
+        "tp5": best.tp5,
         "rr": best.rr,
         "distance_atr": best.distance_atr,
         "zone": {"kind": zone_kind, "level": zone_level} if best.order_type == "LIMIT" else None,

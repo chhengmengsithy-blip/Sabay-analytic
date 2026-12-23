@@ -226,6 +226,9 @@ class TradeIn(BaseModel):
     stop: float = Field(gt=0)
     tp1: float | None = Field(default=None, gt=0)
     tp2: float | None = Field(default=None, gt=0)
+    tp3: float | None = Field(default=None, gt=0)
+    tp4: float | None = Field(default=None, gt=0)
+    tp5: float | None = Field(default=None, gt=0)
     card_id: str | None = None
     origin: Literal["terminal", "best_setup", "chart_analyzer", "desk", "manual"] = "manual"
     note: str | None = Field(default=None, max_length=2000)
@@ -293,6 +296,20 @@ class StrategyBacktestIn(BaseModel):
     walk_forward: bool = False
 
 
+class BookBacktestIn(BaseModel):
+    """Replay the whole strategy catalog in one shared pass over cut points."""
+
+    symbol: Symbol = "XAUUSD"
+    timeframe: Timeframe = "15m"
+    bars: int = Field(default=400, ge=120, le=1500)
+    samples: int = Field(default=20, ge=6, le=60)
+    strategies: list[str] | None = Field(default=None, max_length=120)
+    spread: float | None = Field(default=None, ge=0.0, le=50.0)
+    slippage: float | None = Field(default=None, ge=0.0, le=50.0)
+    commission: float | None = Field(default=None, ge=0.0, le=1000.0)
+    walk_forward: bool = False
+
+
 class CheckoutIn(BaseModel):
     plan: Literal["plus", "pro", "premium"]
     cycle: Literal["monthly", "yearly"] = "monthly"
@@ -319,6 +336,21 @@ class AdminUserPatch(BaseModel):
     # Staff can confirm a trader's e-mail out of band (F-09) when the desk has
     # no SMTP relay configured.
     email_verified: bool | None = None
+
+
+class CreditRequestIn(BaseModel):
+    """A trader asks for extra AI credits for today."""
+
+    amount: int = Field(ge=10, le=2000)
+    reason: str = Field(min_length=5, max_length=500)
+
+
+class AdminCreditDecisionIn(BaseModel):
+    """Staff approves (optionally overriding the amount) or denies a request."""
+
+    status: Literal["approved", "denied"]
+    amount: int | None = Field(default=None, ge=1, le=10_000)
+    note: str | None = Field(default=None, max_length=500)
 
 
 class SettingsPatch(BaseModel):

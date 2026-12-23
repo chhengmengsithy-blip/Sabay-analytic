@@ -90,13 +90,23 @@ def _bars(signal: Signal, start_ms: int, end_ms: int) -> list[dict]:
 
 
 def _forward_bars(forward_bars: list[dict] | None, signal: Signal, start_ms: int, end_ms: int) -> list[dict]:
-    """Closed bars for the episode, filtered to (publication, horizon]."""
-    if forward_bars is None:
-        return _bars(signal, start_ms, end_ms)
+    """Closed bars for the episode, filtered to (publication, horizon].
+
+    The window filter applies to bars fetched from the provider too, not only to
+    an injected list. The live candle cache (and some providers) hand back the
+    last N bars regardless of the requested end, and while the market is closed
+    those are the bars of the *previous* session. Grading those as forward bars
+    filled plans and booked stops against price action that happened before the
+    signal was published (every weekend plan came back ``sl`` with a
+    ``closed_at`` earlier than ``opened_at``). A bar that started before
+    publication but closes after it is kept: that is the bar the publication
+    quote lives in.
+    """
+    bars = _bars(signal, start_ms, end_ms) if forward_bars is None else forward_bars
     step = market.TIMEFRAME_MINUTES.get(signal.timeframe, 15) * 60_000
     out: list[dict] = []
     seen: set[int] = set()
-    for bar in forward_bars:
+    for bar in bars:
         try:
             t = int(bar["t"])
         except (KeyError, TypeError, ValueError):
@@ -326,21 +336,28 @@ def _runner_target(
 
 
 def _signal_tp2(signal: Signal) -> float | None:
-    """TP2 recorded with the signal (why_json.tp2), never guessed."""
+    """Runner target recorded with the signal: TP5, falling back through the ladder.
+
+    Legacy rows stored only why_json.tp2; new rows store tp1..tp5 and grade the
+    runner to the final target (TP5).
+    """
     try:
         meta = json.loads(signal.why_json or "{}")
     except (TypeError, ValueError):
         return None
     if not isinstance(meta, dict):
         return None
-    value = meta.get("tp2")
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return None
-    return number if number > 0 else None
+    for key in ("tp5", "tp4", "tp3", "tp2"):
+        value = meta.get(key)
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if number > 0:
+            return number
+    return None
 
 
 def persist_grade(db: DBSession, signal: Signal, at_ms: int | None = None) -> Signal:

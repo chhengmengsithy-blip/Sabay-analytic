@@ -90,7 +90,8 @@ def test_the_three_surfaces_quote_the_same_side_and_geometry_rules():
     risk = abs(card["entry"] - card["stop"])
     assert card["stop_atr"] >= structural.STOP_MIN_ATR - 0.01
     assert card["stop_atr"] <= structural.STOP_MAX_ATR + 0.01
-    assert abs(card["tp1"] - card["entry"]) / risk >= 1.5
+    assert 0.5 <= abs(card["tp1"] - card["entry"]) / risk <= 1.0
+    assert 2.5 < abs(card["tp5"] - card["entry"]) / risk <= 3.0
     assert card["tier"] == structural.TIER_GATED
     assert card["quality"] == structural.TIER_QUALITY[structural.TIER_GATED]
 
@@ -101,4 +102,5 @@ def test_the_three_surfaces_quote_the_same_side_and_geometry_rules():
     if read["decision"]["direction"] in {"BUY", "SELL"}:
         entry, stop = read["decision"]["entry"], read["decision"]["stop"]
         assert abs(entry - stop) > 0
-        assert abs(read["decision"]["tp1"] - entry) / abs(entry - stop) >= 1.5
+        assert 0.5 <= abs(read["decision"]["tp1"] - entry) / abs(entry - stop) <= 1.0
+        assert 2.5 < abs(read["decision"]["tp5"] - entry) / abs(entry - stop) <= 3.0

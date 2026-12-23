@@ -316,7 +316,7 @@ class EvidenceRegistry:
     def summary(self) -> dict[str, Any]:
         return {
             "total": len(self.items),
-            "by_kind": {kind: len(self.of_kind(kind)) for kind in EVIDENCE_KINDS},
+            "by_kind": {kind: len(self.of_kind(kind)) for kind in EVIDENCE_KINDS},  # type: ignore[arg-type]
             "by_source": self.by_source(),
             "as_of": self.as_of,
             "fingerprint": self.fingerprint,

@@ -119,8 +119,14 @@ def _row(
         "stop": (top or {}).get("stop_loss"),
         "tp1": (top or {}).get("tp1"),
         "tp2": (top or {}).get("tp2"),
+        "tp3": (top or {}).get("tp3"),
+        "tp4": (top or {}).get("tp4"),
+        "tp5": (top or {}).get("tp5"),
         "rr": (top or {}).get("reward_risk"),
         "score": (top or {}).get("score"),
+        #: Letter grade from the score and the developing count below the floor (not drawn).
+        "grade": (top or {}).get("grade"),
+        "watchlist": len(getattr(outcome, "watchlist", []) or []),
         "family": (top or {}).get("family_id"),
         #: Why the desk took it, straight from the cycle. The chat message prints
         #: these verbatim; the chart ignores them.

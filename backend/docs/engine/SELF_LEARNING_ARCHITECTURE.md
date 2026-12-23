@@ -69,3 +69,33 @@ research decision.
 - No automatic rule mutation after a win or a loss.
 - Retrieval of lessons is an input to future LLM analysis, not a model update.
 - Datasets for future fine-tuning are not generated here.
+
+## v2 extensions (2026-12)
+
+- `memory.stats()` now also reports profit factor, average win/loss R, max
+  drawdown in R and the longest losing streak.
+- `derive()` writes additional sample-sized lessons for **playbook**, **regime**,
+  **timeframe**, **session** (UTC windows) and **conviction** buckets, each only
+  when at least 3 closed reads exist (`validated` still requires 8).
+- `prompt_block()` surfaces one line per dimension in addition to the pair,
+  symbol and mistake memory, always with `[n=...]`.
+- The curated trading knowledge base (`knowledge.py`) is injected alongside
+  the desk memory into both the six-agent and desk-read prompts, and knowledge
+  citations are mechanically audited for fabrication.
+
+## Excursion mining (MAE/MFE)
+
+`grading.grade_signal` records the maximum favourable / adverse excursion in R
+(`mfe_r`, `mae_r`) and `Signal` now persists both columns. `memory.derive()` mines
+them only when the sample behind a pattern is at least 3 closed reads:
+
+| Key | Pattern |
+|---|---|
+| `excursion:gave_back` | reached at least +1.0R, closed at or below +0.5R |
+| `excursion:stopped_from_profit` | stopped out after being at least +0.5R in favour |
+| `excursion:deep_heat_winners` | winners that endured at least −0.75R of heat |
+| `excursion:fast_fail` | stop-outs that never reached +0.25R in favour |
+
+Rows without excursion values (older databases) are skipped rather than imputed,
+and the mined lines reach the model through the same `prompt_block()` with
+`[n=...]` sample sizes.

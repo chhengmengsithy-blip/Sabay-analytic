@@ -70,6 +70,9 @@ class UnifiedOutcome:
     setups: SetupsOutcome | None = None
     evidence: list[Evidence] = field(default_factory=list)
     candidates: list[Proposal] = field(default_factory=list)
+    #: Geometry-valid setups that only missed the publication floor. Never
+    #: published and never ranked as candidates; shown as developing watchlist.
+    watchlist: list[dict[str, Any]] = field(default_factory=list)
     families: list[dict[str, Any]] = field(default_factory=list)
     blockers: list[str] = field(default_factory=list)
     trace: list[str] = field(default_factory=list)
@@ -111,6 +114,7 @@ class UnifiedOutcome:
             "setups": self.setups.to_dict() if self.setups else None,
             "evidence_summary": merge_evidence(self.evidence),
             "candidates": [c.to_dict() for c in self.candidates],
+            "watchlist": self.watchlist,
             "families": self.families,
             "blockers": self.blockers,
             "trace": self.trace,
@@ -153,6 +157,7 @@ class UnifiedOutcome:
                 else None
             ),
             "candidates": [c.to_dict() for c in self.candidates[:5]],
+            "watchlist": self.watchlist[:3],
             "blockers": self.blockers,
         }
 
@@ -409,9 +414,11 @@ def run_cycle(
     if ok and setups is not None:
         outcome.setups = setups
         outcome.candidates = setups.ranked()
+        outcome.watchlist = [p.to_dict() for p in setups.watchlist()]
         outcome.trace.append(
             f"setups: {len(outcome.candidates)} validated proposal(s), "
             f"{len(setups.rejections)} family refusal(s)"
+            + (f", {len(outcome.watchlist)} developing watchlist item(s)" if outcome.watchlist else "")
         )
     else:
         if outcome.status == "OK":
@@ -448,6 +455,7 @@ def run_cycle(
             outcome.decision = "NO_SETUP"
             outcome.trace.append(
                 "bias existed but no family produced a validated plan; reporting NO_SETUP"
+                + (f" ({len(outcome.watchlist)} developing setup(s) below the floor)" if outcome.watchlist else "")
             )
     else:
         outcome.decision = outcome.candidates[0].side

@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from types import SimpleNamespace
+from typing import Any, cast
 
 from sqlalchemy import or_, update
 from sqlalchemy.orm import Session as DBSession
@@ -40,6 +41,7 @@ class Snapshot:
     credits_used: int
     credits_limit: int
     credits_left: int
+    credits_bonus: int
     analyzer_used: int
     analyzer_limit: int
     shots_used: int
@@ -49,7 +51,12 @@ class Snapshot:
         return {
             "day": self.day,
             "signals": {"used": self.signals_used, "limit": self.signals_limit, "left": self.signals_left},
-            "credits": {"used": self.credits_used, "limit": self.credits_limit, "left": self.credits_left},
+            "credits": {
+                "used": self.credits_used,
+                "limit": self.credits_limit,
+                "left": self.credits_left,
+                "bonus": self.credits_bonus,
+            },
             "analyzer": {
                 "used": self.analyzer_used,
                 "limit": self.analyzer_limit,
@@ -62,14 +69,17 @@ class Snapshot:
 def snapshot(db: DBSession, user: User) -> Snapshot:
     row = usage_for(db, user)
     limits = limits_for(user)
+    bonus = max(0, int(getattr(row, "credits_bonus", 0) or 0))
+    credit_limit = limits.chat_credits_per_day + bonus
     return Snapshot(
         day=row.day,
         signals_used=row.signals_used,
         signals_limit=limits.signals_per_day,
         signals_left=max(0, limits.signals_per_day - row.signals_used),
         credits_used=row.credits_used,
-        credits_limit=limits.chat_credits_per_day,
-        credits_left=max(0, limits.chat_credits_per_day - row.credits_used),
+        credits_limit=credit_limit,
+        credits_left=max(0, credit_limit - row.credits_used),
+        credits_bonus=bonus,
         analyzer_used=row.analyzer_used,
         analyzer_limit=limits.analyzer_per_day,
         shots_used=row.shots_used,
@@ -86,21 +96,25 @@ def charge_credits(db: DBSession, user: User, amount: int, reason: str) -> Snaps
     """
     limits = limits_for(user)
     row = usage_for(db, user)
-    debit = db.execute(
-        update(UsageDaily)
+    total_limit = limits.chat_credits_per_day + max(0, int(getattr(row, "credits_bonus", 0) or 0))
+    debit = cast(
+        Any,
+        db.execute(
+            update(UsageDaily)
         .where(
             UsageDaily.user_id == row.user_id,
             UsageDaily.day == row.day,
-            UsageDaily.credits_used + amount <= limits.chat_credits_per_day,
+            UsageDaily.credits_used + amount <= total_limit,
         )
-        .values(credits_used=UsageDaily.credits_used + amount)
+            .values(credits_used=UsageDaily.credits_used + amount)
+        ),
     )
     if debit.rowcount != 1:
         db.refresh(row)  # the committed balance, for the error detail
         raise ApiError(
             "quota_exceeded",
             f"Not enough AI credits for {reason}.",
-            {"needed": amount, "left": max(0, limits.chat_credits_per_day - row.credits_used)},
+            {"needed": amount, "left": max(0, total_limit - row.credits_used)},
         )
     db.expire(row)
     db.flush()
@@ -184,7 +198,7 @@ def consume_signal(db: DBSession, user: User, key: str | None = None) -> Snapsho
     values: dict[str, object] = {"signals_used": UsageDaily.signals_used + 1}
     if key:
         values["last_signal_key"] = key
-    spent = db.execute(update(UsageDaily).where(*conditions).values(**values))
+    spent = cast(Any, db.execute(update(UsageDaily).where(*conditions).values(**values)))
     if spent.rowcount != 1:
         db.refresh(row)
         if key and row.last_signal_key == key:
@@ -240,14 +254,17 @@ def consume_analyzer_read(db: DBSession, user: User) -> Snapshot:
     if limits.analyzer_per_day == 0:
         raise ApiError("forbidden", "Chart Analyzer is not included in your plan.", {"plan": user.plan})
     # F-16: atomic check-and-spend.
-    spent = db.execute(
-        update(UsageDaily)
-        .where(
-            UsageDaily.user_id == row.user_id,
-            UsageDaily.day == row.day,
-            UsageDaily.analyzer_used < limits.analyzer_per_day,
-        )
-        .values(analyzer_used=UsageDaily.analyzer_used + 1)
+    spent = cast(
+        Any,
+        db.execute(
+            update(UsageDaily)
+            .where(
+                UsageDaily.user_id == row.user_id,
+                UsageDaily.day == row.day,
+                UsageDaily.analyzer_used < limits.analyzer_per_day,
+            )
+            .values(analyzer_used=UsageDaily.analyzer_used + 1)
+        ),
     )
     if spent.rowcount != 1:
         db.refresh(row)
@@ -265,14 +282,17 @@ def consume_screenshot(db: DBSession, user: User) -> Snapshot:
     limits = limits_for(user)
     row = usage_for(db, user)
     # F-16: atomic check-and-spend.
-    spent = db.execute(
-        update(UsageDaily)
-        .where(
-            UsageDaily.user_id == row.user_id,
-            UsageDaily.day == row.day,
-            UsageDaily.shots_used < limits.analyzer_shots_per_day,
-        )
-        .values(shots_used=UsageDaily.shots_used + 1)
+    spent = cast(
+        Any,
+        db.execute(
+            update(UsageDaily)
+            .where(
+                UsageDaily.user_id == row.user_id,
+                UsageDaily.day == row.day,
+                UsageDaily.shots_used < limits.analyzer_shots_per_day,
+            )
+            .values(shots_used=UsageDaily.shots_used + 1)
+        ),
     )
     if spent.rowcount != 1:
         db.refresh(row)

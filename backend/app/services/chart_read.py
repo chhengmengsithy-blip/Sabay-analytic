@@ -15,7 +15,7 @@ import hashlib
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
@@ -194,8 +194,8 @@ def engine_checks_zone(symbol: str, timeframe: str, bars: tuple) -> dict[str, An
         info = market.symbol_info(symbol)
         data = MarketData(
             symbol=info.id,
-            asset_class=asset_class_for(info.id),
-            timeframe=timeframe,
+            asset_class=cast(Any, asset_class_for(info.id)),
+            timeframe=cast(Any, timeframe),
             candles=candles,
             digits=info.digits,
         )
@@ -289,6 +289,15 @@ def signal_from_setup(
     """
     card = setup.card or {}
     entry, stop, tp1, tp2 = card["entry"], card["stop"], card["tp1"], card["tp2"]
+    if all(card.get(key) is not None for key in ("tp3", "tp4", "tp5")):
+        tp3, tp4, tp5 = card["tp3"], card["tp4"], card["tp5"]
+    else:
+        from app.engines.targets import TP_R, ladder_prices
+
+        info = market.symbol_info(symbol)
+        tp1, tp2, tp3, tp4, tp5 = (
+            round(value, info.digits) for value in ladder_prices(card["direction"], entry, abs(entry - stop), TP_R)
+        )
     risk_distance = abs(entry - stop)
     order_type = str(card.get("order_type") or "MARKET")
     trade_ready = bool(card.get("trade_ready", True))
@@ -301,8 +310,14 @@ def signal_from_setup(
         "stop": stop,
         "tp1": tp1,
         "tp2": tp2,
+        "tp3": tp3,
+        "tp4": tp4,
+        "tp5": tp5,
         "rr_tp1": round(abs(tp1 - entry) / risk_distance, 2) if risk_distance else None,
         "rr_tp2": round(abs(tp2 - entry) / risk_distance, 2) if risk_distance else None,
+        "rr_tp3": round(abs(tp3 - entry) / risk_distance, 2) if risk_distance else None,
+        "rr_tp4": round(abs(tp4 - entry) / risk_distance, 2) if risk_distance else None,
+        "rr_tp5": round(abs(tp5 - entry) / risk_distance, 2) if risk_distance else None,
         "kind": signal_kind,
         # A structural setup is entered when it triggers, so a market plan is a
         # market order; the pullback rung names the level it waits for instead.
@@ -733,6 +748,9 @@ async def run(
             "stop": final.stop,
             "tp1": final.tp1,
             "tp2": final.tp2,
+            "tp3": getattr(final, "tp3", None),
+            "tp4": getattr(final, "tp4", None),
+            "tp5": getattr(final, "tp5", None),
             "rr": final.rr_tp1,
             "confidence": final.confidence,
             "refused": final.decision == "NO_SETUP",
@@ -792,7 +810,8 @@ async def run(
     # ── the desk's own signal, independent of the model ──────────────────
     report("signal", "Building the signal", None)
     offset = image_block.get("series_offset_pct")
-    too_far = isinstance(offset, (int, float)) and abs(float(offset)) >= 1.0
+    offset_value = float(offset) if isinstance(offset, (int, float)) else None
+    too_far = offset_value is not None and abs(offset_value) >= 1.0
     live_now = market.quote(symbol, now_ms())
     if too_far:
         # A picture that far off the market cannot supply a level, but it must not
@@ -801,8 +820,10 @@ async def run(
         evidence.add(
             "uncertain",
             "vision",
-            f"the transcribed series sits {float(offset):+.2f}% from the live price",
-            value=offset,
+            f"the transcribed series sits {offset_value:+.2f}% from the live price"
+            if offset_value is not None
+            else "the transcribed series sits far from the live price",
+            value=offset_value,
             detail="the plan is built on the live series instead of the picture",
         )
     # The signal slot used to carry engine.analyze()'s card straight through, even
@@ -852,6 +873,9 @@ async def run(
                     "stop": card["stop"],
                     "tp1": card["tp1"],
                     "tp2": card["tp2"],
+                    "tp3": card.get("tp3"),
+                    "tp4": card.get("tp4"),
+                    "tp5": card.get("tp5"),
                     "rr_tp1": signal_block["rr_tp1"],
                     "stop_atr": card["stop_atr"],
                     "tier": setup.tier,
@@ -894,7 +918,15 @@ async def run(
                 f"the desk card would be {engine_card.direction} {engine_card.kind} "
                 f"at {engine_card.entry} (context only)"
             ),
-            value={"entry": engine_card.entry, "stop": engine_card.stop, "tp1": engine_card.tp1},
+            value={
+                "entry": engine_card.entry,
+                "stop": engine_card.stop,
+                "tp1": engine_card.tp1,
+                "tp2": engine_card.tp2,
+                "tp3": engine_card.tp3,
+                "tp4": engine_card.tp4,
+                "tp5": engine_card.tp5,
+            },
         )
     except Exception:  # context is optional; losing it must not cost the read
         engine_card = None
@@ -911,6 +943,9 @@ async def run(
         and engine_card.stop
         and engine_card.tp1
         and engine_card.tp2
+        and engine_card.tp3
+        and engine_card.tp4
+        and engine_card.tp5
     ):
         repaired = structural.repair(
             {
@@ -919,6 +954,9 @@ async def run(
                 "stop": engine_card.stop,
                 "tp1": engine_card.tp1,
                 "tp2": engine_card.tp2,
+                "tp3": engine_card.tp3,
+                "tp4": engine_card.tp4,
+                "tp5": engine_card.tp5,
                 "order_type": "MARKET",
             },
             price=live_now,
@@ -1009,26 +1047,29 @@ async def run(
     # The board is always ranked. With a gated setup it is the audit that decides
     # whether the setup may be published; without one it is the honest "why nothing
     # here is tradeable" table, and it never reaches the signal slot.
-    audit = signal_block
+    candidate_audit: dict[str, Any] | None = signal_block
     if (
-        audit is None
+        candidate_audit is None
         and engine_card is not None
         and not engine_card.refused
         and engine_card.direction in {"BUY", "SELL"}
     ):
-        audit = {
+        candidate_audit = {
             "direction": engine_card.direction,
             "entry": engine_card.entry,
             "stop": engine_card.stop,
             "tp1": engine_card.tp1,
             "tp2": engine_card.tp2,
+            "tp3": engine_card.tp3,
+            "tp4": engine_card.tp4,
+            "tp5": engine_card.tp5,
             "source": "engine context",
             "factors": {},
         }
-    if audit and audit.get("direction") in {"BUY", "SELL"}:
+    if candidate_audit and candidate_audit.get("direction") in {"BUY", "SELL"}:
         digits = market.symbol_info(symbol).digits
         atr_now = (setup.atr if setup is not None and setup.atr else None) or (
-            abs(audit["stop"] - audit["entry"]) / 1.5
+            abs(candidate_audit["stop"] - candidate_audit["entry"]) / 1.5
         )
         plan_ict = None
         try:
@@ -1055,12 +1096,15 @@ async def run(
                 stop=levels["stop"],
                 tp1=levels["tp1"],
                 tp2=levels["tp2"],
+                tp3=levels.get("tp3"),
+                tp4=levels.get("tp4"),
+                tp5=levels.get("tp5"),
                 zone=zone,
                 zone_quality=0.6 if quality_source == "vision" else 1.0,
                 range_position=(ict_now or {}).get("range_position"),
             )
 
-        candidate_report = _evaluate(audit)
+        candidate_report = _evaluate(candidate_audit)
         if signal_block is not None and candidate_report.get("status") != "SIGNAL":
             # One repair, then the audit is final. Geometry goes stale for one reason
             # in practice — the entry drifted off the live price when the picture was
@@ -1068,31 +1112,31 @@ async def run(
             # and the R multiples, which is what the audit is actually checking.
             repaired = structural.repair(
                 {
-                    "direction": audit["direction"],
-                    "entry": audit["entry"],
-                    "stop": audit["stop"],
-                    "tp1": audit["tp1"],
-                    "tp2": audit["tp2"],
+                    "direction": candidate_audit["direction"],
+                    "entry": candidate_audit["entry"],
+                    "stop": candidate_audit["stop"],
+                    "tp1": candidate_audit["tp1"],
+                    "tp2": candidate_audit["tp2"],
+                    "tp3": candidate_audit.get("tp3"),
+                    "tp4": candidate_audit.get("tp4"),
+                    "tp5": candidate_audit.get("tp5"),
                     "order_type": "MARKET",
                 },
                 price=live_now,
                 atr=atr_now,
                 digits=digits,
             )
-            if repaired != audit:
-                for key in ("entry", "stop", "tp1", "tp2"):
+            if repaired != candidate_audit:
+                for key in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5"):
                     signal_block[key] = repaired[key]
                 risk_distance = abs(signal_block["entry"] - signal_block["stop"])
-                signal_block["rr_tp1"] = (
-                    round(abs(signal_block["tp1"] - signal_block["entry"]) / risk_distance, 2)
-                    if risk_distance
-                    else None
-                )
-                signal_block["rr_tp2"] = (
-                    round(abs(signal_block["tp2"] - signal_block["entry"]) / risk_distance, 2)
-                    if risk_distance
-                    else None
-                )
+                for index in range(1, 6):
+                    level = signal_block.get(f"tp{index}")
+                    signal_block[f"rr_tp{index}"] = (
+                        round(abs(level - signal_block["entry"]) / risk_distance, 2)
+                        if risk_distance and level is not None
+                        else None
+                    )
                 signal_block["entry_vs_price_pct"] = (
                     round((signal_block["entry"] - live_now) / live_now * 100, 4) if live_now else None
                 )
@@ -1137,13 +1181,17 @@ async def run(
             # at its trigger, so only the engine's own card may be re-priced.
             signal_block["order_type"] = "LIMIT"
             signal_block["entry"] = candidate_report["entry"]
+            for key in ("tp1", "tp2", "tp3", "tp4", "tp5"):
+                if candidate_report.get(key) is not None:
+                    signal_block[key] = candidate_report[key]
             risk_distance = abs(signal_block["entry"] - signal_block["stop"])
-            signal_block["rr_tp1"] = (
-                round(abs(signal_block["tp1"] - signal_block["entry"]) / risk_distance, 2) if risk_distance else None
-            )
-            signal_block["rr_tp2"] = (
-                round(abs(signal_block["tp2"] - signal_block["entry"]) / risk_distance, 2) if risk_distance else None
-            )
+            for index in range(1, 6):
+                level = signal_block.get(f"tp{index}")
+                signal_block[f"rr_tp{index}"] = (
+                    round(abs(level - signal_block["entry"]) / risk_distance, 2)
+                    if risk_distance and level is not None
+                    else None
+                )
     if candidate_report is not None:
         evidence.add(
             "inferred",
@@ -1175,7 +1223,11 @@ async def run(
             zone_block = None
         zones = [float(zone_block["zone"]["level"])] if zone_block and zone_block.get("zone") else []
         references = (
-            [float(signal_block["stop"]), float(signal_block["tp1"]), float(signal_block["tp2"])]
+            [
+                float(signal_block[key])
+                for key in ("stop", "tp1", "tp2", "tp3", "tp4", "tp5")
+                if signal_block.get(key) is not None
+            ]
             if signal_block
             else []
         )
@@ -1267,12 +1319,15 @@ async def run(
                 "stop": signal_block.get("stop"),
                 "tp1": signal_block.get("tp1"),
                 "tp2": signal_block.get("tp2"),
+                "tp3": signal_block.get("tp3"),
+                "tp4": signal_block.get("tp4"),
+                "tp5": signal_block.get("tp5"),
                 "rr": signal_block.get("rr_tp1"),
                 "confidence": signal_block.get("confidence"),
                 "refused": False,
                 "refusal_reason": None,
                 "tier": tier,
-                "tier_label": structural.TIER_LABELS.get(tier),
+                "tier_label": structural.TIER_LABELS.get(tier) if isinstance(tier, str) else None,
                 "engine": structural.GATE_ENGINE,
                 "engine_version": structural.ENGINE_VERSION,
                 "engine_label": structural.ENGINE_LABEL,

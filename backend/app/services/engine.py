@@ -96,6 +96,9 @@ class EngineCard:
     stop: float
     tp1: float
     tp2: float
+    tp3: float
+    tp4: float
+    tp5: float
     rr: float
     factors_met: int
     factors_total: int
@@ -153,6 +156,9 @@ class EngineCard:
             "stop": self.stop,
             "tp1": self.tp1,
             "tp2": self.tp2,
+            "tp3": self.tp3,
+            "tp4": self.tp4,
+            "tp5": self.tp5,
             "rr": self.rr,
             "atr": self.atr,
             "strength": self.strength,
@@ -541,6 +547,9 @@ def preview_execution(
             "stop": card.stop,
             "tp1": card.tp1,
             "tp2": card.tp2,
+            "tp3": card.tp3,
+            "tp4": card.tp4,
+            "tp5": card.tp5,
             "rr": card.rr,
             "conviction": card.conviction,
             "label": {
@@ -733,25 +742,36 @@ def analyze(
     # across recomputations.
     tp1_mult = structural.TP1_R
     tp2_mult = structural.TP2_R
-    if structural_found and sc is not None and abs(stop_distance - sc["stop_distance"]) < 1e-9:
+    tp3_mult = structural.TP3_R
+    tp4_mult = structural.TP4_R
+    tp5_mult = structural.TP5_R
+    structural_targets = (
+        [sc.get(key) for key in ("tp1", "tp2", "tp3", "tp4", "tp5")] if sc is not None else None
+    )
+    if (
+        structural_found
+        and sc is not None
+        and structural_targets is not None
+        and all(value is not None for value in structural_targets)
+        and abs(stop_distance - sc["stop_distance"]) < 1e-9
+    ):
         # The stop was not refined, so the card quotes the structural targets verbatim:
         # rounding a plan twice is how two surfaces end up five cents apart.
-        tp1, tp2 = sc["tp1"], sc["tp2"]
+        tp1, tp2, tp3, tp4, tp5 = (float(value) for value in structural_targets)  # type: ignore[arg-type]
     else:
-        tp1 = round(
-            entry + stop_distance * tp1_mult if direction == "BUY" else entry - stop_distance * tp1_mult,
-            info.digits,
-        )
-        tp2 = round(
-            entry + stop_distance * tp2_mult if direction == "BUY" else entry - stop_distance * tp2_mult,
-            info.digits,
+        tp1, tp2, tp3, tp4, tp5 = (
+            round(
+                entry + stop_distance * mult if direction == "BUY" else entry - stop_distance * mult,
+                info.digits,
+            )
+            for mult in (tp1_mult, tp2_mult, tp3_mult, tp4_mult, tp5_mult)
         )
 
-    rr = round(abs(tp2 - entry) / abs(entry - stop), 2) if abs(entry - stop) > 0 else 0.0
+    rr = round(abs(tp5 - entry) / abs(entry - stop), 2) if abs(entry - stop) > 0 else 0.0
 
     # The six desk checks stay six: a strategy's evidence is reported as its own
     # block rather than inflating a count it was never part of.
-    factors = _factor_rows(ctx, direction, entry, stop, tp2, floor)
+    factors = _factor_rows(ctx, direction, entry, stop, tp5, floor)
     factors_met = sum(1 for row in factors if row["met"])
     cautions: list[str] = []
     if rsi14 <= 25 or rsi14 >= 75:
@@ -823,7 +843,8 @@ def analyze(
         f"The stop sits {stop_distance / max(atr_value, 1e-9):.1f}×ATR beyond entry "
         f"({stop_distance / info.pip:.0f} pips, inside the {band_low / info.pip:.0f}-{band_high / info.pip:.0f} band) "
         f"so it clears the local {'low' if direction == 'BUY' else 'high'}; "
-        f"TP1 is {tp1_mult:.2f}R and TP2 {tp2_mult:.2f}R."
+        f"Targets are TP1 {tp1_mult:.2f}R, TP2 {tp2_mult:.2f}R, TP3 {tp3_mult:.2f}R, "
+        f"TP4 {tp4_mult:.2f}R and TP5 {tp5_mult:.2f}R."
     )
     reasoning = (
         f"{info.label} {timeframe}: RSI {rsi14:.1f}, ATR {atr_value:.{info.digits}f}, "
@@ -844,6 +865,9 @@ def analyze(
         stop=stop,
         tp1=tp1,
         tp2=tp2,
+        tp3=tp3,
+        tp4=tp4,
+        tp5=tp5,
         rr=rr,
         factors_met=factors_met,
         factors_total=len(factors),
@@ -896,6 +920,9 @@ def analyze(
                     "stop_loss": float(stop),
                     "tp1": float(tp1),
                     "tp2": float(tp2),
+                    "tp3": float(tp3),
+                    "tp4": float(tp4),
+                    "tp5": float(tp5),
                     "confidence": 0.5,
                     "rationale": [factors_met and "desk checks agree"],
                     "invalidation": [card.cancel_if or ""],
@@ -994,5 +1021,5 @@ def factors_breakdown(seed_symbol: str, timeframe: str, candle_ts: int) -> list[
         candle_ts=candle_ts,
     )
     ctx = _series(market.symbol_info(seed_symbol).id, timeframe, candle_ts)
-    rows = _factor_rows(ctx, card.direction, card.entry, card.stop, card.tp2, cfg.min_rr)
+    rows = _factor_rows(ctx, card.direction, card.entry, card.stop, card.tp5, cfg.min_rr)
     return [{"name": row["name"], "met": row["met"], "value": row["value"]} for row in rows]

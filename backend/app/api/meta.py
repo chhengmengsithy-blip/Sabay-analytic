@@ -18,7 +18,7 @@ from app.core.errors import ApiError
 from app.core.plans import require_feature
 from app.core.timeutil import now_ms
 from app.models import NewsItem, Signal, User
-from app.schemas import BacktestIn, StrategyBacktestIn, available_symbols
+from app.schemas import BacktestIn, BookBacktestIn, StrategyBacktestIn, available_symbols
 from app.services import backtest as backtest_service
 from app.services import grading, market
 
@@ -149,6 +149,30 @@ def run_strategy_backtest(body: StrategyBacktestIn, user: CurrentUser, db: DB):
         error = result["error"]
         code = str(error.get("code") or "bad_request")
         # An unknown strategy is a 404; a bad window or missing data is a 400.
+        raise ApiError("not_found" if code == "unknown_strategy" else code, error.get("message", "replay failed"))
+    return {"ok": True, "data": result}
+
+
+@router.post("/backtest/strategy/book")
+def run_book_backtest(body: BookBacktestIn, user: CurrentUser, db: DB):
+    """Replay every strategy on shared cut points and rank strategies/families."""
+    from app.services import strategy_backtest
+
+    require_feature(user, "backtest")
+    result = strategy_backtest.run_book(
+        symbol=body.symbol,
+        timeframe=body.timeframe,
+        bars=body.bars,
+        samples=body.samples,
+        strategies=body.strategies,
+        spread=body.spread,
+        slippage=body.slippage,
+        commission=body.commission,
+        walk_forward=body.walk_forward,
+    )
+    if result.get("ok") is False:
+        error = result["error"]
+        code = str(error.get("code") or "bad_request")
         raise ApiError("not_found" if code == "unknown_strategy" else code, error.get("message", "replay failed"))
     return {"ok": True, "data": result}
 

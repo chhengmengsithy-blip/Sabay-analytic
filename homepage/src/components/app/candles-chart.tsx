@@ -121,9 +121,18 @@ export type ChartPosition = {
   stop: number;
   tp1: number;
   tp2?: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   digits?: number;
   /** When the read was taken: the box starts there, not at the left edge. */
   from_ms?: number | null;
+  /** MARKET fills at the price; LIMIT rests at the entry until price comes to it. */
+  order_type?: "MARKET" | "LIMIT" | null;
+  /** The engine's entry band for a resting limit, when it armed one. */
+  entry_band?: [number, number] | null;
+  /** Last traded price: lets a limit entry say how far away the fill still is. */
+  spot?: number | null;
 };
 
 /**
@@ -663,11 +672,21 @@ export function CandleChart({
         const tags: OverlayTag[] = [];
         const pos = positionRef.current;
         if (pos && Number.isFinite(pos.entry) && Number.isFinite(pos.stop)) {
+          const isLimit = pos.order_type === "LIMIT";
           const yOf = (price: number) => series.priceToCoordinate(price);
           const yEntry = yOf(pos.entry);
           const yStop = yOf(pos.stop);
-          const yTp1 = yOf(pos.tp1);
-          const yTp2 = pos.tp2 != null ? yOf(pos.tp2) : null;
+          const targets = [
+            { n: 1, value: pos.tp1 },
+            { n: 2, value: pos.tp2 },
+            { n: 3, value: pos.tp3 },
+            { n: 4, value: pos.tp4 },
+            { n: 5, value: pos.tp5 },
+          ]
+            .filter((item): item is { n: number; value: number } => item.value != null && Number.isFinite(item.value))
+            .map((item) => ({ ...item, y: yOf(item.value) }));
+          const furthest = targets.length ? targets[targets.length - 1] : null;
+          const yReward = furthest?.y ?? (yEntry as number);
           // Same formatting as the card and the ticket, so the tag and the plan
           // never read as two different prices.
           const fmt = (value: number) =>
@@ -684,8 +703,7 @@ export function CandleChart({
             const bull = "var(--bull)";
             const bear = "var(--bear)";
 
-            // risk band (entry → stop) and reward band (entry → TP2 or TP1)
-            const yReward = yTp2 ?? (yTp1 ?? yEntry);
+            // risk band (entry → stop) and reward band (entry → furthest target)
             rects.push({
               id: "pos-reward",
               x: startX,
@@ -707,31 +725,82 @@ export function CandleChart({
               label: "",
             });
 
-            // entry is the only solid line: it is the boundary the trade lives on
+            // A resting limit: the entry band the engine armed (when present) is
+            // shaded, the entry rule stays dashed (price has not arrived yet) and
+            // the tag carries how far the limit still is from the last price.
+            if (isLimit && pos.entry_band && Number.isFinite(pos.entry_band[0]) && Number.isFinite(pos.entry_band[1])) {
+              const yBandA = yOf(pos.entry_band[0]);
+              const yBandB = yOf(pos.entry_band[1]);
+              if (yBandA !== null && yBandB !== null && Math.abs(yBandA - yBandB) >= 2) {
+                rects.push({
+                  id: "pos-limit-zone",
+                  x: startX,
+                  y: Math.min(yBandA, yBandB),
+                  w: width,
+                  h: Math.max(2, Math.abs(yBandA - yBandB)),
+                  fill: "color-mix(in srgb, var(--accent) 9%, transparent)",
+                  stroke: "color-mix(in srgb, var(--accent) 45%, transparent)",
+                  label: "LIMIT ZONE",
+                });
+              }
+            }
+
+            // entry is the boundary the trade lives on: solid when filled at the
+            // market, dashed while a limit still waits for price to come to it.
             rulers.push({
               id: "pos-entry",
               y: yEntry,
               color: "var(--accent)",
               label: "",
-              dashed: true,
+              dashed: isLimit,
             });
             rulers.push({ id: "pos-stop", y: yStop, color: bear, label: "", dashed: true });
             const tagBg = "color-mix(in srgb, var(--surface-1) 64%, transparent)";
-            tags.push({ id: "t-entry", x: right, y: yEntry, text: `ENTRY ${fmt(pos.entry)}`, color: "var(--accent)", bg: tagBg, right: true });
-            tags.push({ id: "t-stop", x: right, y: yStop, text: `SL ${fmt(pos.stop)}`, color: bear, bg: tagBg, right: true });
-            if (yTp1 !== null) {
-              rulers.push({ id: "pos-tp1", y: yTp1, color: bull, label: "", dashed: true });
-              tags.push({ id: "t-tp1", x: right, y: yTp1, text: `TP1 ${fmt(pos.tp1)}`, color: bull, bg: tagBg, right: true });
+            let entryText = `ENTRY ${fmt(pos.entry)}`;
+            if (isLimit) {
+              const spot = typeof pos.spot === "number" && Number.isFinite(pos.spot) && pos.spot > 0 ? pos.spot : null;
+              const away = spot !== null ? (Math.abs(pos.entry - spot) / spot) * 100 : null;
+              const band =
+                pos.entry_band && pos.entry_band[0] !== pos.entry_band[1]
+                  ? `${fmt(Math.min(pos.entry_band[0], pos.entry_band[1]))}–${fmt(Math.max(pos.entry_band[0], pos.entry_band[1]))}`
+                  : null;
+              entryText = band
+                ? `LIMIT ${band}`
+                : `LIMIT ${fmt(pos.entry)}${away !== null && away >= 0.005 ? ` · ${away.toFixed(2)}% away` : ""}`;
             }
-            if (yTp2 !== null) {
-              rulers.push({ id: "pos-tp2", y: yTp2, color: bull, label: "", dashed: true });
-              tags.push({ id: "t-tp2", x: right, y: yTp2, text: `TP2 ${fmt(pos.tp2 ?? 0)}`, color: bull, bg: tagBg, right: true });
+            tags.push({
+              id: "t-entry",
+              x: right,
+              y: yEntry,
+              text: entryText,
+              color: "var(--accent)",
+              bg: isLimit ? "color-mix(in srgb, var(--accent) 18%, var(--surface-1))" : tagBg,
+              right: true,
+            });
+            tags.push({ id: "t-stop", x: right, y: yStop, text: `SL ${fmt(pos.stop)}`, color: bear, bg: tagBg, right: true });
+            for (const target of targets) {
+              if (target.y === null) continue;
+              rulers.push({ id: `pos-tp${target.n}`, y: target.y, color: bull, label: "", dashed: true });
+              tags.push({
+                id: `t-tp${target.n}`,
+                x: right,
+                y: target.y,
+                text: `TP${target.n} ${fmt(target.value)}`,
+                color: bull,
+                bg: tagBg,
+                right: true,
+              });
             }
 
             // The side rides above the topmost tag on the scale edge. It used to
             // sit at the left of the band, where the plan card covers it — a label
             // nobody can see is worse than no label.
-            const topY = Math.min(yEntry, yStop, yReward);
+            const topY = Math.min(
+              yEntry,
+              yStop,
+              yReward,
+              ...targets.map((target) => target.y ?? yReward),
+            );
             tags.push({
               id: "t-side",
               x: right,

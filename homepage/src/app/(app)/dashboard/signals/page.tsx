@@ -39,7 +39,7 @@ export default function SignalsPage() {
       <PageHead
         eyebrow="Signals"
         title="The desk feed"
-        sub="SABAY Engine v10.0 · Every published setup with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
+        sub="SABAY Engine v11.0 · Every published setup with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
         right={
           <Badge tone="jade">
             <Radio className="h-2.5 w-2.5" /> live
@@ -230,8 +230,11 @@ export default function SignalsPage() {
                         </div>
                         {row.exit_policy || row.tp2 != null ? (
                           <p className="px-4 pb-2 font-mono text-[11px] leading-relaxed text-[#7c8794]">
-                            exit: {row.exit_policy ?? "half at TP1, stop to entry, runner to TP2"}
+                            exit: {row.exit_policy ?? "scale out TP1-TP4, runner to TP5"}
                             {row.tp2 != null ? ` · TP2 ${formatPrice(row.tp2, 2)}` : ""}
+                            {row.tp3 != null ? ` · TP3 ${formatPrice(row.tp3, 2)}` : ""}
+                            {row.tp4 != null ? ` · TP4 ${formatPrice(row.tp4, 2)}` : ""}
+                            {row.tp5 != null ? ` · TP5 ${formatPrice(row.tp5, 2)}` : ""}
                             {row.tier_label ? ` · ${row.tier_label}` : ""}
                           </p>
                         ) : null}

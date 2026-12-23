@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Header, Request
 from sqlalchemy import select
@@ -91,6 +91,7 @@ def _create_if_missing(db: DBSession, model: type, values: dict, keys: list[str]
     dialects fall back to a savepoint.
     """
     dialect = db.get_bind().dialect.name
+    dialect_insert: Any
     if dialect == "postgresql":
         from sqlalchemy.dialects.postgresql import insert as dialect_insert
     elif dialect == "sqlite":

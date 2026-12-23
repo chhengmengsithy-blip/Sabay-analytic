@@ -167,8 +167,8 @@ def build(
     ]
 
     last_ms = int(bars[-1]["t"])
-    zones: list[dict[str, Any]] = []
-    lines: list[dict[str, Any]] = []
+    zones: list[dict[str, Any] | None] = []
+    lines: list[dict[str, Any] | None] = []
 
     # ── fair value gaps ────────────────────────────────────────────────
     fvg = (ict.get("fvg") or {})
@@ -323,10 +323,10 @@ def build(
                 )
             )
 
-    zones = [zone for zone in zones if zone and zone.get("from_ms") is not None]
-    zones.sort(key=lambda item: (item["from_ms"], item["id"]))
-    zones = zones[-limit:]
-    lines = [line for line in lines if line]
+    clean_zones = [zone for zone in zones if zone is not None and zone.get("from_ms") is not None]
+    clean_zones.sort(key=lambda item: (item["from_ms"], item["id"]))
+    zones_out = clean_zones[-limit:]
+    lines_out = [line for line in lines if line is not None]
 
     return {
         "available": True,
@@ -336,14 +336,14 @@ def build(
         "as_of_ms": last_ms,
         "last_price": float(bars[-1]["c"]),
         "bars": len(bars),
-        "zones": zones,
-        "lines": lines,
+        "zones": zones_out,
+        "lines": lines_out,
         "summary": {
-            "zones": len(zones),
-            "by_group": _count(zones, "group"),
-            "by_direction": _count([z for z in zones if z["direction"] != "neutral"], "direction"),
-            "lines": len(lines),
-            "invalidated_shown": sum(1 for z in zones if z["invalidated"]),
+            "zones": len(zones_out),
+            "by_group": _count(zones_out, "group"),
+            "by_direction": _count([z for z in zones_out if z["direction"] != "neutral"], "direction"),
+            "lines": len(lines_out),
+            "invalidated_shown": sum(1 for z in zones_out if z["invalidated"]),
         },
         "source": (
             "engines: ict.liquidity + smc.zones + structure.market_structure "

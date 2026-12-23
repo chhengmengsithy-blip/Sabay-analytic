@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DeskShell } from "@/components/app/shell";
+import { BootGate } from "@/components/brand/boot-gate";
 
 export const metadata: Metadata = {
   title: "Desk",
@@ -8,6 +9,8 @@ export const metadata: Metadata = {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <DeskShell>{children}</DeskShell>
+    <BootGate>
+      <DeskShell>{children}</DeskShell>
+    </BootGate>
   );
 }

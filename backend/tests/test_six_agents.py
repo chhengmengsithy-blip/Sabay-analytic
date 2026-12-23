@@ -162,8 +162,10 @@ def test_risk_agent_certifies_a_real_card_with_real_numbers() -> None:
     assert report.entry == card.entry
     assert report.tp1 == card.tp1
     if report.status != "REJECTED":
-        assert report.rr_tp1 is not None and report.rr_tp1 >= 1.0
-        assert (report.tp1 or 0) < (report.tp2 or 0) if card.direction == "BUY" else (report.tp2 or 0) < (report.tp1 or 0)
+        assert report.rr_tp1 is not None and 0.5 <= report.rr_tp1 <= 1.0
+        ladder = [report.tp1, report.tp2, report.tp3, report.tp4, report.tp5]
+        assert all(v is not None for v in ladder)
+        assert ladder == sorted(ladder) if card.direction == "BUY" else ladder == sorted(ladder, reverse=True)
 
 
 # ----------------------------------------------------------- orchestration

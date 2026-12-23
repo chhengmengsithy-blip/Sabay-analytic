@@ -48,6 +48,23 @@ def _downtrend_with_breakdown():
     return bars
 
 
+def _assert_ladder(card):
+    entry, stop = card["entry"], card["stop"]
+    risk = abs(entry - stop)
+    assert risk > 0
+    values = [card[f"tp{i}"] for i in range(1, 6)]
+    if card["direction"] == "BUY":
+        assert stop < entry < values[0] < values[1] < values[2] < values[3] < values[4]
+    else:
+        assert stop > entry > values[0] > values[1] > values[2] > values[3] > values[4]
+    rs = [abs(value - entry) / risk for value in values]
+    assert 0.5 <= rs[0] <= 1.0 + 1e-6
+    assert 1.0 <= rs[1] <= 1.5 + 1e-6
+    assert 1.5 < rs[2] <= 2.0 + 1e-6
+    assert 2.0 < rs[3] <= 2.5 + 1e-6
+    assert 2.5 < rs[4] <= 3.0 + 1e-6
+
+
 def test_a_quiet_market_produces_no_card():
     setup = structural.evaluate(symbol="XAUUSD", timeframe="15m", bars=_series(drift=0.0, wobble=0.05), digits=2)
     assert setup.found is False
@@ -68,13 +85,11 @@ def test_an_uptrend_break_gives_a_long_with_levels_in_order():
     assert card is not None
     assert card["direction"] == "BUY"
     assert card["trigger"] == "breakout"
-    assert card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
+    _assert_ladder(card)
     risk = card["entry"] - card["stop"]
     assert card["tp1"] - card["entry"] == round(risk * structural.TP1_R, 2) or abs(
         (card["tp1"] - card["entry"]) / risk - structural.TP1_R
     ) < 0.02
-    # TP1 must clear the desk's 1:1.5 floor even after rounding to 2 digits.
-    assert (card["tp1"] - card["entry"]) / risk >= 1.5
 
 
 def test_a_downtrend_break_gives_a_short_with_levels_in_order():
@@ -182,8 +197,7 @@ def test_a_flat_series_publishes_a_momentum_plan_that_admits_it():
     assert card["quality"] == "low"
     assert card["trigger"] in {"momentum", "breakout"}
     assert card["stop"] != card["entry"]
-    risk = abs(card["entry"] - card["stop"])
-    assert abs(card["tp1"] - card["entry"]) / risk >= 1.5
+    _assert_ladder(card)
 
 
 def test_the_ladder_needs_far_fewer_bars_than_the_strict_gate():
@@ -219,7 +233,7 @@ def test_a_series_with_no_volatility_still_gets_a_sized_plan():
     assert card["stop"] != card["entry"]
     risk = abs(card["entry"] - card["stop"])
     assert risk > 0
-    assert abs(card["tp1"] - card["entry"]) / risk >= 1.5
+    _assert_ladder(card)
 
 
 def test_the_floor_quotes_from_a_price_and_a_volatility_alone():
@@ -243,7 +257,7 @@ def test_repair_moves_the_entry_to_the_price_and_keeps_the_risk():
     assert abs(moved["entry"] - (card["entry"] + 12.0)) <= 1e-9
     risk = abs(moved["entry"] - moved["stop"])
     assert risk >= 0.8 * 2.0 - 1e-9
-    assert (moved["tp1"] - moved["entry"]) / risk >= 1.5
+    _assert_ladder(moved)
 
 
 def test_every_rung_has_a_label_and_a_quality():
@@ -343,7 +357,52 @@ def test_a_clean_pullback_rejection_is_trade_ready_and_scored():
     assert "grade" in text
 
 
-def test_a_breakout_continuation_is_priced_but_not_trade_ready():
+def _calm_pullback_series():
+    """A calm uptrend that sits near the mean without firing a trigger."""
+    bars = []
+    price = 3700.0
+    ts = 1_700_000_000_000
+    for index in range(300):
+        wave = math.sin(index / 2.3) * 1.5 + math.sin(7 + index / 5.0) * 0.54
+        open_ = price
+        close = price + 0.03 + wave * 0.3
+        high = max(open_, close) + abs(wave) * 0.3 + 0.2
+        low = min(open_, close) - abs(wave) * 0.3 - 0.2
+        bars.append(
+            {"t": ts + index * 900_000, "o": round(open_, 2), "h": round(high, 2), "l": round(low, 2), "c": round(close, 2)}
+        )
+        price = close
+    _, htf = _healthy_rejection_series()
+    return bars, htf
+
+
+def test_a_strong_htf_aligned_pullback_limit_is_trade_ready():
+    """v11: a B+ pullback limit waiting at the 20 EMA is trade-ready when the HTF agrees."""
+    bars, htf = _calm_pullback_series()
+    setup = structural.evaluate_any(symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=htf)
+    assert setup.found is True and setup.tier == structural.TIER_PULLBACK, setup.reason
+    card = setup.card
+    assert card is not None
+    assert card["order_type"] == "LIMIT"
+    assert card["strength_score"] >= structural.MIN_TRADE_READY_STRENGTH
+    assert card["trade_ready"] is True
+    assert card["pullback_ready"] is True
+    assert card["gated_ready"] is False
+    assert card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
+
+
+def test_a_pullback_limit_without_higher_timeframe_agreement_stays_a_plan():
+    bars, _ = _calm_pullback_series()
+    setup = structural.evaluate_any(symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=[])
+    assert setup.found is True and setup.tier == structural.TIER_PULLBACK, setup.reason
+    card = setup.card
+    assert card is not None
+    assert card["pullback_ready"] is False
+    assert card["trade_ready"] is False
+
+
+def test_a_breakout_is_trade_ready_only_at_grade_b_or_better():
+    """v11: a breakout continuation is trade-ready when the read grades B+ (60)."""
     import copy
 
     bars, htf = _healthy_rejection_series()
@@ -366,12 +425,15 @@ def test_a_breakout_continuation_is_priced_but_not_trade_ready():
     assert card is not None
     assert card["trigger"] == "breakout"
     assert card["trigger_ready"] is False
-    assert card["trade_ready"] is False
+    strong = card["strength_score"] >= structural.MIN_TRADE_READY_STRENGTH
+    assert card["trade_ready"] is strong
     assert card["entry"] > 0 and card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
-    assert any("breakout continuation entry" in warning.lower() for warning in card["warnings"])
+    if not strong:
+        assert any("breakout continuation entry" in warning.lower() for warning in card["warnings"])
 
 
-def test_contracting_volatility_is_priced_but_not_trade_ready():
+def test_contracting_volatility_is_a_caution_not_a_blocker():
+    """v11: a contracting ATR is warned about, no longer a hard veto on trade_ready."""
     import copy
 
     bars, htf = _healthy_rejection_series()
@@ -389,9 +451,10 @@ def test_contracting_volatility_is_priced_but_not_trade_ready():
     assert card is not None
     assert card["atr_ratio"] < structural.MIN_VOLATILITY_RATIO
     assert card["volatility_expanding"] is False
-    assert card["trade_ready"] is False
-    assert card["entry"] > 0 and card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
     assert any("contracting" in warning.lower() for warning in card["warnings"])
+    assert card["entry"] > 0 and card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
+    # The rejection rule and the safety bands still decide trade_ready.
+    assert card["trade_ready"] is True
 
 
 def test_a_mature_trend_above_the_adx_cap_is_priced_but_not_trade_ready():

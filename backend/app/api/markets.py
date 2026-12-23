@@ -273,6 +273,9 @@ def market_plan(
             "stop": decision.get("stop"),
             "tp1": decision.get("tp1"),
             "tp2": decision.get("tp2"),
+            "tp3": decision.get("tp3"),
+            "tp4": decision.get("tp4"),
+            "tp5": decision.get("tp5"),
             "rr": decision.get("rr"),
             "tier": decision.get("tier"),
             "tier_label": decision.get("tier_label"),
@@ -643,8 +646,11 @@ def read(
     stop_dist = round(atr * 1.5 * risk_mult, info.digits)
     entry = round(last, info.digits)
     stop = round(entry - stop_dist if direction == "BUY" else entry + stop_dist, info.digits)
-    tp1 = round(entry + stop_dist * 1.5 if direction == "BUY" else entry - stop_dist * 1.5, info.digits)
-    tp2 = round(entry + stop_dist * 2.5 if direction == "BUY" else entry - stop_dist * 2.5, info.digits)
+    from app.engines.targets import TP_R, ladder_prices
+
+    tp1, tp2, tp3, tp4, tp5 = (
+        round(value, info.digits) for value in ladder_prices(direction, entry, stop_dist, TP_R)
+    )
 
     factors = [
         {"name": "Trend alignment", "met": bullish == (last > ema20), "value": round(ema20, info.digits)},
@@ -661,7 +667,8 @@ def read(
     read_text = (
         f"{info.label} is {'above' if bullish else 'below'} its 50-EMA on {tf}; RSI {rsi:.0f} and ATR "
         f"{atr:.{info.digits}f}. A {direction} at {entry} risks {stop_dist:.{info.digits}f} to the stop, "
-        f"with targets at {tp1} and {tp2}. {met}/{len(factors)} rules agree."
+        f"with targets TP1 {tp1}, TP2 {tp2}, TP3 {tp3}, TP4 {tp4} and TP5 {tp5}. "
+        f"{met}/{len(factors)} rules agree."
     )
 
     return {
@@ -675,7 +682,10 @@ def read(
             "stop": stop,
             "tp1": tp1,
             "tp2": tp2,
-            "rr": round(abs(tp1 - entry) / max(stop_dist, 1e-9), 2),
+            "tp3": tp3,
+            "tp4": tp4,
+            "tp5": tp5,
+            "rr": round(abs(tp5 - entry) / max(stop_dist, 1e-9), 2),
             "factors": factors,
             "factors_met": met,
             "factors_total": len(factors),
@@ -774,9 +784,9 @@ async def stream(
 
     async def events():
         last_tick = -1
-        last_candle = None
+        last_candle: tuple[Any, ...] | None = None
         last_status = None
-        last_snapshot = None
+        last_snapshot: tuple[Any, Any, Any, Any] | None = None
         heartbeat = 0.0
         try:
             while True:
@@ -825,13 +835,13 @@ async def stream(
                     series = feed.biquote.bars(tf, 2, symbol=info.id)
                     if series is not None:
                         candles = series["candles"]
-                        key = (
+                        candle_key = (
                             len(candles),
                             candles[-1]["t"] if candles else None,
                             series["forming"]["t"] if series["forming"] else None,
                         )
-                        if key != last_candle:
-                            last_candle = key
+                        if candle_key != last_candle:
+                            last_candle = candle_key
                             payload = {
                                 "symbol": info.id,
                                 "timeframe": tf,
@@ -864,14 +874,14 @@ async def stream(
                     # Polled symbols often have nothing new between loops; only
                     # send when the price, provider timestamp or bar actually
                     # changed so idle viewers do not re-render twice a second.
-                    key = (
+                    snapshot_key = (
                         payload["ts"],
                         payload["mid"],
                         payload["candle"]["t"] if payload["candle"] else None,
                         payload["forming"]["t"] if payload["forming"] else None,
                     )
-                    if key != last_snapshot:
-                        last_snapshot = key
+                    if snapshot_key != last_snapshot:
+                        last_snapshot = snapshot_key
                         yield f"event: snapshot\ndata: {json.dumps(payload)}\n\n".encode()
 
                 heartbeat += 0.5

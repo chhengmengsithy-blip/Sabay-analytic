@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-VERSION = "10.1.0"
+VERSION = "11.0.0"
 
 #: Roles that produce a directional call and therefore need the full rubric.
 DIRECTIONAL_ROLES = frozenset(
@@ -1518,6 +1518,89 @@ SKILLS: tuple[Skill, ...] = (
         roles=tuple(CONTEXT_ROLES),
         check="context",
     ),
+    _s(
+        id="trading_knowledge_retrieval",
+        name="Trading knowledge retrieval",
+        purpose="Use the curated desk knowledge library as reasoning lenses, never as evidence of the current market.",
+        rules=(
+            "Cite a knowledge entry id in knowledge_refs only when it actually shaped your reasoning; "
+            "never invent a knowledge id and never cite an entry you did not use.",
+            "Knowledge entries describe mechanics and failure modes, not today's price: an entry can "
+            "structure a hypothesis but never substitutes for a supplied engine reading or level.",
+            "When a knowledge entry conflicts with the supplied evidence, the live evidence wins and "
+            "the conflict is stated; when data needed by the entry (e.g. real volume) is missing, say so.",
+            "Prefer the entry matched to this regime, timeframe and asset; do not quote generic "
+            "textbook rules as if they were measured probabilities.",
+        ),
+        roles=("chart_analyst", "technical_analyst", "ict_analyst", "structure_analyst",
+               "macro_analyst", "sentiment_analyst", "critic", "decision_maker"),
+        check="knowledge",
+    ),
+    _s(
+        id="orderflow_absorption_and_traps",
+        name="Order-flow absorption and traps",
+        purpose="Distinguish real participation from trapped aggression without inventing tape data.",
+        rules=(
+            "Absorption needs effort without result (volume/delta/aggression high, price progress "
+            "small); if volume or bid/ask data was not supplied, label the read unavailable instead of guessing.",
+            "A single absorption bar is a hypothesis; require a closed-bar confirmation (rejection, "
+            "engulfing close, failure to extend) before pricing a trade.",
+            "Place the invalidation beyond the absorbed extreme, never inside the noise of the trap bar; "
+            "if that distance breaks the stop band or payoff floor, answer NO_SETUP.",
+            "Volume proxies (tick volume, synthetic candle volume) must be labelled as proxies and "
+            "cannot carry the same confidence as exchange or futures volume.",
+        ),
+        roles=("technical_analyst", "ict_analyst", "chart_analyst", "critic", "decision_maker"),
+    ),
+    _s(
+        id="drawdown_recovery_and_ruin",
+        name="Drawdown recovery and ruin math",
+        purpose="Size for survival through normal losing streaks, not just for the average trade.",
+        rules=(
+            "Recovering a drawdown needs a larger gain than the loss; never increase size to recover "
+            "losses, average down, or use martingale sizing.",
+            "A losing streak of length k is normal even for a positive-expectancy system; check that "
+            "risk per trade, daily loss budget and correlated cluster risk survive it.",
+            "Use fractional Kelly at most, with estimation error and payoff uncertainty discounted; "
+            "when edge is unmeasured, default to fixed-fractional risk within the supplied budget.",
+            "Correlated positions count as one trade for risk; if combined cluster risk exceeds the "
+            "budget, refuse the new trade or explicitly cut size.",
+        ),
+        roles=("risk_analyst", "portfolio", "technical_analyst", "critic", "decision_maker"),
+    ),
+    _s(
+        id="multi_factor_signal_combination",
+        name="Multi-factor signal combination",
+        purpose="Combine independent evidence with measured weights instead of counting correlated indicators.",
+        rules=(
+            "Count independent facts by detector/concept, not by strategy name: two oscillators on the "
+            "same closes are one measurement, while structure, liquidity and momentum can be three.",
+            "Weight each factor by measured reliability and sample size when supplied; unseen or "
+            "small-sample factors stay near neutral rather than dominating.",
+            "Opposing high-weight evidence lowers confidence or forces NO_SETUP; never average a "
+            "contradiction away or hide it in a single confidence number.",
+            "Require at least one structural factor for a directional trade; breadth of indicators "
+            "alone is not a substitute for structure.",
+        ),
+        roles=("technical_analyst", "structure_analyst", "critic", "decision_maker"),
+        check="confluence",
+    ),
+    _s(
+        id="trade_journal_attribution",
+        name="Trade journal attribution",
+        purpose="Separate process quality from outcome luck so the learning loop learns the right thing.",
+        rules=(
+            "Attribute a result to entry, stop placement, target, management, regime fit or data "
+            "quality using the stored publication snapshot and MFE/MAE — never rewrite the pre-trade story.",
+            "A good outcome from a broken process is a warning, not validation; a stop-out from a "
+            "valid process is not a mistake to fix.",
+            "Do not promote a rule change from a single trade or a small sample; require adequate "
+            "sample size and out-of-sample evidence, and state the sample behind any lesson.",
+            "Record the strongest counter-case and what would have changed the decision so future "
+            "reviews can measure whether the process or the market changed.",
+        ),
+        roles=("critic", "decision_maker", "technical_analyst", "risk_analyst"),
+    ),
 )
 
 #: Hard rules repeated at the top of every role's block; they outrank any playbook.
@@ -1741,6 +1824,7 @@ def check_decision(
     payload: dict[str, Any],
     *,
     allowed_evidence: set[str] | None = None,
+    allowed_knowledge: set[str] | None = None,
     min_reward_risk: float = 1.35,
 ) -> list[str]:
     """Audit a decision payload against the mechanical parts of the rubric.
@@ -1812,7 +1896,8 @@ def check_decision(
 
     # --- publication gate echoed by the model ------------------------------
     if side in {"BUY", "SELL"}:
-        data_quality = payload.get("data_quality") if isinstance(payload.get("data_quality"), dict) else {}
+        raw_quality = payload.get("data_quality")
+        data_quality: dict[str, Any] = raw_quality if isinstance(raw_quality, dict) else {}
         usable = data_quality.get("usable", payload.get("data_usable"))
         stale = data_quality.get("stale", payload.get("stale"))
         status = str(data_quality.get("data_status") or payload.get("data_status") or "").upper()
@@ -1846,6 +1931,25 @@ def check_decision(
         if unknown:
             violations.append(f"ungrounded_evidence: {', '.join(sorted(unknown)[:3])}")
     unique_refs = list(dict.fromkeys(refs))
+    # --- knowledge citations: only real desk-library entries may be cited ------
+    knowledge_refs = payload.get("knowledge_refs") or []
+    if isinstance(knowledge_refs, str):
+        knowledge_refs = [knowledge_refs]
+    if isinstance(knowledge_refs, (list, tuple)):
+        cited = [str(item).strip() for item in knowledge_refs if str(item).strip()]
+        if cited:
+            from app.engines.llm.knowledge import get_entry
+
+            unknown_knowledge = [
+                ref
+                for ref in cited
+                if (allowed_knowledge is not None and ref not in allowed_knowledge)
+                or get_entry(ref) is None
+            ]
+            if unknown_knowledge:
+                violations.append(
+                    f"ungrounded_knowledge: {', '.join(sorted(set(unknown_knowledge))[:3])}"
+                )
     try:
         confidence_value = float(payload["confidence"]) if payload.get("confidence") is not None else None
     except (TypeError, ValueError):
@@ -1873,9 +1977,13 @@ def check_decision(
     ):
         violations.append("overconfident_with_warnings")
     if side in {"BUY", "SELL"} and str(payload.get("entry_type") or "MARKET").upper() != "LIMIT":
+        _extension: float | None = None
+        _rsi: float | None = None
         try:
-            _extension = float(payload.get("extension_atr")) if payload.get("extension_atr") is not None else None
-            _rsi = float(payload.get("rsi14")) if payload.get("rsi14") is not None else None
+            raw_extension = payload.get("extension_atr")
+            raw_rsi = payload.get("rsi14")
+            _extension = float(raw_extension) if raw_extension is not None else None
+            _rsi = float(raw_rsi) if raw_rsi is not None else None
         except (TypeError, ValueError):
             _extension, _rsi = None, None
         if (

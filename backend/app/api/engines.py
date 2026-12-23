@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -142,6 +142,65 @@ def llm_skills() -> dict[str, Any]:
     from app.engines.llm.skills import registry_snapshot
 
     return {"ok": True, "data": registry_snapshot()}
+
+
+@router.get("/llm/knowledge")
+def llm_knowledge(category: str | None = Query(default=None)) -> dict[str, Any]:
+    """Curated trading knowledge library (read-only, no market data)."""
+    from app.engines.llm import knowledge as trading_knowledge
+
+    entries = trading_knowledge.all_entries()
+    if category:
+        entries = [entry for entry in entries if entry.category == category]
+    return {
+        "ok": True,
+        "data": {
+            **trading_knowledge.stats(),
+            "entries": [entry.to_dict() for entry in entries],
+        },
+    }
+
+
+@router.get("/llm/knowledge/retrieve")
+def llm_knowledge_retrieve(
+    symbol: str | None = Query(default=None),
+    timeframe: str | None = Query(default=None),
+    regime: str | None = Query(default=None),
+    asset_class: str | None = Query(default=None),
+    limit: int = Query(default=5, ge=1, le=12),
+) -> dict[str, Any]:
+    """Deterministic just-in-time retrieval for one market context."""
+    from app.engines.llm import knowledge as trading_knowledge
+
+    picked = trading_knowledge.retrieve(
+        symbol=symbol,
+        timeframe=timeframe,
+        regime=regime,
+        asset_class=asset_class,
+        limit=limit,
+    )
+    return {
+        "ok": True,
+        "data": {
+            "entries": [entry.to_dict() for entry in picked],
+            "prompt": trading_knowledge.prompt_block(
+                symbol=symbol, timeframe=timeframe, regime=regime, asset_class=asset_class, limit=limit
+            ),
+        },
+    }
+
+
+@router.get("/llm/knowledge/{entry_id}")
+def llm_knowledge_entry(entry_id: str) -> dict[str, Any]:
+    from app.engines.llm import knowledge as trading_knowledge
+
+    entry = trading_knowledge.get_entry(entry_id)
+    if entry is None:
+        return {
+            "ok": False,
+            "error": {"code": "not_found", "message": f"no knowledge entry {entry_id!r}"},
+        }
+    return {"ok": True, "data": entry.to_dict()}
 
 
 @router.get("/llm/providers")
@@ -332,13 +391,13 @@ def validate_plan_endpoint(body: PlanValidationIn, user: CurrentUser) -> dict[st
 def validate_portfolio(body: PortfolioCheckIn, user: CurrentUser) -> dict[str, Any]:
     """Check one candidate trade against correlated-cluster and total risk caps."""
     try:
-        config = PortfolioConfig(**(body.limits or {})) if body.limits else PortfolioConfig()
+        config = PortfolioConfig(**cast(Any, body.limits)) if body.limits else PortfolioConfig()
         config.validate()
     except (TypeError, ValueError) as exc:
         raise ApiError("bad_request", f"invalid portfolio limits: {exc}") from exc
     result = validate_portfolio_exposure(
         new_position={"symbol": body.symbol, "side": body.side, "risk_percent": body.risk_percent},
-        open_positions=body.open_positions,
+        open_positions=cast(Any, body.open_positions),
         config=config,
     )
     return {"ok": True, "data": result}

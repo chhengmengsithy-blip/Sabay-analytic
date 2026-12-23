@@ -90,11 +90,19 @@ def _user_out_full(db, user: User) -> UserOut:
 
 def _issue(response: Response, db, user: User, request: Request) -> UserOut:
     token = new_token()
+    issued_at = now_ms()
+    ip = client_ip(request)
+    # Admin visibility: the latest sign-in address and timestamp, and the first
+    # address the account was seen from. Kept off public responses.
+    user.last_ip = ip
+    user.last_seen_at = issued_at
+    if not user.signup_ip:
+        user.signup_ip = ip
     db.add(
         AuthSession(
             token_hash=token_hash(token),
             user_id=user.id,
-            created_at=now_ms(),
+            created_at=issued_at,
             expires_at=session_expiry_ms(),
             user_agent=(request.headers.get("user-agent") or "")[:200] or None,
         )
@@ -207,6 +215,9 @@ def register(body: RegisterIn, response: Response, request: Request, db: DB):
         # Google sign-ups are verified by Google; legacy accounts keep their
         # stored flag.
         email_verified=False,
+        signup_ip=client_ip(request),
+        last_ip=client_ip(request),
+        last_seen_at=now,
         created_at=now,
     )
     db.add(user)

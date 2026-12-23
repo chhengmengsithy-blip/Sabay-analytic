@@ -239,8 +239,12 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
                         abs(card["tp1"] - card["entry"]) / max(abs(card["entry"] - card["stop"]), 1e-9), 2
                     ),
                     "family": row.get("family"),
+                    "tp1": card["tp1"],
                     "tp2": card["tp2"],
-                    "exit_policy": "half at TP1, stop to entry, runner to TP2",
+                    "tp3": card.get("tp3"),
+                    "tp4": card.get("tp4"),
+                    "tp5": card.get("tp5"),
+                    "exit_policy": "scale out TP1-TP4, runner to TP5",
                     "tier": gated.tier,
                     "tier_label": structural.TIER_LABELS.get(gated.tier, gated.tier),
                     "strength": card.get("strength_score"),

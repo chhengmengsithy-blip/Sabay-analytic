@@ -89,7 +89,7 @@ def test_no_proposal_means_the_desk_entry_and_no_note():
 
 
 def test_a_refused_read_has_no_level_at_all():
-    level, order_type, notes = resolve(decision="NO_SETUP")
+    level, order_type, _notes = resolve(decision="NO_SETUP")
     assert level is None
     assert order_type == "NONE"
 
@@ -158,7 +158,7 @@ class _Router:
     def __init__(self, payload: str) -> None:
         self.payload = payload
 
-    async def complete(self, request):  # noqa: D401 - test double
+    async def complete(self, request):
         class _Response:
             text = self.payload
             provider = "fake"

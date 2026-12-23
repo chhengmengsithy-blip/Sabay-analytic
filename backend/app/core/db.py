@@ -115,6 +115,12 @@ _ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
     # Added with plan enforcement on the terminal: the read a plan last paid for,
     # so refreshing the same bar does not burn a second signal.
     ("usage_daily", "last_signal_key", "VARCHAR(64)"),
+    # Staff-approved AI credit requests add to this day's credit ceiling only.
+    ("usage_daily", "credits_bonus", "INTEGER NOT NULL DEFAULT 0"),
+    # Admin visibility: signup address and latest sign-in address/timestamp.
+    ("users", "signup_ip", "VARCHAR(64)"),
+    ("users", "last_ip", "VARCHAR(64)"),
+    ("users", "last_seen_at", "INTEGER"),
     # Added with self-learning memory: a stable key per derived lesson.
     ("engine_lessons", "dedupe_key", "VARCHAR(120)"),
     # Provenance of a graded signal. Demo/seed history must never drive the desk's
@@ -131,6 +137,16 @@ _ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
     # settled. Nullable: historical rows stay unknown rather than being invented.
     ("signals", "mfe_r", "FLOAT"),
     ("signals", "mae_r", "FLOAT"),
+    # Five-target ladder (TP3-TP5); legacy rows stay NULL and are derived on read.
+    ("cards", "tp3", "FLOAT"),
+    ("cards", "tp4", "FLOAT"),
+    ("cards", "tp5", "FLOAT"),
+    ("trades", "tp3", "FLOAT"),
+    ("trades", "tp4", "FLOAT"),
+    ("trades", "tp5", "FLOAT"),
+    ("agent_reads", "tp3", "FLOAT"),
+    ("agent_reads", "tp4", "FLOAT"),
+    ("agent_reads", "tp5", "FLOAT"),
     # Added with per-milestone results: which outcome was already announced.
     ("signals", "result_state", "VARCHAR(16)"),
     # Added with the profile page: the account logo is a preset id, not a URL.

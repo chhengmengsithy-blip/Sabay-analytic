@@ -20,7 +20,6 @@ import {
   CandleChart,
   type Candle,
   type ChartEvent,
-  type ChartLevel,
   type ChartMarker,
   type ChartPosition,
   type ChartZoneLine,
@@ -29,10 +28,11 @@ import { ageLabel, badgeClass, describeFeed, fetchSmdiCandles, utcClock, type Fe
 import { useSmdiStream } from "@/lib/use-smdi-stream";
 import { useLiveFeed } from "@/lib/use-live-feed";
 import { MarketWatch, type WatchItem } from "@/components/app/terminal/market-watch";
+import { MarketStrip } from "@/components/app/terminal/market-strip";
 import { TradingViewLogo } from "@/components/app/terminal/tradingview-logo";
 import { AnalysisDock, type ScanRow, type ScanState } from "@/components/app/terminal/analysis-dock";
 import { LlmReasoning, type AiVerdict } from "@/components/app/terminal/llm-scan";
-import { NoPositionCard, PositionCard } from "@/components/app/terminal/position-card";
+import { NoPositionCard, PlanOnlyCard, PositionCard } from "@/components/app/terminal/position-card";
 import { ScanPanel, type ScanStage } from "@/components/app/terminal/scan-panel";
 import { fmtChange, fmtPrice, useLiveMarket } from "@/lib/market";
 import { isNoSetup } from "@/lib/analysis-types";
@@ -91,6 +91,17 @@ const GLYPH: Record<string, string> = {
 };
 
 const EXTRA_LABEL: Record<string, string> = { USO: "USOIL" };
+
+/** Asset class for a caller-supplied contract spec (only used when sizing fields are filled). */
+const ASSET_CLASS: Record<string, string> = {
+  XAUUSD: "metals",
+  BTCUSDT: "crypto",
+  ETHUSDT: "crypto",
+  EURUSD: "forex",
+  GBPUSD: "forex",
+  NAS100: "indices",
+  USO: "commodities",
+};
 
 /**
  * Buy/sell boxes straight from the bars on screen: a 9/21 EMA cross, marked with
@@ -256,6 +267,43 @@ export default function TerminalPage() {
   // width, target multiples and how long a setup stays valid.
   const [profile, setProfile] = useState<"low" | "medium" | "high">("medium");
   const [style, setStyle] = useState<"scalper" | "intraday" | "swing">("intraday");
+  // Optional position-sizing inputs. Nothing is sent unless the trader fills them:
+  // the desk never invents a balance or broker contract specification.
+  const [sizingOpen, setSizingOpen] = useState(false);
+  const [sizingFields, setSizingFields] = useState({
+    balance: "",
+    risk_percent: "",
+    contract_size: "",
+    tick_size: "",
+    tick_value: "",
+    min_lot: "0.01",
+    lot_step: "0.01",
+  });
+  const sizingRequest = useMemo(() => {
+    const num = (value: string): number | null => {
+      const parsed = Number(value);
+      return value.trim() !== "" && Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    };
+    const balance = num(sizingFields.balance);
+    const riskPercent = num(sizingFields.risk_percent);
+    const contractSize = num(sizingFields.contract_size);
+    const tickSize = num(sizingFields.tick_size);
+    const tickValue = num(sizingFields.tick_value);
+    const account = balance !== null && riskPercent !== null ? { balance, risk_percent: riskPercent } : null;
+    const contract =
+      contractSize !== null && tickSize !== null && tickValue !== null
+        ? {
+            symbol,
+            asset_class: ASSET_CLASS[symbol] ?? "forex",
+            contract_size: contractSize,
+            tick_size: tickSize,
+            tick_value: tickValue,
+            min_lot: num(sizingFields.min_lot) ?? 0.01,
+            lot_step: num(sizingFields.lot_step) ?? 0.01,
+          }
+        : null;
+    return { account, contract, ready: Boolean(account && contract) };
+  }, [sizingFields, symbol]);
   const ict = useIctAnnotations(symbol, timeframe, showIct);
 
   // The chart draws four things and nothing else: fair value gaps, order blocks,
@@ -488,7 +536,15 @@ export default function TerminalPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           cache: "no-store",
-          body: JSON.stringify({ symbol, timeframe: tf, risk: scan.risk, profile, style }),
+          body: JSON.stringify({
+            symbol,
+            timeframe: tf,
+            risk: scan.risk,
+            profile,
+            style,
+            account: sizingRequest.account,
+            contract: sizingRequest.contract,
+          }),
         });
         const startBody = await started.json();
         if (!startBody?.ok) throw new Error(startBody?.error?.message ?? "six-agent analysis unavailable");
@@ -536,7 +592,7 @@ export default function TerminalPage() {
         setAgentsBusy(false);
       }
     },
-    [symbol, scan.risk],
+    [symbol, scan.risk, profile, style, sizingRequest],
   );
 
   const analyze = useCallback(
@@ -774,6 +830,9 @@ export default function TerminalPage() {
       stop: execution.stop as number,
       tp1: execution.tp1 as number,
       tp2: execution.tp2 as number,
+      tp3: execution.tp3 ?? null,
+      tp4: execution.tp4 ?? null,
+      tp5: execution.tp5 ?? null,
       rr: execution.rr ?? 0,
       kind: execution.kind,
       zone: execution.entry_zone ?? null,
@@ -786,7 +845,11 @@ export default function TerminalPage() {
   // Focus mode unmounts the dock: there is no report to wait for then, and no
   // "working" line on screen either.
   const scanSettled = scanPhase === "done" && (focus || !aiScanning);
-  const signalReady = tradeable && scanSettled;
+  const planReady = tradeable && scanSettled;
+  // Only a trade-ready read is presented as a signal. Everything else is a plan:
+  // a "wait for the pullback" plan shown with the signal card is how a weak read
+  // gets read as an entry.
+  const signalReady = planReady && decision?.trade_ready === true;
   // One flag for "work is happening", whatever half of it: the engines, the six
   // agents, or the written read the dock runs afterwards.
   const scanActive =
@@ -840,7 +903,17 @@ export default function TerminalPage() {
     };
   }, [aiVerdict, digits]);
 
-  const planEntry = modelLimit?.entry ?? decision?.entry ?? 0;
+  // One set of levels for the card, the chart and the dock. The card engine's
+  // resting plan (executionPlan) wins when it exists; a validated model limit
+  // keeps the card's stop and targets; otherwise the read's own decision is used.
+  const spot = quote?.price ?? payload?.candles.at(-1)?.c ?? null;
+  const planEntry = modelLimit?.entry ?? executionPlan?.entry ?? decision?.entry ?? 0;
+  const planStop = modelLimit ? (decision?.stop ?? 0) : (executionPlan?.stop ?? decision?.stop ?? 0);
+  const planTp1 = modelLimit ? (decision?.tp1 ?? 0) : (executionPlan?.tp1 ?? decision?.tp1 ?? 0);
+  const planTp2 = modelLimit ? (decision?.tp2 ?? 0) : (executionPlan?.tp2 ?? decision?.tp2 ?? 0);
+  const planTp3 = executionPlan?.tp3 ?? decision?.tp3 ?? null;
+  const planTp4 = executionPlan?.tp4 ?? decision?.tp4 ?? null;
+  const planTp5 = executionPlan?.tp5 ?? decision?.tp5 ?? null;
   const planOrderType: "MARKET" | "LIMIT" | "NONE" =
     modelLimit?.order_type ??
     (executionPlan?.kind === "RESTING"
@@ -849,29 +922,69 @@ export default function TerminalPage() {
         ? "MARKET"
         : (decision?.order_type ?? "NONE"));
 
+  // The band a resting limit was armed in, when the engine gave one: drawn as a
+  // shaded zone on the chart; the exact entry line still sits inside it.
+  const limitBand = useMemo<[number, number] | null>(() => {
+    if (planOrderType !== "LIMIT") return null;
+    const zone = executionPlan?.zone;
+    if (zone && Number.isFinite(zone[0]) && Number.isFinite(zone[1]) && zone[0] !== zone[1]) return zone;
+    const dz = decision?.entry_zone;
+    if (dz && Number.isFinite(dz.top) && Number.isFinite(dz.bottom) && dz.top !== dz.bottom) {
+      return [Math.min(dz.top, dz.bottom), Math.max(dz.top, dz.bottom)];
+    }
+    return null;
+  }, [planOrderType, executionPlan, decision]);
+
+  const positionPlan = planReady && decision
+    ? {
+        side: side as "LONG" | "SHORT",
+        symbol,
+        timeframe,
+        entry: planEntry,
+        stop: planStop,
+        tp1: planTp1,
+        tp2: planTp2,
+        tp3: planTp3,
+        tp4: planTp4,
+        tp5: planTp5,
+        rr: executionPlan?.rr || decision.rr,
+        confidence: decision.confidence ?? 0,
+        digits,
+        spot,
+        orderKind: (executionPlan?.kind ?? reasoning?.execution?.kind ?? null) as
+          | "TRADE_NOW"
+          | "RESTING"
+          | "PLAN"
+          | null,
+        orderType: planOrderType,
+        entryZone: limitBand,
+        tierLabel: decision.tier_label ?? null,
+        engineLabel: decision.engine_label ?? "SABAY Engine v11.0",
+        grade: decision.grade ?? null,
+        strength: decision.strength ?? null,
+        tradeReady: decision.trade_ready ?? null,
+        warnings: decision.warnings ?? [],
+        exitPolicy: "scale out TP1-TP4, runner to TP5",
+      }
+    : null;
+
   const chartPosition: ChartPosition | null = signalReady
     ? {
         side: side as "LONG" | "SHORT",
         entry: planEntry,
-        stop: decision!.stop,
-        tp1: decision!.tp1,
-        tp2: decision!.tp2,
+        stop: planStop,
+        tp1: planTp1,
+        tp2: planTp2,
+        tp3: planTp3,
+        tp4: planTp4,
+        tp5: planTp5,
         digits,
         from_ms: reasoning?.computed_at ?? null,
+        order_type: planOrderType === "LIMIT" ? "LIMIT" : planOrderType === "MARKET" ? "MARKET" : null,
+        entry_band: limitBand,
+        spot,
       }
     : null;
-  const levels: ChartLevel[] = signalReady
-    ? [
-        {
-          price: planEntry,
-          label: modelLimit ? "LIMIT" : "ENTRY",
-          tone: decision!.direction === "BUY" ? "long" : "short",
-        },
-        { price: decision!.stop, label: "STOP", tone: "stop" },
-        { price: decision!.tp1, label: "TP1", tone: "tp" },
-        { price: decision!.tp2, label: "TP2", tone: "tp" },
-      ]
-    : [];
 
   // Buy / sell labels on the bars: the current signal plate plus throttled session
   // scans and the EMA20/50 trend boxes. Opposite-side plates closer than 4 bars to
@@ -919,7 +1032,6 @@ export default function TerminalPage() {
       .map((event) => ({ t: event.ts, text: event.short || event.title.slice(0, 8), impact: event.impact }));
   }, [events, candles]);
 
-  const spot = quote?.price ?? payload?.candles.at(-1)?.c ?? null;
   const ageSeconds = quote && now ? Math.max(0, Math.round((now - quote.ts) / 1000)) : null;
 
   const deskNote = !calendarOk
@@ -928,7 +1040,11 @@ export default function TerminalPage() {
       ? `Best setup: ${bestNote.side === "NO_TRADE" || bestNote.side === "NO_SETUP" ? "no setup" : bestNote.side} on ${bestNote.timeframe} · ${Math.round(
           bestNote.confidence * 100,
         )}% · ${bestNote.engine === "llm" ? bestNote.provider : "deterministic score"}`
-      : tradeable
+      : planReady && decision
+        ? signalReady
+          ? `${decision.direction} read on ${symbol} ${timeframe} · ${decision.confidence}% confidence.`
+          : `No trade-ready signal on ${symbol} ${timeframe} — ${decision.grade ? `grade ${decision.grade} · ` : ""}${decision.tier_label ?? "plan only"}.`
+        : tradeable
         ? `${decision!.direction} read on ${symbol} ${timeframe} · ${decision!.confidence}% confidence.`
         : reasoning
           ? `No tradable setup on ${symbol} ${timeframe} — the desk waits for the evidence.`
@@ -949,9 +1065,9 @@ export default function TerminalPage() {
           selected={symbol}
           onSelect={setSymbol}
           live={market.live}
-          deskState={signalReady ? "READY" : tradeable ? "SCAN" : "IDLE"}
+          deskState={signalReady ? "READY" : planReady ? "PLAN" : tradeable ? "SCAN" : "IDLE"}
           deskNote={deskNote}
-          signal={signalReady ? `${decision!.direction} ${symbol} · ${timeframe}` : "none"}
+          signal={signalReady ? `${decision!.direction} ${symbol} · ${timeframe}` : planReady ? "plan only" : "none"}
         />
         )}
 
@@ -1050,10 +1166,32 @@ export default function TerminalPage() {
                       decision!.direction === "BUY" ? "text-[#0ecb81]" : "text-[#f6465d]",
                     )}
                   >
-                    {side} position
+                    {side} {planOrderType === "LIMIT" ? "limit" : "position"}
+                    {decision!.trade_ready === true ? (
+                      <span className="ml-1.5 text-[#0ecb81]">· trade ready</span>
+                    ) : (
+                      <span className="ml-1.5 text-[#f0b90b]">· plan only</span>
+                    )}
                   </span>
                   <span className="block font-mono text-[12px] tabular-nums text-[#c2c9d2]">
-                    {fmtPrice(decision!.entry, digits)} → {fmtPrice(decision!.tp1, digits)} · R:R 1:{decision!.rr}
+                    {planOrderType === "LIMIT" ? `limit ${fmtPrice(planEntry, digits)}` : fmtPrice(planEntry, digits)} →{" "}
+                    {fmtPrice(planTp1, digits)} · R:R 1:{executionPlan?.rr || decision!.rr}
+                  </span>
+                </span>
+              </div>
+            ) : planReady && decision ? (
+              <div className="ml-1 flex shrink-0 items-center gap-2 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#f2f5f9]/[0.03] px-2.5 py-1.5">
+                <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f0b90b]/[0.14] font-mono text-[12px] leading-none text-[#f0b90b]">
+                  —
+                </span>
+                <span className="leading-tight">
+                  <span className="block font-mono text-[11px] tracking-[0.12em] text-[#b3bbaf] uppercase">
+                    no trade-ready signal
+                  </span>
+                  <span className="block font-mono text-[11px] text-[#8d99a6]">
+                    {decision.quality === "high" ? "full gate" : decision.quality === "medium" ? "partial gate" : "weak gate"}
+                    {decision.grade ? ` · grade ${decision.grade}` : ""}
+                    {typeof decision.strength === "number" ? ` · ${Math.round(decision.strength * 100)}/100` : ""}
                   </span>
                 </span>
               </div>
@@ -1115,6 +1253,23 @@ export default function TerminalPage() {
               </select>
               <button
                 type="button"
+                onClick={() => setSizingOpen((value) => !value)}
+                aria-expanded={sizingOpen}
+                aria-controls="terminal-sizing"
+                title="Account and contract specs for position sizing (optional; never invented)"
+                className={cn(
+                  "h-[30px] shrink-0 rounded-lg border px-2 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors",
+                  sizingRequest.ready
+                    ? "border-[#0ecb81]/45 bg-[#0ecb81]/10 text-[#0ecb81]"
+                    : sizingOpen
+                      ? "border-[#f0b90b]/45 bg-[#f0b90b]/10 text-[#f0b90b]"
+                      : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]",
+                )}
+              >
+                sizing
+              </button>
+              <button
+                type="button"
                 onClick={() => void ict.explain()}
                 disabled={!showIct || ict.explaining}
                 aria-label="Explain the zones with the model"
@@ -1168,9 +1323,22 @@ export default function TerminalPage() {
             </div>
           </header>
 
+          {/* one-line market read: session, 24h range, ATR regime, fear & greed, next release, feed */}
+          <MarketStrip
+            candles={candles}
+            digits={digits}
+            spot={spot}
+            changePct={quote?.change_pct ?? null}
+            feed={liveBadge ?? feed}
+            sentiment={sentiment}
+            events={events}
+            now={now}
+            timeframe={timeframe}
+          />
+
           {/* chart stage — the chart is the page, so it takes every pixel the
               dock and the header do not need */}
-          <div className="relative min-h-0 flex-1 max-lg:h-[62vh] max-lg:min-h-[420px] max-lg:flex-none bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
+          <div className="relative min-h-[300px] flex-1 max-lg:h-[62vh] max-lg:min-h-[420px] max-lg:flex-none bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
             <div className="absolute top-2 left-2 z-20">
               {quotaHit ? (
                 <div className="w-[16.5rem] rounded-xl border border-[#f6465d]/35 bg-[#12100f]/95 px-3 py-2.5 backdrop-blur-sm">
@@ -1199,66 +1367,89 @@ export default function TerminalPage() {
                   symbol={symbol}
                   timeframe={timeframe}
                 />
-              ) : signalReady && (executionPlan || tradeable) ? (
-                <PositionCard
-                  plan={executionPlan ? {
-                    symbol,
-                    timeframe,
-                    entry: executionPlan.entry,
-                    stop: executionPlan.stop,
-                    tp1: executionPlan.tp1,
-                    tp2: executionPlan.tp2,
-                    rr: executionPlan.rr,
-                    confidence: decision?.confidence ?? 0,
-                    digits,
-                    spot,
-                    side: executionPlan.side,
-                    orderKind: executionPlan.kind,
-                    entryZone: executionPlan.zone,
-                    tierLabel: decision?.tier_label ?? null,
-                    engineLabel: decision?.engine_label ?? "SABAY Engine v10.0",
-                    grade: decision?.grade ?? null,
-                    strength: decision?.strength ?? null,
-                    tradeReady: decision?.trade_ready ?? null,
-                    warnings: decision?.warnings ?? [],
-                    exitPolicy: "half at TP1, stop to entry, runner to TP2",
-                  } : {
-                    side: side as "LONG" | "SHORT",
-                    symbol,
-                    timeframe,
-                    entry: decision!.entry,
-                    stop: decision!.stop,
-                    tp1: decision!.tp1,
-                    tp2: decision!.tp2,
-                    rr: decision!.rr,
-                    confidence: decision!.confidence,
-                    digits,
-                    // Only used to say where price sits against the plan; never
-                    // allowed to move a level the engines published.
-                    spot,
-                    // The card engine decides market vs limit; the analysis read
-                    // used to drop it, so a resting limit never appeared.
-                    orderKind: (reasoning?.execution?.kind ?? null) as
-                      | "TRADE_NOW"
-                      | "RESTING"
-                      | "PLAN"
-                      | null,
-                    entryZone: (reasoning?.execution?.entry_zone ?? null) as
-                      | [number, number]
-                      | null,
-                    tierLabel: decision?.tier_label ?? null,
-                    engineLabel: decision?.engine_label ?? "SABAY Engine v10.0",
-                    grade: decision?.grade ?? null,
-                    strength: decision?.strength ?? null,
-                    tradeReady: decision?.trade_ready ?? null,
-                    warnings: decision?.warnings ?? [],
-                    exitPolicy: "half at TP1, stop to entry, runner to TP2",
-                  }}
+              ) : signalReady && positionPlan ? (
+                <PositionCard plan={positionPlan} />
+              ) : planReady && positionPlan && decision ? (
+                <PlanOnlyCard
+                  plan={positionPlan}
+                  reason={
+                    decision.warnings?.[0] ??
+                    decision.tier_label ??
+                    "This read is a plan, not a trade-ready signal."
+                  }
+                  grade={decision.grade}
+                  strength={decision.strength}
+                  quality={decision.quality}
                 />
               ) : (
                 <NoPositionCard busy={analyzing} />
               )}
             </div>
+            {sizingOpen ? (
+              <div
+                id="terminal-sizing"
+                className="absolute top-2 right-2 z-30 w-[17.5rem] rounded-xl border border-[#f2f5f9]/[0.14] bg-[#151a22]/[0.97] p-3 font-mono text-[10px] text-[#c8d1c4] backdrop-blur-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="tracking-[0.14em] text-[#f0b90b] uppercase">position sizing</span>
+                  <button
+                    type="button"
+                    onClick={() => setSizingOpen(false)}
+                    aria-label="Close position sizing"
+                    className="text-[#8d99a6] hover:text-[#f2f5f9]"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <p className="mt-1 text-[9.5px] leading-relaxed text-[#8d99a6]">
+                  Optional. Fill your own balance and broker contract specs; nothing is sent until you run a scan.
+                </p>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      ["balance", "balance", "10000"],
+                      ["risk_percent", "risk %", "0.75"],
+                      ["contract_size", "contract size", "100"],
+                      ["tick_size", "tick size", "0.01"],
+                      ["tick_value", "tick value", "1"],
+                      ["min_lot", "min lot", "0.01"],
+                      ["lot_step", "lot step", "0.01"],
+                    ] as const
+                  ).map(([key, label, placeholder]) => (
+                    <label key={key} className="flex flex-col gap-0.5">
+                      <span className="text-[9px] tracking-[0.08em] text-[#8d99a6] uppercase">{label}</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        value={sizingFields[key]}
+                        placeholder={placeholder}
+                        onChange={(event) =>
+                          setSizingFields((prev) => ({ ...prev, [key]: event.target.value }))
+                        }
+                        className="h-6 w-full rounded border border-[#f2f5f9]/[0.14] bg-[#10151c] px-1.5 text-[10px] tabular-nums text-[#f2f5f9] outline-none focus:border-[#f0b90b]/50"
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 border-t border-[#f2f5f9]/[0.08] pt-1.5 text-[9.5px] text-[#8d99a6]">
+                  {sizingRequest.ready
+                    ? "Sizing will be computed from these inputs on the next scan."
+                    : "Balance + risk % + contract size, tick size and tick value are required for a lot size."}
+                  {agents?.risk?.sizing
+                    ? (() => {
+                        const s = agents.risk.sizing as Record<string, unknown>;
+                        if (s.status === "ok" && s.lots != null) {
+                          return ` Last result: ${String(s.lots)} lots (risk ${String(s.risk_money ?? "—")}).`;
+                        }
+                        if (s.reason) return ` Last result: ${String(s.reason)}.`;
+                        return null;
+                      })()
+                    : null}
+                </p>
+              </div>
+            ) : null}
             <div className="absolute inset-0 px-1 pt-1 pb-1">
               {candles.length ? (
                 <>
@@ -1267,9 +1458,7 @@ export default function TerminalPage() {
                     candles={candles}
                     forming={live.forming ?? payload?.forming ?? null}
                     digits={digits}
-                    levels={[]}
                     markers={chartMarkers}
-                    events={[]}
                     position={chartPosition}
                     watermark={false}
                     seriesKey={`${symbol}:${timeframe}:${payload?.source?.provider ?? "none"}`}
@@ -1279,7 +1468,7 @@ export default function TerminalPage() {
                   />
 
                   {/* The legend names only what is drawn. */}
-                  <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex flex-wrap items-center gap-1.5">
+                  <div className="pointer-events-none absolute bottom-8 left-2 z-10 flex flex-wrap items-center gap-1.5">
                     {/* Shape, not colour: a zone's fill carries direction, so a
                         coloured legend dot would promise a colour the chart does
                         not use. */}
@@ -1385,24 +1574,32 @@ export default function TerminalPage() {
             }
             modelVerdict={modelVerdictChip}
             plan={
-              signalReady
+              planReady
                 ? {
                     direction: decision!.direction,
                     entry: planEntry,
-                    stop: decision!.stop,
-                    tp1: decision!.tp1,
-                    tp2: decision!.tp2,
-                    rr: decision!.rr,
+                    stop: planStop,
+                    tp1: planTp1,
+                    tp2: planTp2,
+                    tp3: planTp3,
+                    tp4: planTp4,
+                    tp5: planTp5,
+                    rr: executionPlan?.rr || decision!.rr,
                     confidence: decision!.confidence,
                     order_type: planOrderType,
+                    spot,
                   }
                 : null
             }
           />
 
-          {/* the only chrome at the bottom: the clock. */}
+          {/* the only chrome at the bottom: source of the bars, then the clock. */}
           <div className="flex items-center gap-2 border-t border-[#f2f5f9]/[0.06] bg-[#12161d] px-3 py-[3px]">
-            <span className="ml-auto font-mono text-[11px] tabular-nums text-[#5f685c]">
+            <span className="truncate font-mono text-[10.5px] text-[#5f685c]">
+              {symbol} · {timeframe} · {payload?.source?.provider ?? "feed"} · {candles.length} bars
+              {payload?.source?.note ? ` · ${payload.source.note}` : ""}
+            </span>
+            <span className="ml-auto shrink-0 font-mono text-[11px] tabular-nums text-[#5f685c]">
               {now ? new Date(now).toLocaleTimeString() : ""}
             </span>
           </div>

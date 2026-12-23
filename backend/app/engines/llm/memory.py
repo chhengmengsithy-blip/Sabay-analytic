@@ -63,6 +63,11 @@ def stats(rows: list[Signal]) -> dict[str, Any]:
             "wins": 0,
             "win_rate": None,
             "expectancy_r": None,
+            "profit_factor": None,
+            "avg_win_r": None,
+            "avg_loss_r": None,
+            "max_drawdown_r": None,
+            "max_loss_streak": 0,
         }
     # Win/loss is defined on realised R: a win is r_multiple > 0. "Reached TP1 or
     # better" is reported separately because tp1_sl closed positive after a partial,
@@ -70,6 +75,24 @@ def stats(rows: list[Signal]) -> dict[str, Any]:
     hits = sum(1 for row in rows if row.state in ("tp1", "tp2", "tp1_sl"))
     wins = sum(1 for row in rows if float(row.r_multiple or 0.0) > 0)
     rs = [float(row.r_multiple or 0.0) for row in rows]
+    gross_profit = sum(r for r in rs if r > 0)
+    gross_loss = abs(sum(r for r in rs if r < 0))
+    win_rs = [r for r in rs if r > 0]
+    loss_rs = [r for r in rs if r < 0]
+    equity = 0.0
+    peak = 0.0
+    max_dd = 0.0
+    streak = 0
+    max_streak = 0
+    for r in reversed(rs):
+        equity += r
+        peak = max(peak, equity)
+        max_dd = max(max_dd, peak - equity)
+        if r < 0:
+            streak += 1
+            max_streak = max(max_streak, streak)
+        else:
+            streak = 0
     return {
         "closed": total,
         "hits": hits,
@@ -77,16 +100,43 @@ def stats(rows: list[Signal]) -> dict[str, Any]:
         "wins": wins,
         "win_rate": round(wins / total, 4),
         "expectancy_r": round(sum(rs) / total, 3),
+        "profit_factor": round(gross_profit / gross_loss, 2) if gross_loss > 0 else None,
+        "avg_win_r": round(sum(win_rs) / len(win_rs), 2) if win_rs else None,
+        "avg_loss_r": round(sum(loss_rs) / len(loss_rs), 2) if loss_rs else None,
+        "max_drawdown_r": round(-max_dd, 2),
+        "max_loss_streak": max_streak,
         "last_outcomes": [row.state for row in rows[:5]],
     }
 
 
+def _session_of(opened_at: int | None) -> str | None:
+    if not opened_at:
+        return None
+    from datetime import UTC, datetime
+
+    hour = datetime.fromtimestamp(int(opened_at) / 1000, tz=UTC).hour
+    if 0 <= hour < 7:
+        return "asia"
+    if 7 <= hour < 12:
+        return "london"
+    if 12 <= hour < 21:
+        return "new_york"
+    return "late"
+
+
 def _fmt(scope: str, data: dict[str, Any]) -> str:
-    return (
+    text = (
         f"{scope}: {data['wins']} of {data['closed']} closed reads were winners "
         f"({round((data['win_rate'] or 0) * 100)}% win rate, r>0), "
         f"{data['hits']} reached TP1 or better, mean {data['expectancy_r']:+.2f}R"
     )
+    if data.get("profit_factor") is not None:
+        text += f", profit factor {data['profit_factor']:.2f}"
+    if data.get("max_drawdown_r") is not None:
+        text += f", max drawdown {data['max_drawdown_r']:.2f}R"
+    if data.get("max_loss_streak"):
+        text += f", longest losing streak {data['max_loss_streak']}"
+    return text
 
 
 def _upsert(db: DBSession, *, key: str, category: str, statement: str, sample: int, tags: str) -> None:
@@ -196,14 +246,156 @@ def derive(db: DBSession) -> list[dict[str, Any]]:
             tags=f"scope:mistake,side:{side.lower()},regime:{regime.lower()}",
         )
 
+    # --- playbook, regime, timeframe, session and conviction memory --------
+    # Aggregated only when at least three closed reads exist, so a bucket is a
+    # hint with a stated sample, never a fabricated rule.
+    buckets: dict[str, dict[str, list[Any]]] = {
+        "playbook": {},
+        "regime": {},
+        "tf": {},
+        "session": {},
+        "conviction": {},
+    }
+    for row in rows:
+        if row.playbook:
+            buckets["playbook"].setdefault(str(row.playbook), []).append(row)
+        if row.regime:
+            buckets["regime"].setdefault(str(row.regime), []).append(row)
+        if row.timeframe:
+            buckets["tf"].setdefault(str(row.timeframe), []).append(row)
+        session = _session_of(row.opened_at)
+        if session:
+            buckets["session"].setdefault(session, []).append(row)
+        if row.conviction:
+            buckets["conviction"].setdefault(str(row.conviction), []).append(row)
+
+    scope_category = {
+        "playbook": "strategy_memory",
+        "regime": "market_memory",
+        "tf": "market_memory",
+        "session": "market_memory",
+        "conviction": "trade_memory",
+    }
+    scope_label = {
+        "playbook": "playbook",
+        "regime": "regime",
+        "tf": "timeframe",
+        "session": "session",
+        "conviction": "conviction",
+    }
+    for scope, groups in buckets.items():
+        for name, bucket in groups.items():
+            if len(bucket) < 3:
+                continue
+            key = f"{scope}:{name}"
+            fresh_keys.add(key)
+            data = stats(bucket)
+            _upsert(
+                db,
+                key=key,
+                category=scope_category[scope],
+                statement=_fmt(f"{scope_label[scope]} {name}", data),
+                sample=len(bucket),
+                tags=f"scope:{scope},{scope}:{name.lower()}",
+            )
+
+    # --- MAE/MFE excursion mining -----------------------------------------
+    # Excursions explain *how* a trade ended, not whether it did. Rows created
+    # before the columns existed simply do not contribute; nothing is imputed.
+    excursion_rows = [
+        row
+        for row in rows
+        if getattr(row, "mfe_r", None) is not None and getattr(row, "mae_r", None) is not None
+    ]
+    if len(excursion_rows) >= 3:
+        def _mean(values: list[float]) -> float:
+            return sum(values) / len(values) if values else 0.0
+
+        gave_back = [
+            row
+            for row in excursion_rows
+            if float(row.mfe_r or 0.0) >= 1.0 and float(row.r_multiple or 0.0) <= 0.5
+        ]
+        if len(gave_back) >= 3:
+            fresh_keys.add("excursion:gave_back")
+            _upsert(
+                db,
+                key="excursion:gave_back",
+                category="mistake_memory",
+                statement=(
+                    f"{len(gave_back)} of {len(excursion_rows)} closed reads that reached at least "
+                    f"+1.0R in favour gave it back and closed at or below +0.5R "
+                    f"(mean MFE +{_mean([float(r.mfe_r or 0.0) for r in gave_back]):.2f}R, "
+                    f"mean MAE {_mean([float(r.mae_r or 0.0) for r in gave_back]):.2f}R)"
+                ),
+                sample=len(gave_back),
+                tags="scope:excursion,excursion:gave_back",
+            )
+        stopped_from_profit = [
+            row
+            for row in excursion_rows
+            if row.state == "sl" and float(row.mfe_r or 0.0) >= 0.5
+        ]
+        if len(stopped_from_profit) >= 3:
+            fresh_keys.add("excursion:stopped_from_profit")
+            _upsert(
+                db,
+                key="excursion:stopped_from_profit",
+                category="mistake_memory",
+                statement=(
+                    f"{len(stopped_from_profit)} stop-outs were at least +0.5R in favour first "
+                    f"(mean MFE +{_mean([float(r.mfe_r or 0.0) for r in stopped_from_profit]):.2f}R); "
+                    "a partial at TP1 is the desk's protection against giving that back"
+                ),
+                sample=len(stopped_from_profit),
+                tags="scope:excursion,excursion:stopped_from_profit",
+            )
+        deep_heat_winners = [
+            row
+            for row in excursion_rows
+            if float(row.r_multiple or 0.0) > 0 and float(row.mae_r or 0.0) <= -0.75
+        ]
+        if len(deep_heat_winners) >= 3:
+            fresh_keys.add("excursion:deep_heat_winners")
+            _upsert(
+                db,
+                key="excursion:deep_heat_winners",
+                category="trade_memory",
+                statement=(
+                    f"{len(deep_heat_winners)} winners endured at least -0.75R of heat before "
+                    f"working (mean MAE {_mean([float(r.mae_r or 0.0) for r in deep_heat_winners]):.2f}R)"
+                ),
+                sample=len(deep_heat_winners),
+                tags="scope:excursion,excursion:deep_heat_winners",
+            )
+        fast_fail = [
+            row
+            for row in excursion_rows
+            if row.state == "sl" and float(row.mfe_r or 0.0) < 0.25
+        ]
+        if len(fast_fail) >= 3:
+            fresh_keys.add("excursion:fast_fail")
+            _upsert(
+                db,
+                key="excursion:fast_fail",
+                category="mistake_memory",
+                statement=(
+                    f"{len(fast_fail)} of {len(excursion_rows)} closed reads stopped out without ever "
+                    f"being +0.25R in favour (mean MFE +{_mean([float(r.mfe_r or 0.0) for r in fast_fail]):.2f}R): "
+                    "entries were immediately wrong"
+                ),
+                sample=len(fast_fail),
+                tags="scope:excursion,excursion:fast_fail",
+            )
+
     # Stale derived lessons (keys no longer produced by the current record) are
     # removed so old thresholds cannot keep advising the model after the data changed.
-    stale = db.scalars(
+    stale_lessons = db.scalars(
         select(EngineLesson).where(EngineLesson.dedupe_key.is_not(None))
     ).all()
-    for row in stale:
-        if row.dedupe_key not in fresh_keys:
-            db.delete(row)
+    for lesson in stale_lessons:
+        if lesson.dedupe_key not in fresh_keys:
+            db.delete(lesson)
     db.flush()
     return lessons(db)
 
@@ -258,6 +450,24 @@ def prompt_block(db: DBSession, symbol: str, timeframe: str, *, limit: int = 4) 
         "so if it contradicts the evidence in front of you.",
     ]
     lines += [f"- {row['statement']} [n={row['sample_size']}]" for row in picked]
+    # Compact memory of the dimensions the pair line does not cover (playbook,
+    # regime, session, conviction). One line each, only when n >= 3.
+    all_lessons = lessons(db, symbol=symbol, timeframe=timeframe)
+    seen: set[str] = {str(row.get("key")) for row in picked}
+    for prefix in ("playbook:", "regime:", "session:", "conviction:", "excursion:"):
+        extra_row = next(
+            (
+                row
+                for row in all_lessons
+                if str(row.get("key") or "").startswith(prefix)
+                and row["sample_size"] >= 3
+                and str(row.get("key")) not in seen
+            ),
+            None,
+        )
+        if extra_row is not None:
+            lines.append(f"- {extra_row['statement']} [n={extra_row['sample_size']}]")
+            seen.add(str(extra_row.get("key")))
     if pair_rows:
         states = ", ".join(row.state.upper() for row in pair_rows)
         lines.append(f"- last {len(pair_rows)} closed on this pair: {states}")

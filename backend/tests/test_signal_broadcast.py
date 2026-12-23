@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import ClassVar
 
 import pytest
 from fastapi.testclient import TestClient
@@ -192,7 +193,7 @@ class _FakeGated:
 
     found = True
     tier = "gated"
-    card = {
+    card: ClassVar[dict[str, object]] = {
         "entry": 47668.97,
         "stop": 47883.48,
         "tp1": 47347.20,

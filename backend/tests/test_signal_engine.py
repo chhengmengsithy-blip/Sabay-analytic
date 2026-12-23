@@ -330,7 +330,8 @@ def test_a_stale_read_still_carries_audited_levels(monkeypatch, pinned):
     assert read["audit"]["ok"] is True, read["audit"]["failed"]
     risk = abs(decision["entry"] - decision["stop"])
     assert risk > 0
-    assert abs(decision["tp1"] - decision["entry"]) / risk >= 1.5
+    assert 0.5 <= abs(decision["tp1"] - decision["entry"]) / risk <= 1.0
+    assert 2.5 < abs(decision["tp5"] - decision["entry"]) / risk <= 3.0
     assert decision["order_type"] in {"MARKET", "LIMIT"}
 
 

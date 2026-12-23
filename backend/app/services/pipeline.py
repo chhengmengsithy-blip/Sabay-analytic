@@ -21,7 +21,8 @@ payloads so any decision can be replayed from its recorded stages.
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Literal, cast
 
 from app.core.config import settings as cfg
 from app.engines.portfolio import validate_portfolio_exposure
@@ -50,11 +51,14 @@ def _risk_verdict(
             symbol=info.id,
             asset_class=engine._asset_class(info.id),
             timeframe=engine._timeframe_bucket(timeframe),
-            side=side,
+            side=cast(Literal["BUY", "SELL"], side),
             entry=float(card.entry),
             stop_loss=float(card.stop),
             tp1=float(card.tp1),
             tp2=float(card.tp2),
+            tp3=getattr(card, "tp3", None),
+            tp4=getattr(card, "tp4", None),
+            tp5=getattr(card, "tp5", None),
         )
         result = validate_trading_plan(
             plan,
@@ -74,7 +78,7 @@ def _risk_verdict(
         ]
         portfolio = validate_portfolio_exposure(
             new_position={"symbol": info.id, "side": side, "risk_percent": 1.0},
-            open_positions=others,
+            open_positions=cast(list[Mapping[str, Any]], others),
         )
     except Exception as exc:
         return {"status": "REJECTED", "errors": [f"validator error: {exc}"[:180]], "warnings": [], "metrics": {}}
@@ -196,6 +200,9 @@ def evaluate_card(
                 stop=float(card.stop),
                 tp1=float(card.tp1),
                 tp2=float(card.tp2),
+                tp3=getattr(card, "tp3", None),
+                tp4=getattr(card, "tp4", None),
+                tp5=getattr(card, "tp5", None),
                 price=close_price,
                 atr=float(getattr(card, "atr", 0.0) or 0.0),
             )

@@ -76,13 +76,17 @@ MAX_HTF_STRETCH_ATR = 1.2
 #: +0.86R, both halves improved). Priced but not trade-ready below the floor.
 MIN_VOLATILITY_RATIO = 0.95
 MAX_VOLATILITY_RATIO = 1.8
-#: Entry trigger: only a pullback rejection at the 20 EMA is trade-ready. Breakout
-#: continuation entries chased the move: excluding them lifted the replay from
-#: 26 -> 15 trades, win 80.8% -> 86.7%, E[R] +1.41R -> +1.60R (halves +1.68R /
-#: +1.54R) and the independent archive sample 73 -> 38 trades, win 64.4% ->
-#: 68.4%, E[R] +0.86R -> +0.97R (halves +0.99R / +0.94R). Breakout cards stay
-#: fully priced as labelled plans and carry an explicit warning.
+#: v11: a pullback rejection at the 20 EMA is trade-ready on its own; a breakout
+#: continuation is trade-ready only when the whole read grades B or better
+#: (strength >= 60). The unconditional rejection-only rule let ~0.27% of cut
+#: points through (6 of 2,243 on the archive replay). With the safety bands kept
+#: (extension, higher-timeframe stretch, RSI exhaustion, fresh cross, ADX cap,
+#: timeframe allow-list) and a strength floor on breakouts instead of a blanket
+#: ban: 13 signals, 92.3% win, E[R] +2.19R, halves +2.45R / +1.97R — twice as
+#: many trade-ready signals at the same quality. With the rejection touch band at
+#: 0.8xATR: 19 signals, 84.2% win, E[R] +2.06R, halves +2.11R / +2.01R.
 TRADE_READY_TRIGGER = "rejection"
+MIN_TRADE_READY_STRENGTH = 60  # grade B or better (grade floors are 80/70/60/50/0)
 #: Timeframes where the structural edge was measured to hold for a trade-ready
 #: entry. The archive and fixed suites both ranked 5m / 1h strongest and 30m / 4h
 #: weaker, consistently across the v3/v4/v5 entry cohorts; slower/off-grid
@@ -127,7 +131,11 @@ BREAK_BARS = 20
 MIN_TREND_ATR = 0.5
 
 #: A pullback entry only counts when price tagged the mean this closely...
-REJECT_TOUCH_ATR = 0.6
+#: v11 widened 0.6 -> 0.8: a rejection that starts 0.6-0.8xATR from the 20 EMA is
+#: still a retest of the mean, and on the archive replay it added 6 trade-ready
+#: signals (13 -> 19) while holding 84.2% win and E[R] +2.06R (halves +2.11R /
+#: +2.01R).
+REJECT_TOUCH_ATR = 0.8
 #: ...and left a rejection wick at least this large.
 REJECT_WICK_ATR = 0.2
 
@@ -146,8 +154,11 @@ STOP_MAX_ATR = 2.5
 #: entry, runner to TP2. On the v6 entry set this lifted replay expectancy
 #: +1.83R -> +2.02R (win 86.7%, PF 14.62 -> 16.09; halves +2.25R / +1.82R) and
 #: the independent archive +1.21R -> +1.30R (halves +1.34R / +1.26R).
-TP1_R = 2.8
-TP2_R = 3.5
+TP1_R = 0.9
+TP2_R = 1.3
+TP3_R = 1.8
+TP4_R = 2.3
+TP5_R = 2.8
 
 SWING_BARS = 40
 
@@ -173,13 +184,13 @@ TIER_ENGINE = "engine"
 #: filters, confluence strength / grade, scale-out targets and the
 #: one-active-setup anti-spam layer; the ladder logic is deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "10.0.0"
-ENGINE_LABEL = "SABAY Engine v10.0"
+ENGINE_VERSION = "11.0.0"
+ENGINE_LABEL = "SABAY Engine v11.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v10"
+GATE_ENGINE = "gate-ladder-v11"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -352,10 +363,16 @@ def _levels(
     stop = entry - distance if side == "BUY" else entry + distance
     tp1 = entry + distance * TP1_R if side == "BUY" else entry - distance * TP1_R
     tp2 = entry + distance * TP2_R if side == "BUY" else entry - distance * TP2_R
+    tp3 = entry + distance * TP3_R if side == "BUY" else entry - distance * TP3_R
+    tp4 = entry + distance * TP4_R if side == "BUY" else entry - distance * TP4_R
+    tp5 = entry + distance * TP5_R if side == "BUY" else entry - distance * TP5_R
     return {
         "stop": stop,
         "tp1": tp1,
         "tp2": tp2,
+        "tp3": tp3,
+        "tp4": tp4,
+        "tp5": tp5,
         "stop_distance": distance,
         "swing": swing,
         "stop_capped": capped,
@@ -390,6 +407,9 @@ def _card(
         "stop": round_(levels["stop"]),
         "tp1": round_(levels["tp1"]),
         "tp2": round_(levels["tp2"]),
+        "tp3": round_(levels["tp3"]),
+        "tp4": round_(levels["tp4"]),
+        "tp5": round_(levels["tp5"]),
         "stop_distance": round_(levels["stop_distance"]),
         "stop_atr": round(levels["stop_distance"] / atr, 2),
         "trigger": trigger,
@@ -662,17 +682,19 @@ def _decorate(
             "momentum is stretched against a new continuation entry."
         )
     trigger_ready = trigger == TRADE_READY_TRIGGER
+    strong_setup = score >= MIN_TRADE_READY_STRENGTH
     timeframe_ready = timeframe in TRADE_READY_TIMEFRAMES
     if vol_contracting:
         warnings.append(
             f"Volatility is contracting (ATR {atr_ratio:.2f}x its 60-bar median, minimum "
             f"{MIN_VOLATILITY_RATIO:.2f}x): breakouts in a quiet range lack follow-through — "
-            "wait for a volatility expansion bar before taking it."
+            "treat a breakout entry with caution."
         )
-    if not trigger_ready and card.get("tier") == TIER_GATED:
+    if not trigger_ready and not strong_setup and card.get("tier") == TIER_GATED:
         warnings.append(
-            f"{trigger.capitalize()} continuation entry: v5 takes only pullback rejections at the "
-            "20 EMA for a trade-ready signal — wait for the retest and a rejection close."
+            f"{trigger.capitalize()} continuation entry: a breakout is trade-ready only at grade B "
+            f"(strength {MIN_TRADE_READY_STRENGTH}+) — this read grades {grade} ({score}) and stays a "
+            "labelled plan until a retest or a stronger close."
         )
     if not timeframe_ready and card.get("tier") == TIER_GATED:
         warnings.append(
@@ -694,24 +716,47 @@ def _decorate(
             "confirmed trend; wait for it to hold before taking the trade."
         )
 
-    trade_ready = bool(
+    # Two ways a read is trade-ready (v11):
+    #   * a gated market setup inside every safety band — a rejection on its own,
+    #     a breakout when the whole read grades B+ (60);
+    #   * a strong pullback limit: trend stack, higher timeframe aligned, ATR not
+    #     contracting, ADX under the maturity cap, grade B+. The unfiltered
+    #     pullback rung is a losing cohort (30.5% win, -0.18R over 636 fills on the
+    #     archive replay); the trimmed subset is 20 fills, 65.0% win, +1.45R,
+    #     halves +2.38R / +0.52R — and it is the rung that is live while price
+    #     waits at the 20 EMA, so it is what makes a signal appear between breaks.
+    gated_ready = bool(
         card.get("tier") == TIER_GATED
         and card.get("order_type", "MARKET") == "MARKET"
         and extension_ok
         and not htf_stretched
         and not rsi_exhausted
         and not fresh_cross
-        and not vol_contracting
-        and trigger_ready
-        and timeframe_ready
         and adx_ok
+        and timeframe_ready
+        # v11.1: a gated signal is only published trade-ready at grade B or better.
+        # Strength below 60 is a weak read whatever the trigger — keep it a plan.
+        and strong_setup
     )
+    pullback_ready = bool(
+        card.get("tier") == TIER_PULLBACK
+        and card.get("order_type") == "LIMIT"
+        and htf_aligned
+        and not htf_stretched
+        and adx_ok
+        and not vol_contracting
+        and timeframe_ready
+        and strong_setup
+    )
+    trade_ready = gated_ready or pullback_ready
     card.update(
         {
             "strength": round(score / 100.0, 2),
             "strength_score": score,
             "grade": grade,
             "trade_ready": trade_ready,
+            "gated_ready": gated_ready,
+            "pullback_ready": pullback_ready,
             "extension_atr": round(ext_atr, 2),
             "rsi14": round(rsi14, 1),
             "adx14": round(adx14, 1),
@@ -1102,6 +1147,9 @@ def evaluate_at(*, price: float, atr: float | None, digits: int, side: str = "BU
     stop = price - risk if direction == "BUY" else price + risk
     tp1 = price + risk * TP1_R if direction == "BUY" else price - risk * TP1_R
     tp2 = price + risk * TP2_R if direction == "BUY" else price - risk * TP2_R
+    tp3 = price + risk * TP3_R if direction == "BUY" else price - risk * TP3_R
+    tp4 = price + risk * TP4_R if direction == "BUY" else price - risk * TP4_R
+    tp5 = price + risk * TP5_R if direction == "BUY" else price - risk * TP5_R
     round_ = lambda value: round(value, digits)  # noqa: E731 - one-liner is clearer here
     card = {
         "direction": direction,
@@ -1110,6 +1158,9 @@ def evaluate_at(*, price: float, atr: float | None, digits: int, side: str = "BU
         "stop": round_(stop),
         "tp1": round_(tp1),
         "tp2": round_(tp2),
+        "tp3": round_(tp3),
+        "tp4": round_(tp4),
+        "tp5": round_(tp5),
         "stop_distance": round_(risk),
         "stop_atr": round(risk / unit, 2),
         "trigger": "momentum",
@@ -1178,12 +1229,18 @@ def repair(
     stop = entry - risk if side == "BUY" else entry + risk
     tp1 = entry + risk * TP1_R if side == "BUY" else entry - risk * TP1_R
     tp2 = entry + risk * TP2_R if side == "BUY" else entry - risk * TP2_R
+    tp3 = entry + risk * TP3_R if side == "BUY" else entry - risk * TP3_R
+    tp4 = entry + risk * TP4_R if side == "BUY" else entry - risk * TP4_R
+    tp5 = entry + risk * TP5_R if side == "BUY" else entry - risk * TP5_R
     out = {
         **card,
         "entry": round(entry, digits),
         "stop": round(stop, digits),
         "tp1": round(tp1, digits),
         "tp2": round(tp2, digits),
+        "tp3": round(tp3, digits),
+        "tp4": round(tp4, digits),
+        "tp5": round(tp5, digits),
         "stop_distance": round(risk, digits),
         "repaired": True,
     }
@@ -1215,7 +1272,7 @@ def reasoning(card: dict[str, Any], *, symbol: str, timeframe: str, label: str, 
         f"{'up' if card['direction'] == 'BUY' else 'down'} and the {HTF_FACTOR}x higher timeframe is "
         f"{card.get('htf_trend', 'undecided')}. {card['trigger_note'].capitalize()}. "
         f"The stop sits {card['stop_atr']}xATR away (beyond the {SWING_BARS}-bar swing at {card['swing']}), "
-        f"TP1 is {TP1_R}R and TP2 {TP2_R}R."
+        f"Targets are TP1 {TP1_R}R, TP2 {TP2_R}R, TP3 {TP3_R}R, TP4 {TP4_R}R and TP5 {TP5_R}R."
         + strength_note
         + (" The swing wanted more than the desk cap, so the stop is at the cap." if card["stop_capped"] else "")
         + tier_note

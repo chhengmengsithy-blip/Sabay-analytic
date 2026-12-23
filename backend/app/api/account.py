@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+from typing import Any, cast
 
 from fastapi import APIRouter
 from sqlalchemy import func, select, update
@@ -19,6 +20,7 @@ from app.models import (
     Card,
     ChatMessage,
     ChatThread,
+    CreditRequest,
     JournalEntry,
     Referral,
     ReferralSignup,
@@ -28,7 +30,15 @@ from app.models import (
     User,
     UserSettings,
 )
-from app.schemas import CheckoutIn, ConfirmPaidIn, ProfilePatch, ReferralIn, SettingsPatch, TelegramLinkIn
+from app.schemas import (
+    CheckoutIn,
+    ConfirmPaidIn,
+    CreditRequestIn,
+    ProfilePatch,
+    ReferralIn,
+    SettingsPatch,
+    TelegramLinkIn,
+)
 from app.services import audit, notify, usage
 from app.services.referrals import provision_referral
 
@@ -175,6 +185,82 @@ def get_usage(user: CurrentUser, db: DB):
             "prices": {
                 "desk_analyze": usage.CREDIT_KINDS.get("desk_analyze"),
             },
+        },
+    }
+
+
+def _credit_request_row(row: CreditRequest) -> dict:
+    return {
+        "id": row.id,
+        "amount": row.amount,
+        "reason": row.reason,
+        "status": row.status,
+        "admin_note": row.admin_note,
+        "granted_amount": row.granted_amount,
+        "created_at": row.created_at,
+        "decided_at": row.decided_at,
+    }
+
+
+@router.get("/account/credit-requests")
+def my_credit_requests(user: CurrentUser, db: DB):
+    """Own AI-credit requests, newest first, plus today's live allowance."""
+    rows = db.scalars(
+        select(CreditRequest)
+        .where(CreditRequest.user_id == user.id)
+        .order_by(CreditRequest.created_at.desc())
+        .limit(20)
+    ).all()
+    pending = next((row for row in rows if row.status == "pending"), None)
+    return {
+        "ok": True,
+        "data": {
+            "requests": [_credit_request_row(row) for row in rows],
+            "pending": _credit_request_row(pending) if pending is not None else None,
+            "usage": usage.snapshot(db, user).as_dict(),
+        },
+    }
+
+
+@router.post("/account/credit-requests", status_code=201)
+def create_credit_request(body: CreditRequestIn, user: CurrentUser, db: DB):
+    """Ask staff for extra AI credits today. One open request per account."""
+    reason = body.reason.strip()
+    if len(reason) < 5:
+        raise ApiError("bad_request", "Tell staff briefly why you need more AI credits.")
+    existing = db.scalar(
+        select(CreditRequest).where(
+            CreditRequest.user_id == user.id, CreditRequest.status == "pending"
+        )
+    )
+    if existing is not None:
+        raise ApiError(
+            "conflict",
+            "You already have a pending AI credit request.",
+            {"request_id": existing.id, "status": existing.status},
+        )
+    now = now_ms()
+    row = CreditRequest(
+        id=new_id("crq"),
+        user_id=user.id,
+        amount=int(body.amount),
+        reason=reason,
+        status="pending",
+        created_at=now,
+    )
+    db.add(row)
+    audit.record(
+        db,
+        "credit_requested",
+        user_id=user.id,
+        detail={"request_id": row.id, "amount": row.amount},
+    )
+    db.flush()
+    return {
+        "ok": True,
+        "data": {
+            "request": _credit_request_row(row),
+            "usage": usage.snapshot(db, user).as_dict(),
         },
     }
 
@@ -480,10 +566,13 @@ def referral_signup(body: ReferralIn, user: CurrentUser, db: DB):
     ):
         # One-time reward, claimed with a guarded UPDATE so two concurrent
         # signups crossing the threshold cannot both pay it.
-        claimed = db.execute(
-            update(Referral)
-            .where(Referral.id == ref.id, Referral.rewarded_at.is_(None))
-            .values(rewarded_at=now_ms())
+        claimed = cast(
+            Any,
+            db.execute(
+                update(Referral)
+                .where(Referral.id == ref.id, Referral.rewarded_at.is_(None))
+                .values(rewarded_at=now_ms())
+            ),
         ).rowcount
         if claimed:
             referrer.plan = "premium"

@@ -25,7 +25,7 @@ from app.engines.strategies.evidence import MarketSnapshot
 from app.engines.strategies.families import FamilyDef, get_family, trade_families
 from app.engines.strategies.regime import RegimeRead, compatible
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 #: Mirror of the desk's existing floor (``RiskConfig.min_reward_risk``).
 MIN_RR = 1.35
@@ -204,6 +204,14 @@ class Proposal:
     sizing: dict[str, Any] | None = None
     #: 0..1 ranking score, built from independent confirmations and data quality.
     score: float = 0.0
+    #: Letter grade derived from the score (A+ / A / B / C); display only.
+    grade: str = ""
+    #: The score's factor breakdown, so ranking is inspectable rather than magic.
+    factors: dict[str, Any] = field(default_factory=dict)
+    #: Full five-target ladder (tp3..tp5 added after the original two).
+    tp3: float = 0.0
+    tp4: float = 0.0
+    tp5: float = 0.0
 
     @property
     def key(self) -> str:
@@ -231,6 +239,9 @@ class Proposal:
             "stop_loss": round(self.stop_loss, 6),
             "tp1": round(self.tp1, 6),
             "tp2": round(self.tp2, 6),
+            "tp3": round(self.tp3, 6),
+            "tp4": round(self.tp4, 6),
+            "tp5": round(self.tp5, 6),
             "reward_risk": round(self.reward_risk, 3),
             "expiry_bars": self.expiry_bars,
             "confirmations": list(self.confirmations),
@@ -246,6 +257,8 @@ class Proposal:
             "validation_issues": list(self.validation_issues),
             "sizing": self.sizing,
             "score": round(self.score, 4),
+            "grade": self.grade or grade_for(self.score),
+            "factors": dict(self.factors),
             "version": VERSION,
         }
 
@@ -254,15 +267,22 @@ class Proposal:
 class SetupsOutcome:
     proposals: list[Proposal] = field(default_factory=list)
     rejections: list[dict[str, Any]] = field(default_factory=list)
+    #: Validated setups that only missed the publication floor. Never published;
+    #: surfaced so a strong developing setup is visible instead of silently gone.
+    near_misses: list[Proposal] = field(default_factory=list)
 
     def ranked(self) -> list[Proposal]:
         return sorted(self.proposals, key=lambda p: (-p.score, p.family_id))
+
+    def watchlist(self, limit: int = 5) -> list[Proposal]:
+        return sorted(self.near_misses, key=lambda p: (-p.score, p.family_id))[:limit]
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "proposed": len(self.proposals),
             "rejected": len(self.rejections),
             "proposals": [p.to_dict() for p in self.ranked()],
+            "watchlist": [p.to_dict() for p in self.watchlist()],
             "rejections": self.rejections,
         }
 
@@ -367,6 +387,85 @@ def _reliability_for(table: dict[str, Any] | None, family_id: str, regime: str) 
         return 0.5
 
 
+def grade_for(score: float) -> str:
+    """Letter grade for a 0..1 blended quality score (display, not a new gate)."""
+    if score >= 0.85:
+        return "A+"
+    if score >= 0.75:
+        return "A"
+    if score >= 0.65:
+        return "B"
+    return "C"
+
+
+def conviction_for(score: float) -> str:
+    """Desk conviction label for a validated proposal score."""
+    if score >= 0.80:
+        return "HIGH"
+    if score >= 0.68:
+        return "MEDIUM"
+    return "LOW"
+
+
+#: Consensus may add at most +0.05, opposing evidence may subtract at most -0.05.
+CONSENSUS_BONUS = 0.05
+CONFLICT_PENALTY = 0.05
+
+
+def _score_factors(
+    confirmations: int,
+    spec: SetupSpec,
+    snapshot: MarketSnapshot,
+    rr: float,
+    *,
+    structural: bool,
+    reliability: float,
+    cost_r: float | None = None,
+    extension_atr: float | None = None,
+    spread_ceiling: float = MAX_SPREAD_R,
+    extension_ceiling: float = EXTENSION_SCALE,
+    consensus: float = 0.5,
+    opposition_ratio: float = 0.0,
+) -> dict[str, float]:
+    """Every component of the ranking score, kept separate for audit and tuning."""
+    evidence = min(1.0, confirmations / max(1, spec.min_confirmations + 1))
+    quality = 1.0 if snapshot.data_status == "LIVE" else 0.85 if snapshot.data_status == "DELAYED" else 0.5
+    payoff = min(1.0, max(0.0, (rr - MIN_RR) / (3.0 - MIN_RR)))
+    structure = 1.0 if structural else 0.0
+    cost = 1.0 if cost_r is None else max(0.0, 1.0 - (cost_r / max(spread_ceiling, 1e-9)))
+    entry = (
+        0.75
+        if extension_atr is None
+        else max(0.0, 1.0 - (extension_atr / max(extension_ceiling, 1e-9)))
+    )
+    return {
+        "evidence": round(min(1.0, max(0.0, evidence)), 4),
+        "quality": round(quality, 4),
+        "reliability": round(max(0.0, min(1.0, reliability)), 4),
+        "structure": round(structure, 4),
+        "payoff": round(payoff, 4),
+        "cost": round(cost, 4),
+        "entry": round(entry, 4),
+        "consensus": round(max(0.0, min(1.0, consensus)), 4),
+        "opposition_ratio": round(max(0.0, min(1.0, opposition_ratio)), 4),
+    }
+
+
+def _blend(factors: dict[str, float]) -> float:
+    base = (
+        0.32 * factors["evidence"]
+        + 0.16 * factors["quality"]
+        + 0.16 * factors["reliability"]
+        + 0.09 * factors["structure"]
+        + 0.09 * factors["payoff"]
+        + 0.09 * factors["cost"]
+        + 0.09 * factors["entry"]
+    )
+    base += CONSENSUS_BONUS * factors["consensus"]
+    base -= CONFLICT_PENALTY * factors["opposition_ratio"]
+    return round(min(1.0, max(0.0, base)), 4)
+
+
 def _score(
     confirmations: int,
     spec: SetupSpec,
@@ -379,37 +478,32 @@ def _score(
     extension_atr: float | None = None,
     spread_ceiling: float = MAX_SPREAD_R,
     extension_ceiling: float = EXTENSION_SCALE,
+    consensus: float = 0.5,
+    opposition_ratio: float = 0.0,
 ) -> float:
-    """Blend of evidence volume, data quality, observed edge and payoff.
+    """Blend of evidence volume, data quality, observed edge, payoff and tape agreement.
 
     Reliability is the family's *measured* record (shrunk toward neutral at low
     sample size by :mod:`app.engines.strategies.reliability`), so a family that has actually
-    worked ranks above one that merely produced more confirmations.
+    worked ranks above one that merely produced more confirmations. Consensus adds
+    at most +0.05 and opposing evidence subtracts at most -0.05, so a broad tape
+    can promote a sound setup without letting a weak setup clear the floor.
     """
-    evidence = min(1.0, confirmations / max(1, spec.min_confirmations + 1))
-    quality = 1.0 if snapshot.data_status == "LIVE" else 0.85 if snapshot.data_status == "DELAYED" else 0.5
-    payoff = min(1.0, max(0.0, (rr - MIN_RR) / (3.0 - MIN_RR)))
-    structure = 1.0 if structural else 0.0
-    # Unknown spread is not free: it scores below a known-tight market and above a
-    # known-wide one, so silence never flatters a setup.
-    cost = 1.0 if cost_r is None else max(0.0, 1.0 - (cost_r / max(spread_ceiling, 1e-9)))
-    # Close to the mean is a good entry; 2.5 ATR away scores zero here.
-    entry = (
-        0.75
-        if extension_atr is None
-        else max(0.0, 1.0 - (extension_atr / max(extension_ceiling, 1e-9)))
+    factors = _score_factors(
+        confirmations,
+        spec,
+        snapshot,
+        rr,
+        structural=structural,
+        reliability=reliability,
+        cost_r=cost_r,
+        extension_atr=extension_atr,
+        spread_ceiling=spread_ceiling,
+        extension_ceiling=extension_ceiling,
+        consensus=consensus,
+        opposition_ratio=opposition_ratio,
     )
-    score = (
-        0.32 * evidence
-        + 0.16 * quality
-        + 0.16 * max(0.0, min(1.0, reliability))
-        + 0.09 * structure
-        + 0.09 * payoff
-        + 0.09 * cost
-        + 0.09 * entry
-    )
-    return round(min(1.0, score), 4)
-
+    return _blend(factors)
 
 def build(
     snapshot: MarketSnapshot,
@@ -473,8 +567,13 @@ def build(
     # Votes are keyed BULLISH/BEARISH while a side is BUY/SELL; one translation,
     # computed once, so the tape strength is never read from the wrong key.
     side_votes = bias_votes.get("BULLISH" if side == "BUY" else "BEARISH", 0)
+    opposing_votes = bias_votes.get("BEARISH" if side == "BUY" else "BULLISH", 0)
     tape_quorum = quorum_for(regime)
     strong_tape = side_votes >= tape_quorum + 2
+    total_votes = side_votes + opposing_votes
+    # Breadth of agreement on this side (0..1), and how much evidence disagrees.
+    consensus = min(1.0, side_votes / max(1, tape_quorum + 2))
+    opposition_ratio = (opposing_votes / total_votes) if total_votes > 0 else 0.0
 
     atr_value = regime.atr_value
     if atr_value is None or atr_value <= 0:
@@ -586,20 +685,22 @@ def build(
         distance = min(max(raw_distance, band_low), band_high)
         clamped = abs(distance - raw_distance) > 1e-9
 
+        from app.engines.strategies.profiles import STYLE_TARGET_LADDER
+
+        ladder = STYLE_TARGET_LADDER.get(horizon.id, STYLE_TARGET_LADDER["intraday"])
         if side == "BUY":
             stop_loss = entry - distance
-            tp1 = entry + distance * spec.tp1_r * horizon.target_scale
-            tp2 = entry + distance * spec.tp2_r * horizon.target_scale
+            tp1, tp2, tp3, tp4, tp5 = (entry + distance * mult for mult in ladder)
         else:
             stop_loss = entry + distance
-            tp1 = entry - distance * spec.tp1_r * horizon.target_scale
-            tp2 = entry - distance * spec.tp2_r * horizon.target_scale
+            tp1, tp2, tp3, tp4, tp5 = (entry - distance * mult for mult in ladder)
 
-        if stop_loss <= 0 or tp1 <= 0 or tp2 <= 0:
+        if min(stop_loss, tp1, tp2, tp3, tp4, tp5) <= 0:
             _reject(outcome, family, "invalid_levels", "a computed level is non-positive")
             continue
 
-        reward_risk = round(abs(tp1 - entry) / abs(entry - stop_loss), 4)
+        # Headline reward:risk is the runner target (TP5) in R.
+        reward_risk = round(abs(tp5 - entry) / abs(entry - stop_loss), 4)
 
         # A cascade is not a trend: refuse entries while volatility is spiking.
         spike = _volatility_spike(snapshot.candles)
@@ -654,6 +755,9 @@ def build(
             stop_loss=stop_loss,
             tp1=tp1,
             tp2=tp2,
+            tp3=tp3,
+            tp4=tp4,
+            tp5=tp5,
             reward_risk=reward_risk,
             expiry_bars=horizon.expiry_bars,
             confirmations=list(confirmations),
@@ -712,7 +816,7 @@ def build(
         proposal.sizing = size_proposal(
             proposal, account=sized_account, contract=contract
         )
-        proposal.score = _score(
+        factors = _score_factors(
             len(confirmations),
             spec,
             snapshot,
@@ -723,7 +827,14 @@ def build(
             extension_atr=extension,
             spread_ceiling=risk.max_spread_share,
             extension_ceiling=min(EXTENSION_SCALE, risk.max_extension_atr),
+            consensus=consensus,
+            opposition_ratio=opposition_ratio,
         )
+        proposal.factors = factors
+        proposal.score = _blend(factors)
+        proposal.grade = grade_for(proposal.score)
+        if proposal.validated and proposal.reward_risk >= max(MIN_RR, risk.min_rr):
+            proposal.rejections = [r for r in proposal.rejections if "reward:risk" not in r]
 
         # The floor is applied to the score, not to the family: a strong family can
         # still produce a weak setup on a bad bar, and that setup is not published.
@@ -732,14 +843,18 @@ def build(
             proposal.validated = False
             proposal.rejections.append(
                 f"quality score {proposal.score:.3f} is below the publication floor "
-                f"{MIN_SCORE:.2f}"
+                f"{floor:.2f}"
             )
+            # A geometry-valid setup that only missed the floor by a little is a
+            # developing watchlist item: visible, never publishable.
+            if not issues and proposal.score >= max(0.40, floor - 0.10):
+                outcome.near_misses.append(proposal)
             _reject(
                 outcome,
                 family,
                 "below_quality_floor",
                 f"quality score {proposal.score:.3f} is below the publication floor "
-                f"{MIN_SCORE:.2f}",
+                f"{floor:.2f}",
             )
             continue
 
@@ -865,6 +980,9 @@ def validate_proposal(proposal: Proposal, snapshot: MarketSnapshot) -> list[str]
             stop_loss=proposal.stop_loss,
             tp1=proposal.tp1,
             tp2=proposal.tp2,
+            tp3=proposal.tp3 or None,
+            tp4=proposal.tp4 or None,
+            tp5=proposal.tp5 or None,
         )
     except Exception as exc:
         return [f"plan could not be expressed in the engine contract: {exc}"]

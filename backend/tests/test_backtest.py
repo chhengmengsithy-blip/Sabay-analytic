@@ -79,20 +79,44 @@ def test_unknown_strategy_is_a_clean_404(client: TestClient, pro_account) -> Non
 
 def test_the_replay_is_cached_per_closed_bar(monkeypatch: pytest.MonkeyPatch) -> None:
     """Two identical requests must not burn the CPU twice; a new bar must."""
+    from app.engines.strategies import discovery as discovery_module
+
     strategy_backtest._cache.clear()
     calls: list[int] = []
-    real = strategy_backtest.run_cycle
+    real = discovery_module.discover
 
     def counting(*args, **kwargs):
         calls.append(1)
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(strategy_backtest, "run_cycle", counting)
+    monkeypatch.setattr(discovery_module, "discover", counting)
     try:
         first = strategy_backtest.run("smc.bos", symbol="BTCUSDT", timeframe="15m", bars=300, samples=6)
         after_first = len(calls)
+        assert after_first == 6, "one detector run per sampled cut"
         second = strategy_backtest.run("smc.bos", symbol="BTCUSDT", timeframe="15m", bars=300, samples=6)
         assert len(calls) == after_first, "a cached replay must not run the cycle again"
         assert second["generated_at"] == first["generated_at"]
+    finally:
+        strategy_backtest._cache.clear()
+
+
+def test_strategy_replay_uses_its_own_detector_and_prices_friction() -> None:
+    """The strategy backtest replays the chosen strategy's detector, not the quorum.
+
+    It used to run the full cycle and filter for the strategy afterwards, so every
+    strategy but a handful reported zero trades. Replaying the detector itself
+    gives that strategy a real sample, and friction is charged once (the grader is
+    called with apply_costs=False) and reported per trade.
+    """
+    strategy_backtest._cache.clear()
+    try:
+        result = strategy_backtest.run("bo.donchian", symbol="BTCUSDT", timeframe="15m", bars=400, samples=40)
+        assert result.get("samples") == 40
+        assert result["trades"] >= 1, "a breakout strategy must produce trades on 400 bars"
+        assert result["trades"] == result["wins"] + result["losses"]
+        assert result["costs"]["priced_into_r"] is True
+        assert result["costs"]["friction_r_per_trade"] > 0
+        assert all("friction_r" in trade for trade in result["recent"])
     finally:
         strategy_backtest._cache.clear()

@@ -57,7 +57,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type Usage = {
   day: string;
   signals: { used: number; limit: number; left: number };
-  credits: { used: number; limit: number; left: number };
+  credits: { used: number; limit: number; left: number; bonus?: number };
   analyzer: { used: number; limit: number; left: number };
   shots: { used: number; limit: number };
 };
@@ -133,6 +133,9 @@ export type Card = {
   stop: number;
   tp1: number;
   tp2: number;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr: number;
   factors: { met: number; total: number };
   conviction: string;
@@ -251,6 +254,9 @@ export type SignalRow = {
   source?: string | null;
   order_type?: string | null;
   tp2?: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   exit_policy?: string | null;
   tier?: string | null;
   tier_label?: string | null;
@@ -272,6 +278,9 @@ export type TradeRow = {
   stop: number;
   tp1: number | null;
   tp2: number | null;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   state: string;
   origin: string;
   r_multiple: number | null;
@@ -460,7 +469,19 @@ export type HighImpactBoard = {
 
 export type BacktestResult = {
   rules: string;
-  ruleset: string;
+  ruleset: string | { name: string; rules: string };
+  costs?: {
+    spread: number;
+    slippage_per_fill: number;
+    commission: number;
+    commission_price_equiv?: number;
+    friction_r_per_trade: number;
+    friction_r_total: number;
+    priced_into_r: boolean;
+  };
+  sample_sufficient?: boolean;
+  by_side?: Record<string, { trades: number; win_rate: number | null; total_r: number; expectancy: number | null }>;
+  caveats?: string[];
   symbol: string;
   timeframe: string;
   bars: number;
@@ -511,6 +532,31 @@ export type StrategyBacktestResult = {
   max_drawdown: number;
   avg_r: number | null;
   equity: number[];
+  directional?: number;
+  outcomes?: {
+    tp1_rate: number | null;
+    tp2_rate: number | null;
+    tp1_then_be_rate?: number | null;
+    sl_rate?: number | null;
+    timed_out_rate?: number | null;
+    stop_rate?: number | null;
+  };
+  by_session?: Record<string, { trades: number; win_rate: number | null; total_r: number; expectancy: number | null }>;
+  costs?: {
+    spread: number;
+    slippage_per_fill: number;
+    commission: number;
+    friction_r_per_trade: number;
+    friction_r_total: number;
+    priced_into_r: boolean;
+  };
+  data_source?: {
+    provider?: string | null;
+    provider_symbol?: string | null;
+    complete?: boolean;
+    source?: string;
+  };
+  caveats?: string[];
   recent: Array<{
     at: number;
     side: string;
@@ -519,10 +565,43 @@ export type StrategyBacktestResult = {
     target: number;
     r: number | null;
     state: string;
+    status?: string;
+    confidence?: number;
+    friction_r?: number;
+    gross_r?: number;
   }>;
   note: string;
   version: string;
   generated_at: number;
+};
+
+export type AdminCreditRequest = {
+  id: string;
+  amount: number;
+  reason: string;
+  status: "pending" | "approved" | "denied";
+  admin_note: string | null;
+  granted_amount: number | null;
+  created_at: number;
+  decided_at: number | null;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    plan: string;
+    avatar?: string | null;
+    last_ip?: string | null;
+    last_seen_at?: number | null;
+  };
+  usage: {
+    signals: number;
+    signals_limit: number;
+    analyzer: number;
+    analyzer_limit: number;
+    credits: number;
+    credits_limit: number;
+    credits_bonus: number;
+  };
 };
 
 /* ── endpoints used by the UI ─────────────────────────────────────── */
@@ -776,7 +855,7 @@ export const deskApi = {
       checked: string;
       symbol: string;
       timeframe: string;
-      /** The shared decision engine that priced this read (Engine v10). */
+      /** The shared decision engine that priced this read (Engine v11). */
       engine?: string | null;
       engine_version?: string | null;
       engine_label?: string | null;
@@ -841,6 +920,13 @@ export const deskApi = {
         score: number;
         corroborated: number;
         notes: string[];
+        checks?: Array<{
+          level: string;
+          quoted: number | null;
+          measured: number | null;
+          status: string;
+          note: string;
+        }>;
       } | null;
       /** The case against the read, built from the evidence it already recorded. */
       counter?: {
@@ -924,6 +1010,36 @@ export const deskApi = {
         price_range?: { min: number | null; max: number | null };
         levels_used?: { stop_level: number; note: string; stop_distance: number };
         levels_ignored?: string;
+        series_ignored?: string;
+        consensus?: {
+          agrees: boolean;
+          agreed_fields: string[];
+          disputed_fields: string[];
+          price_gap_pct: number | null;
+          providers: string[];
+        } | null;
+        quality?: {
+          version: string;
+          score: number;
+          usable_levels: boolean;
+          usable_series: boolean;
+          checks: Array<{ id: string; status: string; detail: string }>;
+        } | null;
+        cross_check?: {
+          bias: string;
+          engine_bias: string | null;
+          agreement: string;
+          score: number;
+          corroborated: number;
+          notes?: string[];
+          checks?: Array<{
+            level: string;
+            quoted: number | null;
+            measured: number | null;
+            status: string;
+            note: string;
+          }>;
+        } | null;
         reading?: {
           symbol: string | null;
           timeframe: string | null;
@@ -951,6 +1067,9 @@ export const deskApi = {
         stop?: number;
         tp1?: number;
         tp2?: number;
+        tp3?: number | null;
+        tp4?: number | null;
+        tp5?: number | null;
         rr?: number | null;
         distance_atr?: number | null;
         zone?: { kind: string | null; level: number | null } | null;
@@ -963,6 +1082,9 @@ export const deskApi = {
           stop: number | null;
           tp1: number | null;
           tp2: number | null;
+          tp3?: number | null;
+          tp4?: number | null;
+          tp5?: number | null;
           rr: number | null;
           distance_atr: number | null;
           score: number;
@@ -993,8 +1115,14 @@ export const deskApi = {
         stop: number;
         tp1: number;
         tp2: number;
+        tp3?: number | null;
+        tp4?: number | null;
+        tp5?: number | null;
         rr_tp1: number | null;
         rr_tp2: number | null;
+        rr_tp3?: number | null;
+        rr_tp4?: number | null;
+        rr_tp5?: number | null;
         kind: string;
         /** MARKET means the entry sits on the price; LIMIT means it waits for a pullback. */
         order_type?: "MARKET" | "LIMIT";
@@ -1068,10 +1196,30 @@ export const deskApi = {
       cards_24h: number;
       paid_subscriptions: number;
       revenue_total: number;
+      revenue_by_plan: Record<string, number>;
       new_traders_7d: number;
       expiring_soon_7d: number;
       active_today: number;
-      plans: Array<{ id: string; name: string; price: number }>;
+      staff: number;
+      pending_credit_requests: number;
+      credit_requests_today: number;
+      credits_granted_today: number;
+      signups_14d: Array<{ day: string; count: number }>;
+      activity_14d: Array<{ day: string; signals: number; analyzer: number; credits: number; active: number }>;
+      expiring: Array<{ id: string; name: string; email: string; plan: string; plan_expires_at: number }>;
+      plans: Array<{
+        id: string;
+        name: string;
+        label?: string;
+        tagline?: string;
+        price: number;
+        yearly?: number | null;
+        signals_per_day?: number;
+        chat_credits_per_day?: number;
+        alerts?: number;
+        analyzer_per_day?: number;
+        highlights?: string[];
+      }>;
       limits: Record<string, { signals_per_day: number; analyzer_per_day: number; price: number }>;
     }>("/admin/overview"),
   adminUsers: (params: { q?: string; plan?: string; limit?: number; offset?: number } = {}) => {
@@ -1093,13 +1241,74 @@ export const deskApi = {
         is_admin: boolean;
         email_verified: boolean;
         two_factor_enabled?: boolean;
+        password_weak?: boolean;
+        avatar?: string | null;
+        signup_ip?: string | null;
+        last_ip?: string | null;
+        last_seen_at?: number | null;
         created_at: number;
-        usage: { signals: number; signals_limit: number; analyzer: number; analyzer_limit: number; chat: number; chat_limit: number };
+        usage: { signals: number; signals_limit: number; analyzer: number; analyzer_limit: number; chat: number; chat_limit: number; chat_bonus?: number };
       }>;
       offset: number;
       limit: number;
     }>(`/admin/users${suffix ? `?${suffix}` : ""}`);
   },
+  adminUser: (id: string) => {
+    type AdminTrader = {
+      id: string;
+      email: string;
+      name: string;
+      plan: string;
+      plan_expires_at: number | null;
+      plan_expired: boolean;
+      is_admin: boolean;
+      email_verified: boolean;
+      two_factor_enabled?: boolean;
+      password_weak?: boolean;
+      avatar?: string | null;
+      signup_ip?: string | null;
+      last_ip?: string | null;
+      last_seen_at?: number | null;
+      created_at: number;
+      usage: { signals: number; signals_limit: number; analyzer: number; analyzer_limit: number; chat: number; chat_limit: number; chat_bonus?: number };
+    };
+    return request<{
+      user: AdminTrader;
+      usage_7d: Array<{ day: string; signals: number; analyzer: number; credits: number }>;
+      stats: { active_days_30d: number; signals_30d: number; last_active_day: string | null; cards_total: number };
+      subscriptions: Array<{
+        id: string;
+        plan: string;
+        cycle: string;
+        amount: number;
+        state: string;
+        created_at: number;
+        activated_at: number | null;
+        expires_at: number | null;
+      }>;
+      referral: { code: string; signups: number; rewarded_at: number | null } | null;
+      credit_requests: AdminCreditRequest[];
+      events: Array<{ id: number; user_id: string | null; action: string; detail: string | null; created_at: number }>;
+    }>(`/admin/users/${id}`);
+  },
+  adminCreditRequests: (status: "pending" | "approved" | "denied" | "all" = "pending") =>
+    request<{
+      requests: AdminCreditRequest[];
+      pending_total: number;
+      status: string;
+    }>(`/admin/credit-requests?status=${status}`),
+  adminDecideCreditRequest: (
+    id: string,
+    body: { status: "approved" | "denied"; amount?: number; note?: string },
+  ) =>
+    request<{ request: AdminCreditRequest; user: Record<string, unknown>; usage: Record<string, unknown> }>(
+      `/admin/credit-requests/${id}/decide`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  adminDeleteUser: (id: string) =>
+    request<{ deleted: boolean; id: string; email: string; deleted_at: number }>(`/admin/users/${id}`, {
+      method: "DELETE",
+    }),
   adminSetUser: (
     id: string,
     body: {
@@ -1140,6 +1349,32 @@ export const deskApi = {
     ),
 
   /** What this plan has left today, from the row the API enforces against. */
+  accountCreditRequests: () =>
+    request<{
+      requests: Array<{
+        id: string;
+        amount: number;
+        reason: string;
+        status: "pending" | "approved" | "denied";
+        admin_note: string | null;
+        granted_amount: number | null;
+        created_at: number;
+        decided_at: number | null;
+      }>;
+      pending: {
+        id: string;
+        amount: number;
+        reason: string;
+        status: "pending";
+        created_at: number;
+      } | null;
+      usage: Usage;
+    }>("/account/credit-requests"),
+  requestCredit: (amount: number, reason: string) =>
+    request<{ request: Record<string, unknown>; usage: Usage }>("/account/credit-requests", {
+      method: "POST",
+      body: JSON.stringify({ amount, reason }),
+    }),
   usagePlan: () =>
     request<{
       plan: string;

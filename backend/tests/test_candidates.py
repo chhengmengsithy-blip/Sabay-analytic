@@ -68,7 +68,7 @@ def test_the_opposite_board_is_rejected_with_a_reason_not_silently_dropped():
 def test_a_sell_limit_must_sit_above_the_price():
     # A bearish zone below the market cannot be a sell limit.
     report = candidates.evaluate(**SELL_SETUP, zone={"kind": "FVG", "level": 2390.0})
-    limits = [row for row in report["candidates"] if row["kind"] == "SELL_LIMIT"][0]
+    limits = next(row for row in report["candidates"] if row["kind"] == "SELL_LIMIT")
     assert limits["eligible"] is False
     assert "must sit above the price" in limits["blockers"][0]
     assert report["signal_type"] == "SELL"
@@ -76,7 +76,7 @@ def test_a_sell_limit_must_sit_above_the_price():
 
 def test_a_level_beyond_the_reach_limit_is_a_wish():
     report = candidates.evaluate(**BUY_SETUP, zone={"kind": "FVG", "level": 2388.0})
-    limit = [row for row in report["candidates"] if row["kind"] == "BUY_LIMIT"][0]
+    limit = next(row for row in report["candidates"] if row["kind"] == "BUY_LIMIT")
     assert limit["distance_atr"] == 1.5
     assert any("ATR away" in blocker for blocker in limit["blockers"])
     assert report["signal_type"] == "BUY"

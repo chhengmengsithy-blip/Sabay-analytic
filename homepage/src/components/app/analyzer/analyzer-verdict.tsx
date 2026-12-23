@@ -4,27 +4,38 @@
  * The chart analyzer's verdict.
  *
  * Design contract (same grammar as the terminal's reasoning panel):
- * - one accent per meaning: jade = bull/agrees, coral = bear/conflicts,
- *   amber = caution, gold = the desk's own read. Nothing else is coloured.
- * - the card carries a **price ladder**: the four levels placed proportionally
- *   on one line, so the shape of the trade — how far the stop sits, how much
- *   room the targets have — is visible before any number is read.
- * - level tiles repeat the exact numbers with coloured top edges; the ladder is
- *   the shape, the tiles are the precision.
+ * - one accent per meaning: bull = buys / agrees, bear = sells / conflicts,
+ *   warn = caution, gold = the desk's own read (gate, strength). Nothing else
+ *   is coloured, and every colour is a theme token so paper mode holds up.
+ * - the hero answers three questions before any number is read: which side,
+ *   is it a market order or a limit waiting for a level, and how far the stop
+ *   and targets sit (the geometry ladder).
+ * - the four level tiles repeat the exact prices with the distance that
+ *   matters (risk %, R:R, limit offset); the ladder is the shape, the tiles
+ *   are the precision.
  */
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Minus, ShieldCheck, ShieldAlert } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronDown,
+  Minus,
+  ShieldAlert,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtPrice } from "@/lib/market";
 
-const JADE = "#25dca0";
-const CORAL = "#ff6b7d";
-const AMBER = "#ff9f43";
-const GOLD = "#fbd34d";
-/* Mid ink, not near-white: the entry marker must stay readable on the light
-   theme's tinted card as well as on the dark tiles. */
-const INK = "#9fb0c4";
+const BULL = "var(--bull)";
+const BEAR = "var(--bear)";
+const WARN = "var(--warn)";
+const GOLD = "var(--accent)";
+const INFO = "var(--info)";
+const INK = "var(--d3-text-2)";
+
+const tint = (color: string, pct = 10) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
 
 type Levels = {
   direction: "BUY" | "SELL";
@@ -32,8 +43,14 @@ type Levels = {
   stop: number;
   tp1: number;
   tp2: number;
+  tp3?: number | null;
+  tp4?: number | null;
+  tp5?: number | null;
   rr_tp1: number | null;
   rr_tp2: number | null;
+  rr_tp3?: number | null;
+  rr_tp4?: number | null;
+  rr_tp5?: number | null;
   source?: string;
   factors?: { met: number; total: number };
   reasoning?: string;
@@ -45,6 +62,12 @@ type Levels = {
   tier_label?: string;
   quality?: "high" | "medium" | "low";
   quality_note?: string | null;
+  strength?: number | null;
+  grade?: string | null;
+  trigger?: string;
+  stop_atr?: number | null;
+  trade_ready?: boolean | null;
+  warnings?: string[];
   engine?: string | null;
   engine_version?: string | null;
   engine_label?: string | null;
@@ -85,27 +108,30 @@ export function toPoints(text: string | null | undefined, max = 4): string[] {
     .split(/(?<=[.!?])\s+(?=[A-Z0-9“"'(])/)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence.length > 12)
-    .map((sentence) => (sentence.length > 190 ? `${sentence.slice(0, 187).trimEnd()}…` : sentence))
+    .map((sentence) => (sentence.length > 210 ? `${sentence.slice(0, 207).trimEnd()}…` : sentence))
     .slice(0, max);
 }
 
 /** A reason point: gold index chip, not a bare bullet. */
 function Point({ index, text }: { index: number; text: string }) {
   return (
-    <li className="flex items-start gap-2">
-      <span className="mt-[2px] grid h-4 w-4 shrink-0 place-items-center rounded bg-[#f0b90b]/[0.14] font-mono text-[9px] font-bold text-[#fbd34d]">
+    <li className="flex items-start gap-2.5">
+      <span
+        className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-md border font-mono text-[10px] font-bold tabular-nums"
+        style={{ color: GOLD, borderColor: tint(GOLD, 35), background: tint(GOLD, 10) }}
+      >
         {index}
       </span>
-      <span className="min-w-0 text-[14px] leading-relaxed text-[#b3bbaf]">{text}</span>
+      <span className="min-w-0 text-[13.5px] leading-relaxed text-[var(--d3-text-2)]">{text}</span>
     </li>
   );
 }
 
-function Points({ text, max = 3 }: { text?: string | null; max?: number }) {
+function Points({ text, max = 4 }: { text?: string | null; max?: number }) {
   const points = toPoints(text, max);
   if (!points.length) return null;
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-2">
       {points.map((point, index) => (
         <Point key={point} index={index + 1} text={point} />
       ))}
@@ -117,11 +143,11 @@ function Points({ text, max = 3 }: { text?: string | null; max?: number }) {
 function More({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border-t border-[#f2f5f9]/[0.07]">
+    <div className="border-t border-[var(--d3-line)]">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-1.5 px-1 py-2 font-mono text-[12px] tracking-[0.08em] text-[#7c8794] uppercase hover:text-[#b3bbaf]"
+        className="flex w-full items-center gap-1.5 px-1 py-2 font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase transition-colors hover:text-[var(--d3-text)]"
       >
         <ChevronDown className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
         {label}
@@ -131,31 +157,65 @@ function More({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+/* ── atoms ──────────────────────────────────────────────────────────── */
+
+function Chip({
+  children,
+  tone = INK,
+  icon,
+  title,
+  solid = false,
+}: {
+  children: React.ReactNode;
+  tone?: string;
+  icon?: React.ReactNode;
+  title?: string;
+  solid?: boolean;
+}) {
+  return (
+    <span
+      title={title}
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-[3px] font-mono text-[10.5px] tracking-[0.06em] uppercase"
+      style={{
+        color: solid ? "var(--ink-solid-on)" : tone,
+        borderColor: solid ? "transparent" : tint(tone, 38),
+        background: solid ? tone : tint(tone, 10),
+      }}
+    >
+      {icon}
+      {children}
+    </span>
+  );
+}
+
 function LevelCell({
   label,
   value,
   tone,
-  reward,
+  note,
+  digits = 2,
 }: {
   label: string;
   value: number | null;
-  tone?: "entry" | "stop" | "target";
-  /** R:R to this level, printed under the price so the target carries its own price. */
-  reward?: number | null;
+  tone: string;
+  note?: string;
+  digits?: number;
 }) {
-  const edge = tone === "stop" ? CORAL : tone === "target" ? JADE : INK;
   return (
     <div
-      className="rounded-lg border border-white/[0.08] bg-[#10151c] px-2.5 py-2"
-      style={{ borderTopColor: edge, borderTopWidth: 2 }}
+      className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2.5"
+      style={{ borderTopColor: tone, borderTopWidth: 2 }}
     >
-      <p className="d3-label text-[12px]">{label}</p>
-      <p className="d3-num mt-1 text-[1.02rem]" style={{ color: tone === "stop" ? CORAL : tone === "target" ? JADE : INK }}>
-        {value === null || value === undefined ? "—" : fmtPrice(value, 2)}
+      <div className="flex items-center justify-between gap-2">
+        <p className="d3-label text-[10.5px] tracking-[0.14em]">{label}</p>
+        <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: tone }} />
+      </div>
+      <p className="d3-num mt-1.5 text-[1.15rem] leading-none tabular-nums text-[var(--d3-text)]">
+        {value === null || value === undefined ? "—" : fmtPrice(value, digits)}
       </p>
-      {reward !== undefined ? (
-        <p className="mt-0.5 font-mono text-[11px] tracking-[0.04em]" style={{ color: JADE }} title="reward to risk at this target">
-          {reward === null ? "R:R —" : `R:R 1:${reward}`}
+      {note ? (
+        <p className="mt-1.5 truncate font-mono text-[10.5px] tabular-nums" style={{ color: tone }} title={note}>
+          {note}
         </p>
       ) : null}
     </div>
@@ -163,85 +223,107 @@ function LevelCell({
 }
 
 /**
- * The price ladder: stop — entry — TP1 — TP2 on one proportional line.
- * The percentages come from the levels themselves; nothing is aestheticised,
- * so a stop hugging the entry *looks* like it hugs the entry.
+ * The price ladder: stop — entry — TP 1 — TP 2 on one proportional line.
+ * The positions come from the levels themselves; nothing is aestheticised, so
+ * a stop hugging the entry *looks* like it hugs the entry. Labels alternate
+ * above and below the line so neighbouring prices never collide.
  */
 function PriceLadder({ signal }: { signal: Levels }) {
-  const values = [signal.stop, signal.entry, signal.tp1, signal.tp2].filter(
-    (value) => Number.isFinite(value),
-  );
+  const targets = [
+    { key: "tp1", label: "TP 1", value: signal.tp1 },
+    { key: "tp2", label: "TP 2", value: signal.tp2 },
+    { key: "tp3", label: "TP 3", value: signal.tp3 },
+    { key: "tp4", label: "TP 4", value: signal.tp4 },
+    { key: "tp5", label: "TP 5", value: signal.tp5 },
+  ].filter((item): item is { key: string; label: string; value: number } => typeof item.value === "number" && Number.isFinite(item.value));
+  const values = [signal.stop, signal.entry, ...targets.map((item) => item.value)].filter((value) => Number.isFinite(value));
   if (values.length < 4) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
   const at = (value: number) => ((value - min) / span) * 100;
+  const clamp = (value: number) => Math.min(92, Math.max(8, value));
+  const furthest = targets.length ? targets[targets.length - 1].value : signal.tp2;
 
-  const marks: Array<{ key: string; label: string; value: number; color: string }> = [
-    { key: "stop", label: "STOP", value: signal.stop, color: CORAL },
-    { key: "entry", label: "ENTRY", value: signal.entry, color: INK },
-    { key: "tp1", label: "TP 1", value: signal.tp1, color: JADE },
-    { key: "tp2", label: "TP 2", value: signal.tp2, color: "#7fe8c4" },
+  const marks: Array<{ key: string; label: string; value: number; color: string; above: boolean }> = [
+    { key: "stop", label: "STOP", value: signal.stop, color: BEAR, above: true },
+    { key: "entry", label: "ENTRY", value: signal.entry, color: INK, above: false },
+    ...targets.map((item, index) => ({
+      key: item.key,
+      label: item.label,
+      value: item.value,
+      color: index === targets.length - 1 ? BULL : "color-mix(in srgb, var(--bull) 72%, var(--d3-text))",
+      above: index % 2 === 0,
+    })),
   ];
 
   return (
-    <div className="mt-3 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 pb-2.5 pt-3">
-      <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">
+    <div className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--d3-text)_2%,transparent)] px-4 pt-3 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
         <span>trade geometry</span>
-        <span>
-          {signal.direction === "BUY" ? "risk left · reward right" : "reward left · risk right"}
+        <span className="inline-flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden className="h-1.5 w-3 rounded-full" style={{ background: tint(BEAR, 60) }} /> risk
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span aria-hidden className="h-1.5 w-3 rounded-full" style={{ background: tint(BULL, 75) }} /> reward
+          </span>
+          <span>
+            {signal.direction === "BUY" ? "stop below · targets above" : "stop above · targets below"}
+          </span>
         </span>
       </div>
-      <div className="relative mt-4 mb-9 h-1 rounded-full bg-white/[0.08]">
-        {/* the risk leg and the reward leg, drawn on the line itself */}
+
+      <div className="relative mt-1 h-[78px]">
+        {/* the rail */}
+        <span aria-hidden className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-[var(--d3-line-2)]" />
+        {/* the risk leg (entry → stop) */}
         <span
           aria-hidden
-          className="absolute top-0 h-full rounded-full"
+          className="absolute top-1/2 h-[7px] -translate-y-1/2 rounded-full"
           style={{
             left: `${Math.min(at(signal.entry), at(signal.stop))}%`,
             width: `${Math.abs(at(signal.entry) - at(signal.stop))}%`,
-            background: CORAL,
-            opacity: 0.55,
+            background: tint(BEAR, 62),
           }}
         />
+        {/* the reward leg (entry → furthest target) */}
         <span
           aria-hidden
-          className="absolute top-0 h-full rounded-full"
+          className="absolute top-1/2 h-[7px] -translate-y-1/2 rounded-full"
           style={{
-            left: `${Math.min(at(signal.entry), at(signal.tp2))}%`,
-            width: `${Math.abs(at(signal.entry) - at(signal.tp2))}%`,
-            background: `linear-gradient(90deg, ${JADE}55, ${JADE})`,
-            opacity: 0.8,
+            left: `${Math.min(at(signal.entry), at(furthest))}%`,
+            width: `${Math.abs(at(signal.entry) - at(furthest))}%`,
+            background: `linear-gradient(90deg, ${tint(BULL, 42)}, ${BULL})`,
+            opacity: 0.9,
           }}
         />
-        {marks.map((mark, index) => (
+
+        {marks.map((mark) => (
           <span
             key={mark.key}
-            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${at(mark.value)}%` }}
+            className="absolute top-1/2"
+            style={{ left: `${clamp(at(mark.value))}%`, transform: "translate(-50%, -50%)" }}
           >
             <span
-              className="block h-2.5 w-2.5 rounded-full border-2 border-[#10151c]"
-              style={{ background: mark.color }}
+              className="block h-2.5 w-2.5 rounded-full border-2"
+              style={{ background: mark.color, borderColor: "var(--d3-surface)" }}
             />
             <span
               className={cn(
-                "absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] tabular-nums",
-                // alternate the labels so neighbouring prices never collide
-                index % 2 === 0 ? "top-3" : "top-3.5",
+                "absolute left-1/2 -translate-x-1/2 text-center whitespace-nowrap",
+                mark.above ? "bottom-full mb-1.5" : "top-full mt-1.5",
               )}
-              style={{ color: mark.color }}
             >
-              {fmtPrice(mark.value, 2)}
-            </span>
-            <span
-              className={cn(
-                "absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[9px] tracking-[0.1em]",
-                index % 2 === 0 ? "-top-3.5" : "-top-4",
-              )}
-              style={{ color: mark.color, opacity: 0.75 }}
-            >
-              {mark.label}
+              <span className="block font-mono text-[9.5px] tracking-[0.12em]" style={{ color: mark.color }}>
+                {mark.label}
+              </span>
+              <span
+                className="block font-mono text-[11px] font-medium tabular-nums"
+                style={{ color: mark.color }}
+              >
+                {fmtPrice(mark.value, 2)}
+              </span>
             </span>
           </span>
         ))}
@@ -250,7 +332,53 @@ function PriceLadder({ signal }: { signal: Levels }) {
   );
 }
 
-/** The verdict, in one glance: side, the trade's shape, four levels, and whether HTF agrees. */
+function ConfidenceDial({ pct, label, tone }: { pct: number; label: string; tone: string }) {
+  const radius = 17;
+  const circumference = 2 * Math.PI * radius;
+  const dash = (Math.max(0, Math.min(100, pct)) / 100) * circumference;
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="relative grid h-[46px] w-[46px] place-items-center">
+        <svg viewBox="0 0 40 40" className="h-full w-full -rotate-90" aria-hidden>
+          <circle cx="20" cy="20" r={radius} fill="none" stroke="var(--d3-line-2)" strokeWidth="3.5" />
+          <circle
+            cx="20"
+            cy="20"
+            r={radius}
+            fill="none"
+            stroke={tone}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            strokeDasharray={`${dash} ${circumference}`}
+          />
+        </svg>
+        <span className="absolute font-mono text-[11.5px] font-semibold tabular-nums text-[var(--d3-text)]">{pct}%</span>
+      </span>
+      <span className="font-mono text-[10px] leading-tight tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+        {label.split(" ").map((word) => (
+          <span key={word} className="block">
+            {word}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+function RrStat({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2 text-right">
+      <p className="d3-label text-[10px] tracking-[0.12em]">{label}</p>
+      <p className="d3-num mt-0.5 text-[1.05rem] leading-none tabular-nums" style={{ color: BULL }}>
+        {value}
+      </p>
+      <p className="mt-1 font-mono text-[9.5px] text-[var(--d3-text-3)]">{sub}</p>
+    </div>
+  );
+}
+
+/* ── the card ───────────────────────────────────────────────────────── */
+
 export function VerdictCard({
   signal,
   htf,
@@ -274,237 +402,329 @@ export function VerdictCard({
 }) {
   const isBuy = signal?.direction === "BUY";
   const isSell = signal?.direction === "SELL";
-  const accent = isBuy ? JADE : isSell ? CORAL : "#98a3b0";
+  const accent = isBuy ? BULL : isSell ? BEAR : WARN;
   const agreement = htf?.agreement ?? "unknown";
   const confidencePct = confidence !== null && confidence !== undefined ? Math.round(confidence * 100) : null;
+  const agentsAgree = agentsDecision === "BUY" || agentsDecision === "SELL" || agentsDecision === "BUY_LIMIT" || agentsDecision === "SELL_LIMIT";
+  const showDial = confidencePct !== null && confidencePct > 0 && agentsAgree;
+
+  const riskPct =
+    signal && signal.entry ? (Math.abs(signal.entry - signal.stop) / signal.entry) * 100 : null;
+  const tpPct = (level: number | null | undefined) =>
+    signal && signal.entry && level != null ? (Math.abs(level - signal.entry) / signal.entry) * 100 : null;
+  const tp1Pct = tpPct(signal?.tp1);
+  const tp2Pct = tpPct(signal?.tp2);
+  const tp3Pct = tpPct(signal?.tp3);
+  const tp4Pct = tpPct(signal?.tp4);
+  const tp5Pct = tpPct(signal?.tp5);
+  const strengthPct = signal && typeof signal.strength === "number" ? Math.round(signal.strength * 100) : null;
 
   return (
     <div
-      className={cn(
-        "relative overflow-hidden rounded-xl border",
-        isBuy
-          ? "border-[#0ecb81]/28"
-          : isSell
-            ? "border-[#f6465d]/28"
-            : "border-[#f2f5f9]/[0.12] bg-[#10151c]",
-      )}
-      style={
-        signal
-          ? {
-              background: isBuy
-                ? "linear-gradient(135deg, rgba(14,203,129,0.09), transparent 55%)"
-                : "linear-gradient(135deg, rgba(246,70,93,0.09), transparent 55%)",
-            }
-          : undefined
-      }
+      className="relative overflow-hidden rounded-[var(--d3-r)] border"
+      style={{
+        borderColor: tint(accent, 34),
+        background: signal
+          ? `linear-gradient(140deg, ${tint(accent, 9)}, transparent 46%)`
+          : `linear-gradient(140deg, ${tint(WARN, 8)}, transparent 46%)`,
+      }}
     >
-      {signal ? (
-        <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: accent, opacity: 0.75 }} />
-      ) : (
-        <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: AMBER, opacity: 0.75 }} />
-      )}
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: accent, opacity: 0.8 }} />
       <div
         aria-hidden
-        className={cn(
-          "pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full blur-3xl",
-          isBuy ? "bg-[#0ecb81]/[0.13]" : isSell ? "bg-[#f6465d]/[0.13]" : "bg-[#ff9f43]/[0.08]",
-        )}
+        className="pointer-events-none absolute -top-16 -right-12 h-44 w-44 rounded-full blur-3xl"
+        style={{ background: tint(accent, 16) }}
       />
 
-      <div className="relative p-3.5 pl-4">
+      <div className="relative">
         {signal ? (
           <>
-            {/* the hero: side, order type, confidence with its own label */}
-            <div className="flex items-end justify-between gap-3">
-              <div className="flex items-center gap-3">
+            {/* ── hero: side, order type, strength, R:R / confidence ── */}
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-4 p-4 pl-5 sm:p-5 sm:pl-6">
+              <div className="flex min-w-0 items-start gap-3.5">
                 <span
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border"
-                  style={{
-                    background: isBuy ? "rgba(14,203,129,0.12)" : "rgba(246,70,93,0.12)",
-                    borderColor: isBuy ? "rgba(14,203,129,0.35)" : "rgba(246,70,93,0.35)",
-                  }}
+                  className="mt-0.5 grid h-12 w-12 shrink-0 place-items-center rounded-[var(--d3-r)] border"
+                  style={{ background: tint(accent, 13), borderColor: tint(accent, 38) }}
                 >
                   {isBuy ? (
-                    <ArrowUpRight className="h-5 w-5" style={{ color: JADE }} />
+                    <ArrowUpRight className="h-6 w-6" style={{ color: BULL }} />
                   ) : (
-                    <ArrowDownRight className="h-5 w-5" style={{ color: CORAL }} />
+                    <ArrowDownRight className="h-6 w-6" style={{ color: BEAR }} />
                   )}
                 </span>
-                <div>
-                  <p
-                    className="font-display text-[26px] leading-none font-extrabold tracking-[-0.03em]"
-                    style={{ color: isBuy ? JADE : CORAL }}
-                  >
-                    {signal.direction}
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p
+                      className="font-display text-[30px] leading-none font-extrabold tracking-[-0.03em]"
+                      style={{ color: accent }}
+                    >
+                      {signal.direction}
+                    </p>
+                    <Chip tone={accent} solid>
+                      {signal.order_type === "LIMIT" ? "limit order" : "market order"}
+                    </Chip>
+                    {signal.grade ? (
+                      <Chip tone={GOLD} title={`Setup strength ${strengthPct ?? "—"}/100 · grade ${signal.grade}`}>
+                        grade {signal.grade}
+                      </Chip>
+                    ) : null}
+                  </div>
+
+                  <p className="mt-1.5 text-[12.5px] leading-snug text-[var(--d3-text-2)]">
+                    {signal.order_type === "LIMIT"
+                      ? typeof signal.entry_vs_price_pct === "number"
+                        ? `waits for a pullback to ${fmtPrice(signal.entry, digits)} — ${Math.abs(signal.entry_vs_price_pct).toFixed(2)}% ${signal.entry_vs_price_pct > 0 ? "above" : "below"} the price now`
+                        : "waits for price to trade back to the entry before filling"
+                      : "fills at the publication quote — the first bar that closes after the signal"}
+                    {signal.trigger ? ` · trigger: ${tidy(signal.trigger)}` : ""}
                   </p>
-                  <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">
-                    {signal.order_type === "LIMIT" ? "limit · wait for the pullback" : "market · enter at the price"}
-                  </p>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {signal.quality && signal.quality !== "high" ? (
+                      <Chip
+                        tone={signal.quality === "medium" ? GOLD : WARN}
+                        icon={<TriangleAlert className="h-3 w-3" />}
+                        title={signal.tier_label ?? undefined}
+                      >
+                        {signal.quality === "medium" ? "partial gate" : "weak gate"}
+                      </Chip>
+                    ) : (
+                      <Chip
+                        tone={BULL}
+                        icon={<ShieldCheck className="h-3 w-3" />}
+                        title="trend, higher timeframe and trigger all agreed"
+                      >
+                        full gate
+                      </Chip>
+                    )}
+                    {htf?.available ? (
+                      <Chip
+                        tone={agreement === "confirms" ? BULL : agreement === "conflicts" ? BEAR : INK}
+                        icon={
+                          agreement === "confirms" ? (
+                            <ShieldCheck className="h-3 w-3" />
+                          ) : agreement === "conflicts" ? (
+                            <ShieldAlert className="h-3 w-3" />
+                          ) : (
+                            <Minus className="h-3 w-3" />
+                          )
+                        }
+                        title={`${htf.timeframe} read: ${htf.decision ?? "—"}`}
+                      >
+                        {htf.timeframe} {agreement === "confirms" ? "confirms" : agreement === "conflicts" ? "conflicts" : "neutral"}
+                      </Chip>
+                    ) : null}
+                    {signal.factors && signal.factors.total > 0 ? (
+                      <Chip tone={INK} title="Engine checks that agreed with the plan">
+                        {signal.factors.met}/{signal.factors.total} checks
+                      </Chip>
+                    ) : null}
+                    {agentsDecision === "NO_SETUP" ? (
+                      <Chip tone={WARN} icon={<TriangleAlert className="h-3 w-3" />} title="The six-agent panel would rather wait">
+                        agents would wait
+                      </Chip>
+                    ) : agentsAgree ? (
+                      <Chip tone={BULL} title="The six-agent panel agrees with the side">
+                        agents {tidy(agentsDecision)}
+                      </Chip>
+                    ) : null}
+                  </div>
                 </div>
               </div>
-              {confidencePct !== null ? (
-                <div className="text-right">
-                  <p
-                    className="font-display text-[22px] leading-none font-extrabold tabular-nums"
-                    style={{ color: isBuy ? JADE : CORAL }}
-                  >
-                    {confidencePct}%
-                  </p>
-                  <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">confidence</p>
+
+              {/* right: the numbers that qualify the plan */}
+              <div className="flex shrink-0 flex-wrap items-center gap-3 sm:ml-auto">
+                {showDial && confidencePct !== null ? (
+                  <ConfidenceDial pct={confidencePct} label="agent confidence" tone={accent} />
+                ) : null}
+                <div className="grid grid-cols-3 gap-2">
+                  {([
+                    ["TP 1", signal.rr_tp1],
+                    ["TP 2", signal.rr_tp2],
+                    ["TP 3", signal.rr_tp3],
+                    ["TP 4", signal.rr_tp4],
+                    ["TP 5", signal.rr_tp5],
+                  ] as const)
+                    .filter(([, rr]) => rr != null)
+                    .map(([label, rr]) => (
+                      <RrStat key={label} label={label} value={`1:${rr}`} sub="reward : risk" />
+                    ))}
                 </div>
-              ) : null}
+              </div>
             </div>
 
-            {confidencePct !== null ? (
-              <div className="mt-3 h-[5px] overflow-hidden rounded-full bg-white/[0.08]">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${confidencePct}%`,
-                    background: isBuy
-                      ? "linear-gradient(90deg, rgba(14,203,129,0.5), #0ecb81)"
-                      : "linear-gradient(90deg, rgba(246,70,93,0.5), #f6465d)",
-                  }}
+            {/* ── strength strip ── */}
+            {strengthPct !== null ? (
+              <div className="mx-4 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2 sm:mx-5">
+                <span className="d3-label text-[10.5px] tracking-[0.12em]">Setup strength</span>
+                <span className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-[var(--d3-line)]">
+                  <span
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${strengthPct}%`,
+                      background: `linear-gradient(90deg, ${tint(GOLD, 55)}, ${GOLD})`,
+                    }}
+                  />
+                </span>
+                <span className="font-mono text-[11.5px] font-semibold tabular-nums text-[var(--d3-text)]">
+                  {strengthPct}
+                  <span className="font-normal text-[var(--d3-text-3)]">/100</span>
+                </span>
+                {signal.grade ? <Chip tone={GOLD}>{signal.grade}</Chip> : null}
+                {signal.tier_label ? (
+                  <span className="w-full font-mono text-[10.5px] text-[var(--d3-text-3)] sm:w-auto" title={signal.tier_label}>
+                    {tidy(signal.tier_label)}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* ── geometry + levels ── */}
+            <div className="space-y-3 px-4 pb-4 pl-5 sm:px-5 sm:pb-5 sm:pl-6">
+              <PriceLadder signal={signal} />
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <LevelCell
+                  label="Entry"
+                  value={signal.entry}
+                  tone={signal.order_type === "LIMIT" ? accent : INFO}
+                  digits={digits}
+                  note={
+                    signal.order_type === "LIMIT" && typeof signal.entry_vs_price_pct === "number"
+                      ? `${signal.entry_vs_price_pct > 0 ? "+" : ""}${signal.entry_vs_price_pct.toFixed(2)}% vs price`
+                      : "at the price now"
+                  }
                 />
+                <LevelCell
+                  label="Stop"
+                  value={signal.stop}
+                  tone={BEAR}
+                  digits={digits}
+                  note={`${riskPct !== null ? `${riskPct.toFixed(2)}% risk` : ""}${signal.stop_atr ? ` · ${signal.stop_atr}×ATR` : ""}`}
+                />
+                <LevelCell
+                  label="TP 1"
+                  value={signal.tp1}
+                  tone={BULL}
+                  digits={digits}
+                  note={`${tp1Pct !== null ? `+${tp1Pct.toFixed(2)}%` : ""}${signal.rr_tp1 != null ? ` · 1:${signal.rr_tp1}` : ""}`}
+                />
+                <LevelCell
+                  label="TP 2"
+                  value={signal.tp2}
+                  tone={"color-mix(in srgb, var(--bull) 72%, var(--d3-text))"}
+                  digits={digits}
+                  note={`${tp2Pct !== null ? `+${tp2Pct.toFixed(2)}%` : ""}${signal.rr_tp2 != null ? ` · 1:${signal.rr_tp2}` : ""}`}
+                />
+                {signal.tp3 != null ? (
+                  <LevelCell
+                    label="TP 3"
+                    value={signal.tp3}
+                    tone={"color-mix(in srgb, var(--bull) 62%, var(--d3-text))"}
+                    digits={digits}
+                    note={`${tp3Pct !== null ? `+${tp3Pct.toFixed(2)}%` : ""}${signal.rr_tp3 != null ? ` · 1:${signal.rr_tp3}` : ""}`}
+                  />
+                ) : null}
+                {signal.tp4 != null ? (
+                  <LevelCell
+                    label="TP 4"
+                    value={signal.tp4}
+                    tone={"color-mix(in srgb, var(--bull) 52%, var(--d3-text))"}
+                    digits={digits}
+                    note={`${tp4Pct !== null ? `+${tp4Pct.toFixed(2)}%` : ""}${signal.rr_tp4 != null ? ` · 1:${signal.rr_tp4}` : ""}`}
+                  />
+                ) : null}
+                {signal.tp5 != null ? (
+                  <LevelCell
+                    label="TP 5"
+                    value={signal.tp5}
+                    tone="var(--bull)"
+                    digits={digits}
+                    note={`${tp5Pct !== null ? `+${tp5Pct.toFixed(2)}%` : ""}${signal.rr_tp5 != null ? ` · 1:${signal.rr_tp5}` : ""}`}
+                  />
+                ) : null}
               </div>
-            ) : null}
 
-            <PriceLadder signal={signal} />
-
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <LevelCell label="Entry" value={signal.entry} tone="entry" />
-              <LevelCell label="Stop" value={signal.stop} tone="stop" />
-              <LevelCell label="TP1" value={signal.tp1} tone="target" reward={signal.rr_tp1} />
-              <LevelCell label="TP2" value={signal.tp2} tone="target" reward={signal.rr_tp2} />
-            </div>
-
-            {/* the facts that qualify the plan, as pills: gate, higher timeframe */}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {signal.quality && signal.quality !== "high" ? (
-                <span
-                  className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] uppercase"
-                  style={{
-                    color: signal.quality === "medium" ? GOLD : AMBER,
-                    borderColor: signal.quality === "medium" ? "rgba(251,211,77,0.35)" : "rgba(255,159,67,0.35)",
-                  }}
-                  title={signal.tier_label ?? undefined}
+              {/* ── the caveats, each said once ── */}
+              {signal.quality_note || signal.tier_label ? (
+                <div
+                  className="rounded-[var(--d3-r)] border border-[var(--d3-line)] border-l-2 px-3 py-2.5"
+                  style={{ borderLeftColor: GOLD, background: tint(GOLD, 5) }}
                 >
-                  {signal.quality === "medium" ? "partial gate" : "weak gate"}
-                </span>
-              ) : (
-                <span
-                  className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] uppercase"
-                  style={{ color: JADE, borderColor: "rgba(37,220,160,0.3)" }}
-                  title="trend, higher timeframe and trigger all agreed"
+                  <p className="font-mono text-[10.5px] tracking-[0.12em] uppercase" style={{ color: GOLD }}>
+                    {signal.quality === "high" ? "Setup strength" : signal.quality === "medium" ? "Partial gate" : "Weak gate"}
+                    {signal.tier_label ? ` · ${tidy(signal.tier_label)}` : ""}
+                  </p>
+                  {signal.quality_note ? (
+                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--d3-text-2)]">{tidy(signal.quality_note)}</p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {signal.warnings && signal.warnings.length > 0 ? (
+                <ul className="space-y-1">
+                  {signal.warnings.slice(0, 4).map((warning) => (
+                    <li key={warning} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-[var(--warn)]">
+                      <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{tidy(warning)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {agentsDecision === "NO_SETUP" ? (
+                <div
+                  className="rounded-[var(--d3-r)] border border-[var(--d3-line)] border-l-2 px-3 py-2.5"
+                  style={{ borderLeftColor: WARN, background: tint(WARN, 6) }}
                 >
-                  <ShieldCheck className="h-3 w-3" /> full gate
-                </span>
-              )}
-              {signal.factors ? (
-                <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tabular-nums text-[#9aa6b5]">
-                  {signal.factors.met}/{signal.factors.total} checks
-                </span>
+                  <p className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.12em] uppercase" style={{ color: WARN }}>
+                    <TriangleAlert className="h-3 w-3" /> Agent panel would wait
+                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-[var(--d3-text-2)]">
+                    {agentsReason ? (toPoints(agentsReason, 1)[0] ?? tidy(agentsReason)) : "The panel did not reach a majority on the side."}
+                  </p>
+                </div>
               ) : null}
-              {signal.source ? (
-                <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] text-[#9aa6b5]">
-                  {signal.source}
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+                <span>
+                  R:R 1:{signal.rr_tp1 ?? "—"} / 1:{signal.rr_tp2 ?? "—"} / 1:{signal.rr_tp3 ?? "—"} / 1:{signal.rr_tp4 ?? "—"} / 1:{signal.rr_tp5 ?? "—"}
                 </span>
-              ) : null}
-              {htf?.available ? (
-                <span
-                  className="ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] uppercase"
-                  style={{
-                    color:
-                      agreement === "confirms" ? JADE : agreement === "conflicts" ? CORAL : "#9aa6b5",
-                    borderColor:
-                      agreement === "confirms"
-                        ? "rgba(37,220,160,0.35)"
-                        : agreement === "conflicts"
-                          ? "rgba(255,107,125,0.35)"
-                          : "rgba(255,255,255,0.12)",
-                  }}
-                  title={`${htf.timeframe} read: ${htf.decision ?? "—"}`}
-                >
-                  {agreement === "confirms" ? (
-                    <ShieldCheck className="h-3 w-3" />
-                  ) : agreement === "conflicts" ? (
-                    <ShieldAlert className="h-3 w-3" />
-                  ) : (
-                    <Minus className="h-3 w-3" />
-                  )}
-                  {htf.timeframe} {agreement === "confirms" ? "confirms" : agreement === "conflicts" ? "conflicts" : "neutral"}
-                </span>
-              ) : null}
+                {signal.engine_label || signal.engine ? (
+                  <span title={[signal.engine, signal.engine_version].filter(Boolean).join(" · ")}>
+                    · {signal.engine_label ?? "SABAY Engine v11.0"}
+                  </span>
+                ) : null}
+              </div>
             </div>
-
-            {signal.tier_label && signal.quality !== "high" ? (
-              <p className="mt-2.5 rounded-md border-l-2 border-[#fbd34d]/60 bg-white/[0.02] px-2.5 py-1.5 text-[13px] leading-relaxed text-[#9aa6b5]">
-                <span className="font-mono text-[12px] tracking-[0.1em] uppercase" style={{ color: GOLD }}>
-                  Setup strength
-                </span>
-                {" — "}
-                {signal.tier_label}
-                {signal.quality_note ? ` ${signal.quality_note}` : ""}
-              </p>
-            ) : null}
-
-            {signal.order_type === "LIMIT" && typeof signal.entry_vs_price_pct === "number" ? (
-              <p className="mt-2 font-mono text-[12px]" style={{ color: GOLD }}>
-                the limit sits {Math.abs(signal.entry_vs_price_pct).toFixed(2)}%{" "}
-                {signal.entry_vs_price_pct < 0 ? "below" : "above"} the price — a market order here would pay that away
-              </p>
-            ) : null}
-
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-[#7c8794]">
-              <span>
-                R:R 1:{signal.rr_tp1 ?? "—"} / 1:{signal.rr_tp2 ?? "—"}
-              </span>
-              {signal.engine_label || signal.engine ? (
-                <span title={[signal.engine, signal.engine_version].filter(Boolean).join(" · ")}>
-                  {signal.engine_label ?? "SABAY Engine v10.0"}
-                </span>
-              ) : null}
-            </div>
-
-            {/* The desk publishes the engine's plan. When the agents would rather wait,
-                that is worth one line, not a second contradicting card. */}
-            {agentsDecision === "NO_SETUP" ? (
-              <p
-                className="mt-2.5 rounded-md border-l-2 bg-white/[0.02] px-2.5 py-1.5 text-[13px] leading-relaxed text-[#d8bd86]"
-                style={{ borderLeftColor: AMBER }}
-              >
-                <span className="font-mono text-[12px] tracking-[0.1em] uppercase" style={{ color: AMBER }}>
-                  Agents would wait
-                </span>
-                {agentsReason ? ` — ${toPoints(agentsReason, 1)[0] ?? agentsReason.slice(0, 160)}` : ""}
-              </p>
-            ) : null}
           </>
         ) : (
-          /* no setup: same card, amber edge, the reason in full */
-          <>
-            <div className="flex items-center gap-3">
+          /* ── no setup: same card, amber edge, the reason in full ── */
+          <div className="p-4 pl-5 sm:p-5 sm:pl-6">
+            <div className="flex items-center gap-3.5">
               <span
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border"
-                style={{ background: "rgba(255,159,67,0.10)", borderColor: "rgba(255,159,67,0.3)" }}
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-[var(--d3-r)] border"
+                style={{ background: tint(WARN, 12), borderColor: tint(WARN, 34) }}
               >
-                <Minus className="h-5 w-5" style={{ color: AMBER }} />
+                <Minus className="h-6 w-6" style={{ color: WARN }} />
               </span>
               <div>
-                <p className="font-display text-[22px] leading-none font-extrabold tracking-[-0.02em]" style={{ color: AMBER }}>
+                <p className="font-display text-[26px] leading-none font-extrabold tracking-[-0.02em]" style={{ color: WARN }}>
                   NO SETUP
                 </p>
-                <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">
-                  {tidy(decision ?? "no setup")}
+                <p className="mt-1.5 font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                  {tidy(decision ?? "no setup")} · waiting is a decision
                 </p>
               </div>
             </div>
-            <p className="mt-3 rounded-lg border border-[#ff9f43]/20 bg-[#ff9f43]/[0.05] px-3 py-2.5 text-[14px] leading-relaxed text-[#e8c79a]">
-              {withheld ??
-                noSetupReason ??
-                "No setup met the desk's threshold on this chart. Waiting is a decision, not a failure."}
+            <p
+              className="mt-3.5 rounded-[var(--d3-r)] border px-3.5 py-3 text-[13.5px] leading-relaxed text-[var(--d3-text-2)]"
+              style={{ borderColor: tint(WARN, 28), background: tint(WARN, 6) }}
+            >
+              {withheld ?? noSetupReason ?? "No setup met the desk's threshold on this chart. Waiting is a decision, not a failure."}
             </p>
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -513,18 +733,25 @@ export function VerdictCard({
 
 /** The reasons behind a verdict, with the rest one click away. */
 export function WhyThisTrade({ reasoning, extra }: { reasoning?: string | null; extra?: string | null }) {
-  const points = toPoints(reasoning, 3);
-  const rest = toPoints(extra, 3);
+  const all = toPoints(reasoning, 10);
+  const points = all.slice(0, 4);
+  const rest = [...all.slice(4), ...toPoints(extra, 4)];
   if (!points.length && !rest.length) return null;
   return (
-    <div className="mt-2 rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.02] px-3 py-2.5">
-      <p className="font-mono text-[12px] tracking-[0.12em] text-[#7c8794] uppercase">Why this read</p>
-      <div className="mt-2">
-        <Points text={reasoning} max={3} />
-      </div>
+    <div className="mt-3 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--d3-text)_2%,transparent)] px-4 py-3">
+      <p className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">Why this read</p>
+      <ul className="mt-2.5 space-y-2">
+        {points.map((point, index) => (
+          <Point key={point} index={index + 1} text={point} />
+        ))}
+      </ul>
       {rest.length ? (
-        <More label="more detail">
-          <Points text={extra} max={4} />
+        <More label={`more detail · ${rest.length}`}>
+          <ul className="space-y-2">
+            {rest.map((point, index) => (
+              <Point key={point} index={points.length + index + 1} text={point} />
+            ))}
+          </ul>
         </More>
       ) : null}
     </div>

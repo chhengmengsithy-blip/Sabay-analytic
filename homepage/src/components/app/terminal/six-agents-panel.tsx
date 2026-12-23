@@ -272,6 +272,9 @@ export function SixAgentsPanel({
               ["Stop", final.stop, CORAL],
               ["TP 1", final.tp1, JADE],
               ["TP 2", final.tp2, JADE],
+              ...(final.tp3 != null ? [["TP 3", final.tp3, JADE] as const] : []),
+              ...(final.tp4 != null ? [["TP 4", final.tp4, JADE] as const] : []),
+              ...(final.tp5 != null ? [["TP 5", final.tp5, JADE] as const] : []),
             ].map(([label, value, tone]) => (
               <div
                 key={String(label)}
@@ -346,7 +349,7 @@ export function SixAgentsPanel({
           </span>
           {risk.rr_tp1 !== null ? (
             <span className="ml-auto font-mono text-[11px] tabular-nums text-[#9aa6b5]">
-              R:R {risk.rr_tp1} · TP2 {risk.rr_tp2 ?? "—"}
+              R:R {risk.rr_tp1}/{risk.rr_tp2 ?? "—"}/{risk.rr_tp3 ?? "—"}/{risk.rr_tp4 ?? "—"}/{risk.rr_tp5 ?? "—"}
             </span>
           ) : null}
         </div>

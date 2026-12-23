@@ -39,6 +39,11 @@ class User(Base):
     #: which is what every real purchase uses, because subscriptions carry their
     #: own dates. An expired plan reads as Free everywhere via limits_for().
     plan_expires_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    #: Client address recorded at signup and on the latest successful sign-in.
+    #: Populated from the trusted proxy header when configured; never exposed publicly.
+    signup_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_seen_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
     deleted_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
@@ -88,6 +93,34 @@ class UsageDaily(Base):
     #: The last read this plan actually paid for, as `symbol:timeframe:as_of`.
     #: Re-reading the same bar is free: a refresh is not a new signal.
     last_signal_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: Extra AI credits granted by staff for this day only (from a credit request).
+    credits_bonus: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class CreditRequest(Base):
+    """A trader asking for extra AI credits today, decided by staff.
+
+    Approval adds the granted amount to today's ``UsageDaily.credits_bonus`` so
+    the extra allowance expires with the day instead of becoming a permanent plan
+    change. Every decision carries the staff id, note and timestamp.
+    """
+
+    __tablename__ = "credit_requests"
+    __table_args__ = (
+        Index("ix_credit_requests_status_created", "status", "created_at"),
+        Index("ix_credit_requests_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(12), default="pending", nullable=False)
+    admin_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    granted_amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+    decided_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Card(Base):
@@ -109,6 +142,9 @@ class Card(Base):
     stop: Mapped[float] = mapped_column(Float, nullable=False)
     tp1: Mapped[float] = mapped_column(Float, nullable=False)
     tp2: Mapped[float] = mapped_column(Float, nullable=False)
+    tp3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp4: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp5: Mapped[float | None] = mapped_column(Float, nullable=True)
     rr: Mapped[float] = mapped_column(Float, nullable=False)
     factors_met: Mapped[int] = mapped_column(Integer, nullable=False)
     factors_total: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -166,6 +202,9 @@ class Trade(Base):
     stop: Mapped[float] = mapped_column(Float, nullable=False)
     tp1: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp4: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp5: Mapped[float | None] = mapped_column(Float, nullable=True)
     r_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
     # How the trade got there: maximum favourable / adverse excursion in R. A stop-out
     # that was 0.9R up first is a different failure from one that never worked.
@@ -251,6 +290,10 @@ class Signal(Base):
     opened_at: Mapped[int] = mapped_column(Integer, nullable=False)
     closed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
     r_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
+    #: Maximum favourable / adverse excursion in R before the outcome settled.
+    #: Captured by ``grading.persist_grade`` when the migrated columns exist.
+    mfe_r: Mapped[float | None] = mapped_column(Float, nullable=True)
+    mae_r: Mapped[float | None] = mapped_column(Float, nullable=True)
     filled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
@@ -276,6 +319,9 @@ class AgentRead(Base):
     stop: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp1: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp3: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp4: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tp5: Mapped[float | None] = mapped_column(Float, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     reasons: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     missing_agents: Mapped[str] = mapped_column(Text, default="[]", nullable=False)

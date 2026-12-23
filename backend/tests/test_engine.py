@@ -32,9 +32,9 @@ def test_levels_are_internally_consistent():
             candle_ts=1_700_000_000_000 + candle * 900_000,
         )
         if card.direction == "BUY":
-            assert card.stop < card.entry < card.tp1 < card.tp2
+            assert card.stop < card.entry < card.tp1 < card.tp2 < card.tp3 < card.tp4 < card.tp5
         else:
-            assert card.tp2 < card.tp1 < card.entry < card.stop
+            assert card.tp5 < card.tp4 < card.tp3 < card.tp2 < card.tp1 < card.entry < card.stop
         assert card.factors_met <= card.factors_total
         # a refused card is refused for one reason only
         assert (card.kind == "REFUSED") == card.refused
@@ -128,9 +128,9 @@ def test_gold_stop_clears_the_noise_and_targets_stay_in_order():
         )
         atr = engine._series("XAUUSD", "15m", candle)["atr"]
         assert abs(card.entry - card.stop) >= atr * 1.8 * 0.98
-        # targets scale with the stop, so the reward:risk still clears the floor
+        # targets scale with the stop, so the runner still clears the floor
         assert card.rr >= engine.cfg.min_rr
-        assert abs(card.tp1 - card.entry) > abs(card.entry - card.stop)
+        assert abs(card.tp5 - card.entry) > abs(card.entry - card.stop)
 
 
 def test_a_structure_level_is_only_honoured_beyond_the_noise():

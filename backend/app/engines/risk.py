@@ -26,6 +26,7 @@ from app.engines.schemas import (
     TradingPlan,
     ValidationIssue,
 )
+from app.engines.targets import ladder_band_issues, ladder_r_multiples
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,15 +133,32 @@ def validate_trading_plan(
 
     side = plan.side
     entry, stop, tp1, tp2 = plan.entry, plan.stop_loss, plan.tp1, plan.tp2
+    tp3, tp4, tp5 = plan.tp3, plan.tp4, plan.tp5
+    extra = (tp3, tp4, tp5)
+    full_ladder = all(value is not None for value in extra)
+    partial_ladder = any(value is not None for value in extra) and not full_ladder
 
     def issue(code: str, message: str, severity: Literal["error", "warning"] = "error") -> None:
         issues.append(ValidationIssue(code=code, message=message, severity=severity))
 
     # --- finite, positive prices ---------------------------------------------
-    prices = {"entry": entry, "stop_loss": stop, "tp1": tp1, "tp2": tp2}
+    prices: dict[str, float | None] = {
+        "entry": entry,
+        "stop_loss": stop,
+        "tp1": tp1,
+        "tp2": tp2,
+        "tp3": tp3,
+        "tp4": tp4,
+        "tp5": tp5,
+    }
     for name, value in prices.items():
+        if value is None:
+            continue
         if not math.isfinite(float(value)) or float(value) <= 0:
             issue("invalid_price", f"{name} must be a positive, finite price.")
+
+    if partial_ladder:
+        issue("target_order", "TP3, TP4 and TP5 must all be supplied together.")
 
     # --- structural ordering -------------------------------------------------
     if side == "BUY":
@@ -148,49 +166,74 @@ def validate_trading_plan(
             issue("invalid_stop", "For a BUY, the stop loss must sit below the entry.")
         if not tp1 > entry:
             issue("invalid_target", "For a BUY, TP1 must sit above the entry.")
-        if not tp2 > tp1:
-            issue("target_order", "TP2 must sit above TP1 for a BUY.")
     else:
         if not stop > entry:
             issue("invalid_stop", "For a SELL, the stop loss must sit above the entry.")
         if not tp1 < entry:
             issue("invalid_target", "For a SELL, TP1 must sit below the entry.")
-        if not tp2 < tp1:
-            issue("target_order", "TP2 must sit below TP1 for a SELL.")
-
-    distinct = abs(tp1 - tp2) > max(1e-9, 1e-9 * max(tp1, tp2))
-    if not distinct:
-        issue("duplicate_targets", "TP1 and TP2 must be two distinct price levels.")
 
     risk_distance = abs(entry - stop)
     metrics["risk_distance"] = round(risk_distance, 6)
     if risk_distance <= 0:
         issue("zero_risk", "Entry and stop loss must differ.")
 
-    reward_1 = abs(tp1 - entry)
-    reward_2 = abs(tp2 - entry)
-    rr_1 = reward_1 / risk_distance if risk_distance > 0 else None
-    rr_2 = reward_2 / risk_distance if risk_distance > 0 else None
-    metrics.update(
-        {
-            "reward_tp1": round(reward_1, 6),
-            "reward_tp2": round(reward_2, 6),
-            "rr_tp1": round(rr_1, 3) if rr_1 is not None else None,
-            "rr_tp2": round(rr_2, 3) if rr_2 is not None else None,
-            "min_reward_risk": config.min_reward_risk,
-        }
-    )
+    ladder = (tp1, tp2, tp3, tp4, tp5) if full_ladder else (tp1, tp2)
+    rewards: list[float] = []
+    r_mult: list[float | None] = []
+    for index, value in enumerate(ladder, start=1):
+        if value is None:
+            continue
+        reward = abs(float(value) - entry)
+        rewards.append(reward)
+        rr = reward / risk_distance if risk_distance > 0 else None
+        r_mult.append(round(rr, 3) if rr is not None else None)
+        metrics[f"reward_tp{index}"] = round(reward, 6)
+        metrics[f"rr_tp{index}"] = round(rr, 3) if rr is not None else None
+    metrics["min_reward_risk"] = config.min_reward_risk
 
-    if rr_1 is not None and rr_1 < config.min_reward_risk:
-        issue(
-            "reward_risk_below_floor",
-            f"TP1 reward:risk is {rr_1:.2f}, below the {config.min_reward_risk:.2f} floor.",
-        )
-    if rr_1 is not None and rr_2 is not None and rr_2 <= rr_1:
-        issue("tp2_not_beyond_tp1", "TP2 must offer more reward than TP1.")
+    # Ordering + distinct levels across every target that was supplied.
+    previous = entry
+    for index, value in enumerate(ladder, start=1):
+        if value is None:
+            continue
+        if side == "BUY" and not float(value) > previous:
+            issue(
+                "target_order" if index > 1 else "invalid_target",
+                f"TP{index} must sit above the previous level for a BUY.",
+            )
+        elif side == "SELL" and not float(value) < previous:
+            issue(
+                "target_order" if index > 1 else "invalid_target",
+                f"TP{index} must sit below the previous level for a SELL.",
+            )
+        previous = float(value)
+
+    levels = [float(v) for v in ladder if v is not None]
+    if len({round(v, 8) for v in levels}) < len(levels):
+        issue("duplicate_targets", "Each take-profit level must be distinct.")
+
+    if full_ladder:
+        # Five-target ladder: the R-band rule replaces the old two-target floor.
+        for code, message in ladder_band_issues(side, entry, stop, ladder):
+            issue(code, message)
+        rr_1 = r_mult[0] if r_mult else None
+    else:
+        # Legacy two-target payloads stay readable and keep the old rule set.
+        rr_1 = r_mult[0] if r_mult else None
+        rr_2 = r_mult[1] if len(r_mult) > 1 else None
+        if rr_1 is not None and rr_1 < config.min_reward_risk:
+            issue(
+                "reward_risk_below_floor",
+                f"TP1 reward:risk is {rr_1:.2f}, below the {config.min_reward_risk:.2f} floor.",
+            )
+        if rr_1 is not None and rr_2 is not None and rr_2 <= rr_1:
+            issue("tp2_not_beyond_tp1", "TP2 must offer more reward than TP1.")
 
     if rr_1 is not None and rr_1 > 0:
         metrics["break_even_win_rate"] = round(1.0 / (1.0 + rr_1), 4)
+
+    rr_ladder = ladder_r_multiples(side, entry, stop, ladder)
+    metrics["rr_ladder"] = rr_ladder
 
     if atr_value is None:
         if require_inputs:
@@ -282,7 +325,7 @@ class RiskEngine(BaseEngine):
     name = "Risk & Plan Validation"
     category = "risk"
     description = (
-        "Validates an actionable plan (entry, stop, exactly TP1 and TP2), computes risk/reward, spread and "
+        "Validates an actionable plan (entry, stop, TP1-TP5 ladder), computes risk/reward, spread and "
         "stop-distance checks, position sizing from supplied contract specs, and deterministic stop helpers."
     )
     tags = ("risk", "plan", "sizing")
@@ -328,10 +371,15 @@ class RiskEngine(BaseEngine):
             )
         ]
         if validation.metrics.get("rr_tp1") is not None:
+            targets_text = ", ".join(
+                f"TP{i} {validation.metrics.get(f'rr_tp{i}')}R"
+                for i in range(1, 6)
+                if validation.metrics.get(f"rr_tp{i}") is not None
+            )
             items.append(
                 evidence(
                     "reward_risk",
-                    f"TP1 reward:risk is {validation.metrics['rr_tp1']} and TP2 is {validation.metrics.get('rr_tp2')}.",
+                    f"Target ladder: {targets_text}.",
                     validation.metrics["rr_tp1"],
                 )
             )
