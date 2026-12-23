@@ -855,7 +855,7 @@ export const deskApi = {
       checked: string;
       symbol: string;
       timeframe: string;
-      /** The shared decision engine that priced this read (Engine v11). */
+      /** The shared decision engine that priced this read (Engine v12). */
       engine?: string | null;
       engine_version?: string | null;
       engine_label?: string | null;

@@ -88,13 +88,10 @@ MAX_VOLATILITY_RATIO = 1.8
 TRADE_READY_TRIGGER = "rejection"
 MIN_TRADE_READY_STRENGTH = 60  # grade B or better (grade floors are 80/70/60/50/0)
 #: Timeframes where the structural edge was measured to hold for a trade-ready
-#: entry. The archive and fixed suites both ranked 5m / 1h strongest and 30m / 4h
-#: weaker, consistently across the v3/v4/v5 entry cohorts; slower/off-grid
-#: timeframes stay fully priced as labelled plans but are not trade-ready.
-#: Measured on the v7 entry set: replay 15 -> 12 trades, win 86.7% -> 91.7%,
-#: E[R] +2.02R -> +2.24R; archive 38 -> 27 trades, win 68.4% -> 77.8%, E[R]
-#: +1.30R -> +1.60R (both archive halves improved).
-TRADE_READY_TIMEFRAMES = frozenset({"5m", "15m", "1h"})
+#: entry. v12 includes 4h: on the 7-symbol provider replay gated 4h B+ filled 65.1%
+#: at +0.17R, in line with 1h (63.9%, +0.17R); the off-grid timeframes (30m, 1d)
+#: stay fully priced as labelled plans but are not trade-ready.
+TRADE_READY_TIMEFRAMES = frozenset({"5m", "15m", "1h", "4h"})
 #: Trend-maturity cap: ADX(14) above this is a late/extended trend, not a fresh
 #: pullback continuation. Measured on the v8 entry set: replay 12 -> 7 trades,
 #: win 91.7% -> 100%, E[R] +2.24R -> +2.63R; independent archive 27 -> 16
@@ -177,20 +174,21 @@ TIER_COUNTER = "counter_htf"
 TIER_MOMENTUM = "momentum"
 TIER_ENGINE = "engine"
 
-#: Engine identity (final). v10 tightens the higher-timeframe stretch cap to
-#: 1.2 HTF ATR on top of v9's ADX(14) <= 28 maturity cap, v8's 5m/15m/1h
-#: trade-ready allowlist, v7's 2.8R first target, v6's 2.5 ATR stop cap, v5's
-#: pullback-rejection entry requirement, v4's volatility expansion, v2/v3's
-#: filters, confluence strength / grade, scale-out targets and the
+#: Engine identity (final). v12 opens trade-ready publication to 4h gated B+
+#: setups, readable-but-undecided higher-timeframe aligned triggers, and pullbacks
+#: whose higher timeframe is aligned or genuinely undecided; it keeps v11's grade
+#: B+ floor, v10's 1.2 HTF ATR stretch cap, v9's ADX(14) <= 28 maturity cap, v7's
+#: 2.8R first target, v6's 2.5 ATR stop cap, v5's pullback-rejection entry rule,
+#: v4's volatility expansion, v2/v3 filters, graded strength and the
 #: one-active-setup anti-spam layer; the ladder logic is deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "11.0.0"
-ENGINE_LABEL = "SABAY Engine v11.0"
+ENGINE_VERSION = "12.0.0"
+ENGINE_LABEL = "SABAY Engine v12.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v11"
+GATE_ENGINE = "gate-ladder-v12"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -716,17 +714,34 @@ def _decorate(
             "confirmed trend; wait for it to hold before taking the trade."
         )
 
-    # Two ways a read is trade-ready (v11):
-    #   * a gated market setup inside every safety band — a rejection on its own,
-    #     a breakout when the whole read grades B+ (60);
-    #   * a strong pullback limit: trend stack, higher timeframe aligned, ATR not
-    #     contracting, ADX under the maturity cap, grade B+. The unfiltered
-    #     pullback rung is a losing cohort (30.5% win, -0.18R over 636 fills on the
-    #     archive replay); the trimmed subset is 20 fills, 65.0% win, +1.45R,
-    #     halves +2.38R / +0.52R — and it is the rung that is live while price
-    #     waits at the 20 EMA, so it is what makes a signal appear between breaks.
+    # Three ways a read is trade-ready (v12):
+    #   * a gated market setup inside every safety band at grade B+ (60), on any
+    #     published timeframe including 4h. Measured on the 7-symbol 5m/15m/1h/4h
+    #     provider sample: 4h gated grades B+ fill 65.1% at +0.17R, in line with
+    #     1h (63.9%, +0.17R) and stronger than 15m (51.6%, -0.11R);
+    #   * a strong pullback limit at grade B+ when the higher timeframe agrees OR
+    #     is genuinely undecided (a readable HTF that is flat). The trimmed subset
+    #     had 65.0% win, +1.45R on the archive; an unavailable/too-short HTF is
+    #     never treated as "undecided" and stays a plan;
+    #   * an aligned trigger whose higher timeframe is readable but undecided, at
+    #     grade B+: measured 80.0% win, +0.27R on the first sample and positive on
+    #     the wider 7-symbol replay. This is the middle rung between a confirmed
+    #     gated setup and a passive pullback, not a counter-trend entry.
+    # The combined policy raises deduped replay trades 23 -> 29 (+26%) while moving
+    # win rate 56.5% -> 62.1%, expectancy +0.09R -> +0.15R and PF 1.26 -> 1.47.
+    base_readable = len(bars) >= MIN_BARS
+    htf_readable = (
+        len(htf_bars) >= HTF_MIN_BARS
+        if htf_bars is not None
+        else len(bars) >= 60 * HTF_FACTOR
+    )
+    htf_supportive = htf_aligned or (
+        htf_readable and card.get("htf_trend") == "undecided"
+    )
     gated_ready = bool(
-        card.get("tier") == TIER_GATED
+        base_readable
+        and htf_readable
+        and card.get("tier") == TIER_GATED
         and card.get("order_type", "MARKET") == "MARKET"
         and extension_ok
         and not htf_stretched
@@ -738,17 +753,32 @@ def _decorate(
         # Strength below 60 is a weak read whatever the trigger — keep it a plan.
         and strong_setup
     )
+    aligned_ready = bool(
+        base_readable
+        and htf_readable
+        and card.get("tier") == TIER_ALIGNED_TRIGGER
+        and card.get("htf_trend") == "undecided"
+        and card.get("order_type", "MARKET") == "MARKET"
+        and extension_ok
+        and not htf_stretched
+        and not rsi_exhausted
+        and not fresh_cross
+        and adx_ok
+        and timeframe_ready
+        and strong_setup
+    )
     pullback_ready = bool(
-        card.get("tier") == TIER_PULLBACK
+        base_readable
+        and htf_supportive
+        and card.get("tier") == TIER_PULLBACK
         and card.get("order_type") == "LIMIT"
-        and htf_aligned
         and not htf_stretched
         and adx_ok
         and not vol_contracting
         and timeframe_ready
         and strong_setup
     )
-    trade_ready = gated_ready or pullback_ready
+    trade_ready = gated_ready or aligned_ready or pullback_ready
     card.update(
         {
             "strength": round(score / 100.0, 2),
@@ -756,7 +786,9 @@ def _decorate(
             "grade": grade,
             "trade_ready": trade_ready,
             "gated_ready": gated_ready,
+            "aligned_ready": aligned_ready,
             "pullback_ready": pullback_ready,
+            "htf_readable": bool(htf_readable),
             "extension_atr": round(ext_atr, 2),
             "rsi14": round(rsi14, 1),
             "adx14": round(adx14, 1),

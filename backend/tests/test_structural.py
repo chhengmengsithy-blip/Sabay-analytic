@@ -475,7 +475,7 @@ def test_a_mature_trend_above_the_adx_cap_is_priced_but_not_trade_ready():
 def test_a_slow_timeframe_is_priced_but_not_trade_ready():
     bars, htf = _healthy_rejection_series()
     setup = structural.evaluate_any(
-        symbol="XAUUSD", timeframe="4h", bars=bars, digits=2, htf_bars=htf
+        symbol="XAUUSD", timeframe="30m", bars=bars, digits=2, htf_bars=htf
     )
     assert setup.found is True and setup.tier == structural.TIER_GATED, setup.reason
     card = setup.card
@@ -484,6 +484,59 @@ def test_a_slow_timeframe_is_priced_but_not_trade_ready():
     assert card["trade_ready"] is False
     assert card["entry"] > 0 and card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
     assert any("measured trade-ready timeframes" in warning.lower() for warning in card["warnings"])
+
+
+def test_a_4h_gated_setup_is_trade_ready():
+    """v12: 4h gated B+ setups measured in line with 1h, so 4h is published."""
+    bars, htf = _healthy_rejection_series()
+    setup = structural.evaluate_any(
+        symbol="XAUUSD", timeframe="4h", bars=bars, digits=2, htf_bars=htf
+    )
+    assert setup.found is True and setup.tier == structural.TIER_GATED, setup.reason
+    card = setup.card
+    assert card is not None
+    assert card["timeframe_ready"] is True
+    assert card["strength_score"] >= structural.MIN_TRADE_READY_STRENGTH
+    assert card["trade_ready"] is True
+    assert card["gated_ready"] is True
+
+
+def _flat_htf() -> list[dict[str, float | int]]:
+    """A readable higher timeframe with a flat EMA20/50 stack (undecided trend)."""
+    return [
+        {
+            "t": 1_700_000_000_000 + index * 3_600_000,
+            "o": 2000.0,
+            "h": 2000.2,
+            "l": 1999.8,
+            "c": 2000.0 + (0.05 if index % 2 else -0.05),
+        }
+        for index in range(140)
+    ]
+
+
+def test_a_readable_undecided_htf_allows_an_aligned_trigger():
+    """v12: aligned trigger is trade-ready at B+ only when HTF is readable and flat."""
+    bars, _ = _healthy_rejection_series()
+    setup = structural.evaluate_any(
+        symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=_flat_htf()
+    )
+    assert setup.found is True and setup.tier == structural.TIER_ALIGNED_TRIGGER, setup.reason
+    card = setup.card
+    assert card is not None
+    assert card["htf_readable"] is True
+    assert card["htf_trend"] == "undecided"
+    assert card["strength_score"] >= structural.MIN_TRADE_READY_STRENGTH
+    assert card["aligned_ready"] is True
+    assert card["trade_ready"] is True
+
+    unavailable = structural.evaluate_any(
+        symbol="XAUUSD", timeframe="15m", bars=bars, digits=2, htf_bars=[]
+    )
+    assert unavailable.card is not None
+    assert unavailable.card["htf_readable"] is False
+    assert unavailable.card["aligned_ready"] is False
+    assert unavailable.card["trade_ready"] is False
 
 
 def test_chart_analyzer_signal_kind_respects_trade_ready():

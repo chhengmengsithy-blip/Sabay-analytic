@@ -516,7 +516,7 @@ export default function ChartPage() {
                   style={{ color: plan.trade_ready ? C.up : C.gold }}
                   title={plan.tier_label ?? plan.tier ?? "shared structural plan"}
                 >
-                  {plan.engine_label ?? "SABAY Engine v11.0"}
+                  {plan.engine_label ?? "SABAY Engine v12.0"}
                   {" · "}
                   {plan.grade ? `grade ${plan.grade} · ` : ""}
                   {typeof plan.strength === "number" ? `${Math.round(plan.strength * 100)}% · ` : ""}

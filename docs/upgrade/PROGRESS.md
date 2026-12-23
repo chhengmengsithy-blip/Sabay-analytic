@@ -1212,3 +1212,21 @@ Verified: full backend pytest suite passed; new `tests/test_admin_credit_ip_dele
 - **Persistence/API**: cards/trades/agent_reads store `tp3..tp5` (migrated columns; legacy cards derive the full ladder on read). `/markets/analysis`, `/markets/plan`, `/markets/read`, signal/agent history, strategy scan, backtest and chart-read payloads include TP1–TP5.
 - **UI**: Terminal position card, plan-only card, order ticket, analysis dock, signal brief, model scan panel, reasoning panel, six-agent panel, decision history and signals feed show TP1–TP5; Chart draws TP1–TP5 tags/rulers; Chart Analyzer verdict shows the five level cells, price ladder, R:R stats and candidate table columns.
 - Tests: full backend suite passed (including new `tests/test_five_targets.py` covering band boundaries and API surfaces); frontend typecheck + next build pass; browser check of `/chart` confirmed TP1–TP5 tags render cleanly.
+
+
+## Engine v12 — more signals without lowering quality
+
+Measured on a cached 7-symbol (BTCUSDT, ETHUSDT, EURUSD, XAUUSD, GBPUSD, NAS100, USO)
+× 5m/15m/1h/4h provider replay with the same grading/costs harness as gate_replay:
+
+| Rule set | Deduped trades | Win rate | Expectancy | PF |
+|---|---:|---:|---:|---:|
+| v11 baseline | 23 | 56.5% | +0.09R | 1.26 |
+| **v12 policy** | **29 (+26%)** | **62.1%** | **+0.15R** | **1.47** |
+
+v12 keeps the grade B+ (strength 60) floor and all existing safety bands; it opens:
+- **4h gated** B+ setups (measured 65.1% win, +0.17R, in line with 1h)
+- **aligned_trigger** at B+ when the higher timeframe is readable and genuinely undecided
+- **pullback limits** at B+ when the higher timeframe is aligned or readable-and-undecided
+
+An unavailable/too-short higher timeframe is never treated as undecided; it stays a plan.
