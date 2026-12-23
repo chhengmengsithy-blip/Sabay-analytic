@@ -308,8 +308,8 @@ MTF 1h confirms), `intel` with 7 fresh headlines, `counter`, `candidates`
 | News provider wiring into the analyzer | **done** — the analyzer reads `desk_llm.symbol_news` and macro context through the ageing/dedupe/tier pipeline; unavailable feeds are stated explicitly. |
 | Fundamentals provider values | the asset-class relevance map is done; the macro provider still returns nothing on this path in the sandbox. |
 | Strategy-family backtest through the card engine | **done** — `strategy_backtest.run` replays one catalog strategy with costs/walk-forward/sessions, and `run_book` replays the whole catalog on shared cut points with metrics and calibration. |
-| MAE/MFE capture and per-condition failure mining | grading records outcomes and R; excursion capture is not implemented. |
+| MAE/MFE capture and per-condition failure mining | **done** — grading records MFE/MAE and R, `signals` persists both, and `memory.derive()` mines the excursion lessons. |
 | Analyzer UI sections for ICT/SMC/SNR/PA/MTF | **done** — `analyzer-detail.tsx` renders evidence-by-section, snapshot, four candidates, counter and intel blocks. |
-| Vision-vs-data cross-checks beyond the offset | still only the percentage offset + quality audit. |
+| Vision-vs-data cross-checks beyond the offset | **implemented and unit-tested** — `vision_cross` reports offset/quality; a live cross-check needs vision-provider quota and currently returns `null` in the sandbox. |
 
 See §7 for the decisions that shaped this list.
