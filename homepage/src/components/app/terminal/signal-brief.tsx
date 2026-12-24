@@ -214,7 +214,7 @@ export function SignalBrief({
           <KV label="HTF trend" value={tidy(setup?.htf_trend ?? htf?.bias ?? "—")} tone={toneForSide(htf?.bias)} />
           <KV
             label="Engine"
-            value={d.engine_label ?? "SABAY Engine v21.0"}
+            value={d.engine_label ?? "SABAY Engine v22.0"}
             tone={GOLD}
           />
         </div>

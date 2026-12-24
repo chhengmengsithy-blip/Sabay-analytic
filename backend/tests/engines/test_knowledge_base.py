@@ -81,9 +81,11 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "evidence_weighting_and_freshness",
         "decision_quality_scorecard",
         "post_entry_management_and_partials",
+        "thesis_decay_and_time_stop",
+        "cross_asset_confirmation_and_divergence",
     }
     assert expected <= ids
-    assert VERSION.startswith("13.")
+    assert VERSION.startswith("14.")
     prompt = skill_prompt("decision_maker")
     for needle in (
         "Trading knowledge retrieval",
@@ -98,6 +100,8 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "Evidence weighting and freshness",
         "Decision quality scorecard",
         "Post-entry management and partials",
+        "Thesis decay and time stop",
+        "Cross-asset confirmation and divergence",
     ):
         assert needle in prompt
     assert get_skill("trading_knowledge_retrieval").check == "knowledge"
@@ -108,5 +112,7 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "premortem_checklist",
         "decision_quality_scorecard",
         "scale_out_and_stop_migration",
+        "thesis_decay",
+        "cross_asset_divergence",
     ):
         assert knowledge.get_entry(entry_id) is not None

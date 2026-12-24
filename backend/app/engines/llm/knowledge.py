@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 CATEGORIES: tuple[str, ...] = (
     "market_structure",
@@ -645,6 +645,40 @@ KNOWLEDGE: tuple[KnowledgeEntry, ...] = (
             "Partial fills and slippage can change realised R; missing data must be named.",
         ),
         ("What exact event permits the stop to move, and what does the plan do if it never occurs?",),
+    ),
+    _e(
+        "thesis_decay",
+        "trade_management",
+        "Thesis decay and time stops",
+        "time,expiry,management,risk,all",
+        "A setup is a snapshot at a specific bar and regime. If the trigger has not occurred after a "
+        "defined number of closed bars, the probabilities have changed and the plan should expire.",
+        (
+            "Set an expiry in closed bars before entry and cancel when the trigger fails to appear.",
+            "Re-check the regime and trigger each bar; a stale plan is not a reason to chase.",
+        ),
+        (
+            "Extending a stale plan turns a high-quality setup into a hope trade.",
+            "Holiday or stale-feed bars do not count as valid confirmation time.",
+        ),
+        ("How many closed bars is this thesis valid for, and what cancels it sooner?",),
+    ),
+    _e(
+        "cross_asset_divergence",
+        "intermarket",
+        "Cross-asset confirmation and divergence",
+        "dxy,yields,indices,crypto,correlation,all",
+        "Correlated markets can confirm or warn, but the evidence must be supplied and independent. "
+        "Divergence lowers confidence; agreement is a tilt, not a vote.",
+        (
+            "Name only supplied cross-asset evidence and mark missing feeds explicitly.",
+            "Never require correlation for a structural setup; never average conflicting assets.",
+        ),
+        (
+            "Correlations change with regime and can break exactly during stress.",
+            "A missing feed is not agreement; silence is not confirmation.",
+        ),
+        ("Which cross-asset evidence is supplied, and does it confirm or diverge?",),
     ),
 )
 

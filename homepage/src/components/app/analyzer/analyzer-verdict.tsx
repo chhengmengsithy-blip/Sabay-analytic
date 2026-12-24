@@ -710,7 +710,7 @@ export function VerdictCard({
                 </span>
                 {signal.engine_label || signal.engine ? (
                   <span title={[signal.engine, signal.engine_version].filter(Boolean).join(" · ")}>
-                    · {signal.engine_label ?? "SABAY Engine v21.0"}
+                    · {signal.engine_label ?? "SABAY Engine v22.0"}
                   </span>
                 ) : null}
               </div>

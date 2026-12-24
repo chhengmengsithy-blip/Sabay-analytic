@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-VERSION = "13.0.0"
+VERSION = "14.0.0"
 
 #: Roles that produce a directional call and therefore need the full rubric.
 DIRECTIONAL_ROLES = frozenset(
@@ -1720,6 +1720,39 @@ SKILLS: tuple[Skill, ...] = (
         ),
         roles=("risk_analyst", "trade_manager", "decision_maker", "chart_analyst",
                "technical_analyst", "critic"),
+    ),
+    _s(
+        id="thesis_decay_and_time_stop",
+        name="Thesis decay and time stop",
+        purpose="A setup is valid for a limited window; stale theses are closed, not defended.",
+        rules=(
+            "State the timeframe and the maximum number of closed bars for which the thesis remains valid; "
+            "if the trigger has not happened by then, the plan expires instead of being held indefinitely.",
+            "Re-check session, volatility regime and the original trigger on each new closed bar; if the "
+            "regime or trigger no longer matches the publication snapshot, cancel the plan.",
+            "A plan waiting for a pullback must not be converted into a chase when price leaves without it; "
+            "let it expire and wait for a new setup.",
+            "If the quote is stale, the market closed, or data freshness is unknown, the time stop starts "
+            "only after data is fresh again — never pretend a stale bar confirmed the thesis.",
+        ),
+        roles=("critic", "decision_maker", "trade_manager", "chart_analyst",
+               "technical_analyst", "risk_analyst"),
+    ),
+    _s(
+        id="cross_asset_confirmation_and_divergence",
+        name="Cross-asset confirmation and divergence",
+        purpose="Use correlated assets as context, never as a mechanical vote or an invented feed.",
+        rules=(
+            "Name which supplied cross-asset evidence is available (dollar, yields, indices, crypto breadth) "
+            "and which is missing; absent feeds are stated, never assumed.",
+            "Agreement from an independent market can raise confidence at most one notch; divergence is a "
+            "warning that lowers confidence or forces a smaller size.",
+            "Do not treat correlation as causation or require it for a valid setup: a clean structural "
+            "setup stands on its own evidence when the cross-asset feed is silent.",
+            "If two correlated assets conflict, state the conflict and defer to the asset actually being "
+            "traded; never average their directions into a synthetic signal.",
+        ),
+        roles=("macro_analyst", "fundamental_analyst", "technical_analyst", "critic", "decision_maker"),
     ),
 )
 

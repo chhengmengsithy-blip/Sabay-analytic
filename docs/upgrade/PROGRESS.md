@@ -1406,3 +1406,16 @@ recorded in the Gold Precision verdict so the card explains a held plan.
   targets); knowledge library v1.2.0 adds decision_quality_scorecard and
   scale_out_and_stop_migration.
 - Frontend engine fallbacks updated to SABAY Engine v21.0.
+
+
+## Engine v22 + skills v14
+
+- **Engine v22.0.0** (gate-ladder-v22): adds `readiness.blockers` to every
+  structural card — the explicit list of checks that prevented trade-ready
+  publication (series length, HTF, timeframe, strength, ADX, RSI, fresh cross,
+  stretch, extension, pullback HTF/volatility, aligned-trigger state). Existing
+  signal rules are unchanged.
+- **Skills v14.0.0**: added thesis_decay_and_time_stop and
+  cross_asset_confirmation_and_divergence; knowledge library v1.3.0 adds
+  thesis_decay and cross_asset_divergence.
+- Frontend engine fallbacks updated to SABAY Engine v22.0.

@@ -182,13 +182,13 @@ TIER_ENGINE = "engine"
 #: including 30m and for every trade-ready B+ rung (gated, aligned trigger, pullback),
 #: and up to five posts per sweep. Deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "21.0.0"
-ENGINE_LABEL = "SABAY Engine v21.0"
+ENGINE_VERSION = "22.0.0"
+ENGINE_LABEL = "SABAY Engine v22.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v21"
+GATE_ENGINE = "gate-ladder-v22"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -786,6 +786,35 @@ def _decorate(
         and strong_setup
     )
     trade_ready = gated_ready or aligned_ready or pullback_ready
+    blockers: list[str] = []
+    if not base_readable:
+        blockers.append(f"series has fewer than {MIN_BARS} bars")
+    if not htf_readable:
+        blockers.append("higher timeframe is unavailable or too short")
+    if not timeframe_ready:
+        blockers.append(f"{timeframe} is outside the traded timeframes")
+    if not strong_setup:
+        blockers.append(f"strength {score} is below the B+ floor ({MIN_TRADE_READY_STRENGTH})")
+    if not adx_ok:
+        blockers.append(f"ADX {adx14:.1f} is above the {MAX_ADX:.0f} maturity cap")
+    if rsi_exhausted:
+        blockers.append(f"RSI {rsi14:.1f} is at an exhaustion extreme")
+    if fresh_cross:
+        blockers.append("EMA20/50 crossed within the last 3 bars")
+    if htf_stretched:
+        blockers.append(f"higher timeframe is stretched ({htf_gap:.2f}xATR > {MAX_HTF_STRETCH_ATR:.1f})")
+    tier_now = card.get("tier")
+    if tier_now == TIER_GATED and not extension_ok:
+        blockers.append(
+            f"entry extension {ext_atr:+.2f}xATR is outside the "
+            f"{MIN_EXTENSION_ATR:.2f}-{MAX_EXTENSION_ATR:.1f} band"
+        )
+    if tier_now == TIER_PULLBACK and not htf_supportive:
+        blockers.append("higher timeframe is opposed to the pullback")
+    if tier_now == TIER_PULLBACK and vol_contracting:
+        blockers.append("volatility is contracting (ATR below its 60-bar median)")
+    if tier_now == TIER_ALIGNED_TRIGGER and card.get("htf_trend") != "undecided":
+        blockers.append("aligned trigger needs a readable undecided higher timeframe")
     card.update(
         {
             "strength": round(score / 100.0, 2),
@@ -809,6 +838,7 @@ def _decorate(
                 "gated": gated_ready,
                 "aligned": aligned_ready,
                 "pullback": pullback_ready,
+                "blockers": blockers,
             },
             "extension_atr": round(ext_atr, 2),
             "rsi14": round(rsi14, 1),
