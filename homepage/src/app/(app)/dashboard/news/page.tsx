@@ -144,7 +144,7 @@ export default function NewsPage() {
             <button
               type="button"
               onClick={news.reload}
-              className="inline-flex min-h-6 items-center gap-1.5 rounded-lg border border-[#f2f5f9]/[0.14] px-2.5 py-1.5 font-mono text-[12px] tracking-[0.1em] text-[#b3bbaf] uppercase hover:border-[#f0b90b]/40"
+              className="inline-flex min-h-6 items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-2.5 py-1.5 font-mono text-[12px] tracking-[0.1em] text-[var(--d3-text-2)] uppercase hover:border-[#f0b90b]/40"
             >
               <RefreshCw className={cn("h-3 w-3", news.loading && "animate-spin")} /> refresh
             </button>
@@ -155,22 +155,22 @@ export default function NewsPage() {
       {/* The one toolbar: how the wire is cut, then the topic. Both are filters on
           the same list, so they sit on the same line instead of stacking panels. */}
       <div className="flex flex-wrap items-center gap-2">
-        <Radio className={cn("h-3.5 w-3.5", mode === "wire" ? "animate-pulse text-[#0ecb81]" : "text-[#7c8794]")} />
-        <div className="flex items-center rounded-lg border border-[#f2f5f9]/[0.12] bg-[#f2f5f9]/[0.03] p-0.5" role="group" aria-label="News view">
+        <Radio className={cn("h-3.5 w-3.5", mode === "wire" ? "animate-pulse text-[var(--d3-jade)]" : "text-[var(--d3-text-3)]")} />
+        <div className="flex items-center rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.03%,transparent)] p-0.5" role="group" aria-label="News view">
           {MODES.map((option) => {
             const active = mode === option.id;
             const tone =
               option.id === "breaking"
                 ? active
                   ? "bg-[#f6465d]/15 text-[#f78a92]"
-                  : "text-[#8d99a6] hover:text-[#f78a92]"
+                  : "text-[var(--d3-text-3)] hover:text-[#f78a92]"
                 : option.id === "hot"
                   ? active
                     ? "bg-[#ff9f43]/15 text-[#f5cd8e]"
-                    : "text-[#8d99a6] hover:text-[#f5cd8e]"
+                    : "text-[var(--d3-text-3)] hover:text-[#f5cd8e]"
                   : active
-                    ? "bg-[#f0b90b]/15 text-[#fbd34d]"
-                    : "text-[#8d99a6] hover:text-[#d5dbd1]";
+                    ? "bg-[#f0b90b]/15 text-[var(--accent)]"
+                    : "text-[var(--d3-text-3)] hover:text-[var(--d3-text-2)]";
             return (
               <button
                 key={option.id}
@@ -227,7 +227,7 @@ export default function NewsPage() {
                     </Empty>
                   </div>
                 ) : (
-                  <ul className="divide-y divide-[#f2f5f9]/[0.08]">
+                  <ul className="divide-y divide-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)]">
                     {visible.map((item) => {
                       const breaking = Date.now() - item.published_at < BREAKING_WINDOW_MS;
                       // One accent per row, by urgency: coral = breaking,
@@ -240,19 +240,19 @@ export default function NewsPage() {
                         <li
                           key={item.id}
                           className={cn(
-                            "border-l-2 px-5 py-3.5 transition-colors hover:bg-[#f2f5f9]/[0.03]",
+                            "border-l-2 px-5 py-3.5 transition-colors hover:bg-[color-mix(in_srgb,var(--d3-text)_0.03%,transparent)]",
                             breaking && "bg-[#f6465d]/[0.04]",
                           )}
                           style={{ borderLeftColor: edge }}
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] text-[#9aa6b5] uppercase">
+                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] text-[var(--d3-text-2)] uppercase">
                               {item.tag}
                             </span>
                             {mode === "breaking" && breaking ? <Badge tone="bear">breaking</Badge> : null}
                             {item.hot ? <Badge tone="warn">last hour</Badge> : null}
-                            <span className="font-mono text-[12px] text-[#9aa6b5]">{item.source}</span>
-                            <span className="font-mono text-[12px] text-[#7c8794]" title={stamp(item.published_at)}>
+                            <span className="font-mono text-[12px] text-[var(--d3-text-2)]">{item.source}</span>
+                            <span className="font-mono text-[12px] text-[var(--d3-text-3)]" title={stamp(item.published_at)}>
                               {ageLabel(item.published_at)}
                             </span>
                           </div>
@@ -260,25 +260,25 @@ export default function NewsPage() {
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="group mt-1.5 flex items-start gap-1.5 text-[15px] leading-snug text-[#f2f5f9] hover:text-[#f5c542]"
+                            className="group mt-1.5 flex items-start gap-1.5 text-[15px] leading-snug text-[var(--d3-text)] hover:text-[var(--accent)]"
                           >
                             <span>{item.headline_en}</span>
-                            <ExternalLink className="mt-[3px] h-3 w-3 shrink-0 text-[#a8ac9e] group-hover:text-[#f5c542]" />
+                            <ExternalLink className="mt-[3px] h-3 w-3 shrink-0 text-[#a8ac9e] group-hover:text-[var(--accent)]" />
                           </a>
                           {lang === "km" ? (
                             <p lang="km" className="km-text mt-1 text-[15px] text-[#e9ede5]">
                               {tr(item.headline_en) ?? (
-                                <span className="font-mono text-[12px] text-[#5C6055]">translating…</span>
+                                <span className="font-mono text-[12px] text-[var(--d3-text-3)]">translating…</span>
                               )}
                             </p>
                           ) : null}
                           {item.summary ? (
-                            <p lang={lang === "km" ? "km" : undefined} className={lang === "km" ? "km-text mt-1 line-clamp-2 text-[14px] text-[#8d99a6]" : "mt-1 line-clamp-2 text-[14px] leading-relaxed text-[#8d99a6]"}>
+                            <p lang={lang === "km" ? "km" : undefined} className={lang === "km" ? "km-text mt-1 line-clamp-2 text-[14px] text-[var(--d3-text-3)]" : "mt-1 line-clamp-2 text-[14px] leading-relaxed text-[var(--d3-text-3)]"}>
                               {lang === "km" ? (tr(item.summary) ?? item.summary) : item.summary}
                             </p>
                           ) : null}
                           {item.headline_kh ? (
-                            <p className="mt-1 text-[14px] leading-relaxed text-[#9aa6b5]">{item.headline_kh}</p>
+                            <p className="mt-1 text-[14px] leading-relaxed text-[var(--d3-text-2)]">{item.headline_kh}</p>
                           ) : null}
                         </li>
                       );
@@ -288,7 +288,7 @@ export default function NewsPage() {
               </Panel>
             )}
 
-            <p className="text-[13px] text-[#7c8794]">
+            <p className="text-[13px] text-[var(--d3-text-3)]">
               {data.fetched_at
                 ? `Fetched ${stamp(data.fetched_at)} · refreshes every ${data.refreshes_every_seconds}s`
                 : `Refreshes every ${data.refreshes_every_seconds}s`}
@@ -303,7 +303,7 @@ export default function NewsPage() {
 
       <Panel>
         <SectionTitle>Where these come from</SectionTitle>
-        <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
+        <p className="text-[14px] leading-relaxed text-[var(--d3-text-2)]">
           Yahoo Finance instrument feeds, MarketWatch and Google News topic searches (including war and geopolitical
           coverage) — all public, no key. A headline is dropped when it has no parseable publication time or does not
           mention the topic or instrument it was fetched for, so an item can
@@ -325,15 +325,15 @@ function FeedLine({ data }: { data: NewsFeed }) {
           "rounded-full border px-2 py-[2px] font-mono text-[12px] tracking-[0.1em] uppercase",
           data.available
             ? data.stale
-              ? "border-[#ff9f43]/35 bg-[#ff9f43]/10 text-[#ff9f43]"
-              : "border-[#0ecb81]/35 bg-[#0ecb81]/10 text-[#0ecb81]"
-            : "border-[#f6465d]/35 bg-[#f6465d]/10 text-[#f6465d]",
+              ? "border-[#ff9f43]/35 bg-[#ff9f43]/10 text-[var(--warn)]"
+              : "border-[#0ecb81]/35 bg-[#0ecb81]/10 text-[var(--d3-jade)]"
+            : "border-[#f6465d]/35 bg-[#f6465d]/10 text-[var(--d3-coral)]",
         )}
       >
         {data.available ? (data.stale ? "stale snapshot" : "live feeds") : "unavailable"}
       </span>
       {total > 0 ? (
-        <span className="font-mono text-[12px] text-[#7c8794]">
+        <span className="font-mono text-[12px] text-[var(--d3-text-3)]">
           {total} headlines · {Object.entries(counts)
             .filter(([, value]) => value > 0)
             .map(([key, value]) => `${key} ${value}`)

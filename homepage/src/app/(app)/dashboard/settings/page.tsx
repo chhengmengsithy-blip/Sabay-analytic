@@ -211,7 +211,7 @@ export default function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
-          <SectionTitle right={<UserRound className="h-3.5 w-3.5 text-[#f5c542]" />}>Profile</SectionTitle>
+          <SectionTitle right={<UserRound className="h-3.5 w-3.5 text-[var(--accent)]" />}>Profile</SectionTitle>
           <Async query={me}>
             {(data) => (
               <div className="space-y-3">
@@ -219,25 +219,25 @@ export default function SettingsPage() {
                   <input
                     readOnly
                     value={data.user.email}
-                    className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9]"
+                    className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)]"
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-2 text-[14px]">
                   <div
-                    className="rounded-lg border border-white/[0.07] bg-[#10151c] px-2.5 py-2"
+                    className="rounded-lg border border-white/[0.07] bg-[var(--d3-surface-2)] px-2.5 py-2"
                     style={{ borderTopColor: "#25dca0", borderTopWidth: 2 }}
                   >
-                    <p className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Email verified</p>
+                    <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">Email verified</p>
                     <p className="mt-0.5 font-medium" style={{ color: data.user.email_verified ? "#25dca0" : "#ff9f43" }}>
                       {data.user.email_verified ? "Yes" : "No"}
                     </p>
                   </div>
                   <div
-                    className="rounded-lg border border-white/[0.07] bg-[#10151c] px-2.5 py-2"
+                    className="rounded-lg border border-white/[0.07] bg-[var(--d3-surface-2)] px-2.5 py-2"
                     style={{ borderTopColor: "#fbd34d", borderTopWidth: 2 }}
                   >
-                    <p className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Plan</p>
-                    <p className="mt-0.5 font-medium capitalize text-[#fbd34d]">{data.user.plan}</p>
+                    <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">Plan</p>
+                    <p className="mt-0.5 font-medium capitalize text-[var(--accent)]">{data.user.plan}</p>
                   </div>
                 </div>
               </div>
@@ -259,7 +259,7 @@ export default function SettingsPage() {
                   <Toggle label="Regime change alerts" hint="Trend flips on a watchlist symbol." on={value.regime_change} onToggle={() => save({ ...value, regime_change: !value.regime_change })} />
                   <Toggle label="Plan level alerts" hint="Re-checks when price reaches an armed plan." on={value.plan_level} onToggle={() => save({ ...value, plan_level: !value.plan_level })} />
                   {!value.plan_level ? (
-                    <p className="mt-3 rounded-md border border-warn-400/25 bg-warn-400/[0.06] px-3 py-2 text-[14px] leading-relaxed text-[#ff9f43]">
+                    <p className="mt-3 rounded-md border border-warn-400/25 bg-warn-400/[0.06] px-3 py-2 text-[14px] leading-relaxed text-[var(--warn)]">
                       With plan alerts off, cards show a level to watch and you must press Analyze yourself when price arrives.
                     </p>
                   ) : null}
@@ -272,12 +272,12 @@ export default function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
-          <SectionTitle right={<Lock className="h-3.5 w-3.5 text-[#f5c542]" />}>Password</SectionTitle>
+          <SectionTitle right={<Lock className="h-3.5 w-3.5 text-[var(--accent)]" />}>Password</SectionTitle>
           <Async query={me}>
             {(data) => (
               <div className="space-y-3">
                 {data.user.password_weak ? (
-                  <p className="rounded-md border border-warn-400/30 bg-warn-400/[0.07] px-3 py-2 text-[13.5px] leading-relaxed text-[#ff9f43]">
+                  <p className="rounded-md border border-warn-400/30 bg-warn-400/[0.07] px-3 py-2 text-[13.5px] leading-relaxed text-[var(--warn)]">
                     Your password is from an older policy and can be guessed quickly. Change it below to protect the account.
                   </p>
                 ) : null}
@@ -287,7 +287,7 @@ export default function SettingsPage() {
                     autoComplete="current-password"
                     value={currentPassword}
                     onChange={(event) => setCurrentPassword(event.target.value)}
-                    className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9]"
+                    className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)]"
                   />
                 </Field>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -298,7 +298,7 @@ export default function SettingsPage() {
                       value={newPassword}
                       onChange={(event) => setNewPassword(event.target.value)}
                       placeholder="At least 10 characters"
-                      className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9]"
+                      className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)]"
                     />
                   </Field>
                   <Field label="Confirm new password">
@@ -308,7 +308,7 @@ export default function SettingsPage() {
                       value={confirmPassword}
                       onChange={(event) => setConfirmPassword(event.target.value)}
                       placeholder="Repeat it"
-                      className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9]"
+                      className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)]"
                     />
                   </Field>
                 </div>
@@ -317,13 +317,13 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => void changePassword()}
                     disabled={passwordBusy || !currentPassword || !newPassword || !confirmPassword}
-                    className="rounded-lg border border-[#f0b90b]/40 px-3 py-1.5 text-[14px] text-[#fbd34d] transition-colors hover:bg-[#f0b90b]/10 disabled:opacity-50"
+                    className="rounded-lg border border-[#f0b90b]/40 px-3 py-1.5 text-[14px] text-[var(--accent)] transition-colors hover:bg-[#f0b90b]/10 disabled:opacity-50"
                   >
                     {passwordBusy ? "Saving…" : "Change password"}
                   </button>
                   {passwordNote ? <Badge tone="jade">{passwordNote}</Badge> : null}
                 </div>
-                <p className="text-[13px] leading-relaxed text-[#7c8794]">
+                <p className="text-[13px] leading-relaxed text-[var(--d3-text-3)]">
                   At least 10 characters with letters and numbers. Changing the password signs out your other devices.
                 </p>
               </div>
@@ -344,7 +344,7 @@ export default function SettingsPage() {
             }
           >
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#f5c542]" /> Two-factor sign-in
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent)]" /> Two-factor sign-in
             </span>
           </SectionTitle>
           <Async query={me}>
@@ -352,7 +352,7 @@ export default function SettingsPage() {
               if (data.user.two_factor_enabled) {
                 return (
                   <div className="space-y-3">
-                    <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
+                    <p className="text-[14px] leading-relaxed text-[var(--d3-text-2)]">
                       Signing in needs your password and a 6-digit code sent to {data.user.email}.
                     </p>
                     {twoFaStage === "disable" ? (
@@ -363,7 +363,7 @@ export default function SettingsPage() {
                             autoComplete="current-password"
                             value={twoFaPassword}
                             onChange={(event) => setTwoFaPassword(event.target.value)}
-                            className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9]"
+                            className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)]"
                           />
                         </Field>
                         <div className="flex flex-wrap gap-2">
@@ -371,7 +371,7 @@ export default function SettingsPage() {
                             type="button"
                             onClick={() => void disableTwoFactor()}
                             disabled={twoFaBusy || !twoFaPassword}
-                            className="rounded-lg border border-[#f6465d]/40 px-3 py-1.5 text-[14px] text-[#f6465d] transition-colors hover:bg-[#f6465d]/10 disabled:opacity-50"
+                            className="rounded-lg border border-[#f6465d]/40 px-3 py-1.5 text-[14px] text-[var(--d3-coral)] transition-colors hover:bg-[#f6465d]/10 disabled:opacity-50"
                           >
                             {twoFaBusy ? "Turning off…" : "Turn off 2FA"}
                           </button>
@@ -381,7 +381,7 @@ export default function SettingsPage() {
                               setTwoFaStage("idle");
                               setTwoFaPassword("");
                             }}
-                            className="rounded-lg border border-[#f2f5f9]/[0.14] px-3 py-1.5 text-[14px] text-[#d5dbd1]"
+                            className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-3 py-1.5 text-[14px] text-[var(--d3-text-2)]"
                           >
                             Cancel
                           </button>
@@ -391,7 +391,7 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => setTwoFaStage("disable")}
-                        className="rounded-lg border border-[#f2f5f9]/[0.14] px-3 py-1.5 text-[14px] text-[#d5dbd1] transition-colors hover:border-[#f0b90b]/40"
+                        className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-3 py-1.5 text-[14px] text-[var(--d3-text-2)] transition-colors hover:border-[#f0b90b]/40"
                       >
                         Turn off 2FA
                       </button>
@@ -402,7 +402,7 @@ export default function SettingsPage() {
               }
               return (
                 <div className="space-y-3">
-                  <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
+                  <p className="text-[14px] leading-relaxed text-[var(--d3-text-2)]">
                     Add a 6-digit code sent to {data.user.email} on top of your password when signing in.
                     Recommended for staff accounts.
                   </p>
@@ -416,7 +416,7 @@ export default function SettingsPage() {
                           placeholder="000000"
                           value={twoFaCode}
                           onChange={(event) => setTwoFaCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))}
-                          className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 font-mono text-[14px] text-[#f2f5f9]"
+                          className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 font-mono text-[14px] text-[var(--d3-text)]"
                         />
                       </Field>
                       <div className="flex flex-wrap gap-2">
@@ -435,7 +435,7 @@ export default function SettingsPage() {
                             setTwoFaCode("");
                             setTwoFaHint(null);
                           }}
-                          className="rounded-lg border border-[#f2f5f9]/[0.14] px-3 py-1.5 text-[14px] text-[#d5dbd1]"
+                          className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-3 py-1.5 text-[14px] text-[var(--d3-text-2)]"
                         >
                           Cancel
                         </button>
@@ -446,7 +446,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={() => void startTwoFactor()}
                       disabled={twoFaBusy}
-                      className="rounded-lg border border-[#f0b90b]/40 px-3 py-1.5 text-[14px] text-[#fbd34d] transition-colors hover:bg-[#f0b90b]/10 disabled:opacity-50"
+                      className="rounded-lg border border-[#f0b90b]/40 px-3 py-1.5 text-[14px] text-[var(--accent)] transition-colors hover:bg-[#f0b90b]/10 disabled:opacity-50"
                     >
                       {twoFaBusy ? "Sending code…" : "Enable two-factor"}
                     </button>
@@ -461,15 +461,15 @@ export default function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
-          <SectionTitle right={<KeyRound className="h-3.5 w-3.5 text-[#f5c542]" />}>Security</SectionTitle>
-          <ul className="space-y-2 text-[14px] leading-relaxed text-[#9aa6b5]">
+          <SectionTitle right={<KeyRound className="h-3.5 w-3.5 text-[var(--accent)]" />}>Security</SectionTitle>
+          <ul className="space-y-2 text-[14px] leading-relaxed text-[var(--d3-text-2)]">
             <li className="flex justify-between gap-3">
               <span>Session cookie</span>
               <Badge tone="jade">HttpOnly</Badge>
             </li>
             <li className="flex justify-between gap-3">
               <span>Sign-in methods</span>
-              <span className="font-mono text-[#d5dbd1]">email · Google</span>
+              <span className="font-mono text-[var(--d3-text-2)]">email · Google</span>
             </li>
             <li className="flex justify-between gap-3">
               <span>Two-factor</span>
@@ -483,10 +483,10 @@ export default function SettingsPage() {
             </li>
             <li className="flex justify-between gap-3">
               <span>Data boundary</span>
-              <span className="font-mono text-[#d5dbd1]">your account only</span>
+              <span className="font-mono text-[var(--d3-text-2)]">your account only</span>
             </li>
           </ul>
-          <p className="mt-3 text-[13px] leading-relaxed text-[#7c8794]">
+          <p className="mt-3 text-[13px] leading-relaxed text-[var(--d3-text-3)]">
             Passwords are stored as scrypt hashes; sessions are opaque tokens stored hashed, never in plain text.
           </p>
           {/* The one control a shared machine needs. It ends the session on the
@@ -498,7 +498,7 @@ export default function SettingsPage() {
               void signOut();
             }}
             disabled={signingOut}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#f2f5f9]/[0.14] px-3 py-1.5 text-[14px] text-[#d5dbd1] transition-colors hover:border-[#f0b90b]/40 disabled:opacity-60"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-3 py-1.5 text-[14px] text-[var(--d3-text-2)] transition-colors hover:border-[#f0b90b]/40 disabled:opacity-60"
           >
             <LogOut className="h-3.5 w-3.5" />
             {signingOut ? "Signing out…" : "Sign out of this device"}
@@ -506,8 +506,8 @@ export default function SettingsPage() {
         </Panel>
 
         <Panel>
-          <SectionTitle right={<Download className="h-3.5 w-3.5 text-[#8d99a6]" />}>Your data</SectionTitle>
-          <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
+          <SectionTitle right={<Download className="h-3.5 w-3.5 text-[var(--d3-text-3)]" />}>Your data</SectionTitle>
+          <p className="text-[14px] leading-relaxed text-[var(--d3-text-2)]">
             Export everything the desk knows about you: trades, journal entries, alerts and chat history. The download is generated by
             the API from your account, not from the browser.
           </p>
@@ -515,22 +515,22 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={exportData}
-              className="rounded-lg border border-[#f2f5f9]/[0.14] px-3 py-1.5 text-[14px] text-[#d5dbd1] hover:border-[#f0b90b]/40"
+              className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-3 py-1.5 text-[14px] text-[var(--d3-text-2)] hover:border-[#f0b90b]/40"
             >
               Download my data (JSON)
             </button>
           </div>
           <div className="mt-4 rounded-lg border border-[#f6465d]/24 bg-[#f6465d]/[0.06] p-3">
-            <p className="flex items-center gap-1.5 text-[14px] font-medium text-[#f6465d]">
+            <p className="flex items-center gap-1.5 text-[14px] font-medium text-[var(--d3-coral)]">
               <Trash2 className="h-3.5 w-3.5" /> Delete account
             </p>
-            <p className="mt-1 text-[14px] leading-relaxed text-[#9aa6b5]">
+            <p className="mt-1 text-[14px] leading-relaxed text-[var(--d3-text-2)]">
               Deletion starts a 30-day purge window. Trades already counted in the public record stay counted — they are anonymous.
             </p>
             <button
               type="button"
               onClick={deleteAccount}
-              className="mt-2 rounded-lg border border-[#f6465d]/40 px-3 py-1.5 text-[14px] text-[#f6465d] hover:bg-[#f6465d]/10"
+              className="mt-2 rounded-lg border border-[#f6465d]/40 px-3 py-1.5 text-[14px] text-[var(--d3-coral)] hover:bg-[#f6465d]/10"
             >
               {purgeWindow ? "Request received — 30-day window started" : "Delete account"}
             </button>

@@ -78,7 +78,7 @@ export default function AlertsPage() {
               data.alerts.length === 0 ? (
                 <Empty>No alerts yet. Add the first level on the right.</Empty>
               ) : (
-                <div className="divide-y divide-[#f2f5f9]/[0.08]">
+                <div className="divide-y divide-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)]">
                   {data.alerts.map((alert) => {
                     const spot = market.quotes[alert.symbol];
                     const distance = spot ? Math.abs((spot.price - alert.level) / spot.price) * 100 : null;
@@ -86,22 +86,22 @@ export default function AlertsPage() {
                     <div
                       key={alert.id}
                       className={cn(
-                        "flex items-center justify-between gap-3 rounded-lg border border-[#f2f5f9]/[0.07] bg-[#f2f5f9]/[0.02] px-3 py-2.5 my-1 border-l-2 transition-colors hover:border-[#f0b90b]/40",
+                        "flex items-center justify-between gap-3 rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.07%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.02%,transparent)] px-3 py-2.5 my-1 border-l-2 transition-colors hover:border-[#f0b90b]/40",
                         alert.state === "armed" ? "border-l-[#0ecb81]/60" : "border-l-[#f2f5f9]/[0.20]",
                       )}
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[14px] font-semibold text-[#f2f5f9]">{alert.symbol}</span>
+                        <span className="font-mono text-[14px] font-semibold text-[var(--d3-text)]">{alert.symbol}</span>
                         <Badge tone="neutral">{alert.kind}</Badge>
-                        <span className="font-mono text-[14px] tabular-nums text-[#d5dbd1]">{formatPrice(alert.level, 2)}</span>
+                        <span className="font-mono text-[14px] tabular-nums text-[var(--d3-text-2)]">{formatPrice(alert.level, 2)}</span>
                         {spot ? (
-                          <span className="font-mono text-[12px] text-[#7c8794]">
+                          <span className="font-mono text-[12px] text-[var(--d3-text-3)]">
                             spot {fmtPrice(spot.price, spot.digits)}
                             {distance != null ? (
                               <span
                                 className={cn(
                                   "ml-1.5 rounded px-1 py-[1px] tabular-nums",
-                                  distance < 0.15 ? "bg-[#0ecb81]/[0.12] text-[#25dca0]" : "bg-[#f2f5f9]/[0.06] text-[#9aa6b5]",
+                                  distance < 0.15 ? "bg-[#0ecb81]/[0.12] text-[#25dca0]" : "bg-[color-mix(in_srgb,var(--d3-text)_0.06%,transparent)] text-[var(--d3-text-2)]",
                                 )}
                               >
                                 {distance < 0.15 ? "at level" : `${distance.toFixed(2)}% away`}
@@ -116,7 +116,7 @@ export default function AlertsPage() {
                           type="button"
                           aria-label={`Delete ${alert.symbol} alert`}
                           onClick={() => remove(alert.id)}
-                          className="rounded-md border border-[#f2f5f9]/[0.12] p-1.5 text-[#7c8794] transition-colors hover:border-[#f6465d]/40 hover:text-[#f6465d]"
+                          className="rounded-md border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] p-1.5 text-[var(--d3-text-3)] transition-colors hover:border-[#f6465d]/40 hover:text-[var(--d3-coral)]"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -145,7 +145,7 @@ export default function AlertsPage() {
                 onChange={(event) => setLevel(event.target.value)}
                 inputMode="decimal"
                 placeholder="2400.00"
-                className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 font-mono text-[14px] outline-none focus:border-[#f0b90b]/45"
+                className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 font-mono text-[14px] outline-none focus:border-[#f0b90b]/45"
               />
             </Field>
             <button
@@ -156,7 +156,7 @@ export default function AlertsPage() {
             >
               <Plus className="h-3.5 w-3.5" /> {busy ? "Saving…" : "Create alert"}
             </button>
-            <p className="text-[13px] leading-relaxed text-[#7c8794]">
+            <p className="text-[13px] leading-relaxed text-[var(--d3-text-3)]">
               Alerts count against your plan limit ({alerts.data?.limit ?? "—"} on this account). Deleting one frees the slot
               immediately.
             </p>

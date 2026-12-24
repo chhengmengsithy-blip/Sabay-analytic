@@ -175,7 +175,7 @@ export default function ProfilePage() {
       {/* the account, as one band: who, on what plan, since when — before any form */}
       <Async query={profile}>
         {(data) => (
-          <div className="relative overflow-hidden rounded-xl border border-[#f2f5f9]/[0.10] bg-[#10151c] p-4">
+          <div className="relative overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--d3-text)_0.1%,transparent)] bg-[var(--d3-surface-2)] p-4">
             <span
               aria-hidden
               className="absolute inset-y-0 left-0 w-[3px]"
@@ -193,13 +193,13 @@ export default function ProfilePage() {
                 size={56}
               />
               <div className="min-w-0">
-                <p className="truncate font-display text-[19px] font-bold tracking-[-0.01em] text-[#f2f5f9]">
+                <p className="truncate font-display text-[19px] font-bold tracking-[-0.01em] text-[var(--d3-text)]">
                   {name || data.user.email}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[12px] text-[#7c8794]">{data.user.email}</p>
+                <p className="mt-0.5 truncate font-mono text-[12px] text-[var(--d3-text-3)]">{data.user.email}</p>
               </div>
               <div className="ml-auto flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[#f0b90b]/30 bg-[#f0b90b]/10 px-2.5 py-[3px] font-mono text-[11px] tracking-[0.14em] text-[#fbd34d] uppercase">
+                <span className="rounded-full border border-[#f0b90b]/30 bg-[#f0b90b]/10 px-2.5 py-[3px] font-mono text-[11px] tracking-[0.14em] text-[var(--accent)] uppercase">
                   {data.user.plan} plan
                 </span>
                 {data.user.is_admin ? (
@@ -207,7 +207,7 @@ export default function ProfilePage() {
                     staff
                   </span>
                 ) : null}
-                <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2.5 py-[3px] font-mono text-[11px] text-[#8d99a6]">
+                <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2.5 py-[3px] font-mono text-[11px] text-[var(--d3-text-3)]">
                   member since {memberSince(data.user.member_since)}
                 </span>
               </div>
@@ -219,7 +219,7 @@ export default function ProfilePage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* ── the account logo ─────────────────────────────── */}
         <Panel>
-          <SectionTitle right={<CircleUserRound className="h-3.5 w-3.5 text-[#f5c542]" />}>
+          <SectionTitle right={<CircleUserRound className="h-3.5 w-3.5 text-[var(--accent)]" />}>
             Account logo
           </SectionTitle>
           <Async query={profile}>
@@ -230,7 +230,7 @@ export default function ProfilePage() {
                 <div className="space-y-4">
                   {/* The disc as the rest of the desk sees it: the Google photo
                       when the account signed in with Google, else the preset. */}
-                  <div className="flex items-center gap-3 border-b border-[#f2f5f9]/[0.08] pb-4">
+                  <div className="flex items-center gap-3 border-b border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] pb-4">
                     <Avatar
                       preset={avatar}
                       googlePicture={data.user.google_picture}
@@ -238,8 +238,8 @@ export default function ProfilePage() {
                       size={56}
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-mono text-[14px] text-[#f2f5f9]">{name || data.user.email}</p>
-                      <p className="mt-0.5 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">
+                      <p className="truncate font-mono text-[14px] text-[var(--d3-text)]">{name || data.user.email}</p>
+                      <p className="mt-0.5 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
                         {avatar
                           ? `logo · ${avatar.replace("/", " / ")}`
                           : data.user.google_picture
@@ -249,13 +249,13 @@ export default function ProfilePage() {
                     </div>
                   </div>
                   {data.user.google_picture ? (
-                    <p className="text-[13px] text-[#8d99a6]">
+                    <p className="text-[13px] text-[var(--d3-text-3)]">
                       Your Google account photo shows until you pick a logo below. Reset your logo to go
                       back to it.
                     </p>
                   ) : null}
 
-                  <p className="text-[13px] text-[#8d99a6]">
+                  <p className="text-[13px] text-[var(--d3-text-3)]">
                     Pick a colour, then a mark. Tap the first swatch again to go back to your initials.
                   </p>
 
@@ -290,7 +290,7 @@ export default function ProfilePage() {
                             className={`grid h-9 w-9 place-items-center rounded-lg border transition-colors ${
                               active
                                 ? "border-gold-400 bg-gold-400/15 text-gold-300"
-                                : "border-[#f2f5f9]/[0.12] text-[#aab3a7] hover:border-gold-400/50 hover:text-[#f2f5f9]"
+                                : "border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] text-[var(--d3-text-2)] hover:border-gold-400/50 hover:text-[var(--d3-text)]"
                             }`}
                             title={icon}
                           >
@@ -308,7 +308,7 @@ export default function ProfilePage() {
 
         {/* ── identity ─────────────────────────────────────── */}
         <Panel>
-          <SectionTitle right={<UserRound className="h-3.5 w-3.5 text-[#f5c542]" />}>Identity</SectionTitle>
+          <SectionTitle right={<UserRound className="h-3.5 w-3.5 text-[var(--accent)]" />}>Identity</SectionTitle>
           <Async query={profile}>
             {(data: Profile) => (
               <div className="space-y-4">
@@ -321,7 +321,7 @@ export default function ProfilePage() {
                       setDirty(true);
                       setSaved(false);
                     }}
-                    className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9] focus:border-[#f0b90b]/50 focus:outline-none"
+                    className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)] focus:border-[#f0b90b]/50 focus:outline-none"
                   />
                 </Field>
 
@@ -330,7 +330,7 @@ export default function ProfilePage() {
                     <input
                       readOnly
                       value={data.user.email}
-                      className="w-full rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9]"
+                      className="w-full rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)]"
                     />
                     {data.user.email_verified ? (
                       <Badge tone="jade">
@@ -359,7 +359,7 @@ export default function ProfilePage() {
                         </button>
                         <a
                           href={deskApi.connectGoogleHref}
-                          className="text-[12px] text-[#f5c542] underline-offset-2 hover:underline"
+                          className="text-[12px] text-[var(--accent)] underline-offset-2 hover:underline"
                         >
                           Connect Google instead
                         </a>
@@ -373,7 +373,7 @@ export default function ProfilePage() {
                           autoComplete="one-time-code"
                           maxLength={12}
                           placeholder="6-digit code"
-                          className="w-36 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#141a26] px-3 py-2 text-[14px] text-[#f2f5f9] focus:border-[#f0b90b]/50 focus:outline-none"
+                          className="w-36 rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[var(--d3-surface-2)] px-3 py-2 text-[14px] text-[var(--d3-text)] focus:border-[#f0b90b]/50 focus:outline-none"
                         />
                         <button
                           type="button"
@@ -387,13 +387,13 @@ export default function ProfilePage() {
                           type="button"
                           disabled={verifyBusy}
                           onClick={() => void sendVerifyCode()}
-                          className="text-[12px] text-[#f5c542] underline-offset-2 hover:underline disabled:opacity-50"
+                          className="text-[12px] text-[var(--accent)] underline-offset-2 hover:underline disabled:opacity-50"
                         >
                           Resend
                         </button>
                       </div>
                     )}
-                    {verifyNote && <p className="text-[12px] text-[#f5c542]">{verifyNote}</p>}
+                    {verifyNote && <p className="text-[12px] text-[var(--accent)]">{verifyNote}</p>}
                     {verifyError && <p className="text-[12px] text-[#ff6b6b]">{verifyError}</p>}
                   </div>
                 )}
@@ -408,7 +408,7 @@ export default function ProfilePage() {
                   />
                 </div>
 
-                <div className="flex items-center gap-3 border-t border-[#f2f5f9]/[0.08] pt-3">
+                <div className="flex items-center gap-3 border-t border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] pt-3">
                   <button
                     type="button"
                     disabled={saving || !dirty}
@@ -418,7 +418,7 @@ export default function ProfilePage() {
                     {saving ? "Saving…" : "Save changes"}
                   </button>
                   {saved ? <Badge tone="jade">saved</Badge> : null}
-                  <span className="ml-auto flex items-center gap-1.5 text-[12px] text-[#7c8794]">
+                  <span className="ml-auto flex items-center gap-1.5 text-[12px] text-[var(--d3-text-3)]">
                     <Mail className="h-3.5 w-3.5" /> the email cannot change here
                   </span>
                 </div>
@@ -430,7 +430,7 @@ export default function ProfilePage() {
 
       {/* ── today's usage, straight from the account ──────── */}
       <Panel>
-        <SectionTitle right={<CircleUserRound className="h-3.5 w-3.5 text-[#f5c542]" />}>
+        <SectionTitle right={<CircleUserRound className="h-3.5 w-3.5 text-[var(--accent)]" />}>
           Today on this account
         </SectionTitle>
         <Async query={profile}>
@@ -450,9 +450,9 @@ export default function ProfilePage() {
 
 function Fact({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-[#f2f5f9]/[0.09] bg-[#f2f5f9]/[0.02] px-3 py-2">
-      <p className="font-mono text-[10px] tracking-[0.16em] text-[#7c8794] uppercase">{label}</p>
-      <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[13px] text-[#f2f5f9] capitalize">
+    <div className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.09%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.02%,transparent)] px-3 py-2">
+      <p className="font-mono text-[10px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">{label}</p>
+      <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[13px] text-[var(--d3-text)] capitalize">
         {icon}
         {value}
       </p>
@@ -465,12 +465,12 @@ function UsageMeter({ label, used, limit }: { label: string; used: number; limit
   const unlimited = limit < 0;
   const pct = unlimited ? 0 : Math.min(100, (used / Math.max(1, limit)) * 100);
   return (
-    <div className="rounded-lg border border-[#f2f5f9]/[0.09] bg-[#f2f5f9]/[0.02] p-3">
+    <div className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.09%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.02%,transparent)] p-3">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11px] tracking-[0.14em] text-[#8d99a6] uppercase">{label}</span>
-        <span className="font-mono text-[13px] text-[#f2f5f9]">
+        <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">{label}</span>
+        <span className="font-mono text-[13px] text-[var(--d3-text)]">
           {used}
-          <span className="text-[#7c8794]"> / {unlimited ? "∞" : limit}</span>
+          <span className="text-[var(--d3-text-3)]"> / {unlimited ? "∞" : limit}</span>
         </span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-300">

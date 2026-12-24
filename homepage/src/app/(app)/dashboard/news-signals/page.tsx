@@ -61,7 +61,7 @@ const GOLD_PRIORITY = ["FOMC", "RATE", "CPI", "PCE", "PPI", "NFP", "WAGES", "UNE
 const SIDE = {
   BUY: { tone: "border-[#0ecb81]/45 bg-[#0ecb81]/12 text-[#5ddcb0]", icon: ArrowUpRight, label: "buy" },
   SELL: { tone: "border-[#f6465d]/45 bg-[#f6465d]/12 text-[#f78a92]", icon: ArrowDownRight, label: "sell" },
-  WAIT: { tone: "border-[#f2f5f9]/20 bg-[#f2f5f9]/[0.04] text-[#aab3a7]", icon: Minus, label: "wait" },
+  WAIT: { tone: "border-[#f2f5f9]/20 bg-[color-mix(in_srgb,var(--d3-text)_0.04%,transparent)] text-[var(--d3-text-2)]", icon: Minus, label: "wait" },
 } as const;
 
 const LABEL_COPY: Record<string, string> = {
@@ -132,13 +132,13 @@ function SymbolTags({ symbols, max = 4 }: { symbols: string[]; max?: number }) {
           key={symbol}
           className={cn(
             "rounded border px-1.5 py-[1px] font-mono text-[12px] tracking-[0.08em] uppercase",
-            SYMBOL_TONE[symbol] ?? "border-[#f2f5f9]/20 bg-[#f2f5f9]/[0.04] text-[#aab3a7]",
+            SYMBOL_TONE[symbol] ?? "border-[#f2f5f9]/20 bg-[color-mix(in_srgb,var(--d3-text)_0.04%,transparent)] text-[var(--d3-text-2)]",
           )}
         >
           {symbol}
         </span>
       ))}
-      {rest > 0 ? <span className="font-mono text-[11px] text-[#7c8794]">+{rest}</span> : null}
+      {rest > 0 ? <span className="font-mono text-[11px] text-[var(--d3-text-3)]">+{rest}</span> : null}
     </span>
   );
 }
@@ -363,7 +363,7 @@ export default function NewsSignalsPage() {
             <button
               type="button"
               onClick={() => board.reload()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#f2f5f9]/[0.14] px-2.5 py-1.5 font-mono text-[12px] tracking-[0.1em] text-[#b3bbaf] uppercase hover:border-[#f0b90b]/40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] px-2.5 py-1.5 font-mono text-[12px] tracking-[0.1em] text-[var(--d3-text-2)] uppercase hover:border-[#f0b90b]/40"
             >
               <RefreshCw className={cn("h-3 w-3", board.loading && "animate-spin")} /> refresh
             </button>
@@ -375,7 +375,7 @@ export default function NewsSignalsPage() {
         {/* ── the release list ─────────────────────────────────────── */}
         <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[12px] tracking-[0.14em] text-[#7c8794] uppercase">
+            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[12px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
               <Timer className="h-3 w-3" /> lens
             </span>
             {(
@@ -392,15 +392,15 @@ export default function NewsSignalsPage() {
                 className={cn(
                   "rounded-md border px-2 py-[3px] font-mono text-[12px] tracking-[0.08em] uppercase transition",
                   lens === id
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[#fbd34d]"
-                    : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:text-[#d5dbd1]",
+                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[var(--accent)]"
+                    : "border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] text-[var(--d3-text-3)] hover:text-[var(--d3-text-2)]",
                 )}
               >
                 {label}
               </button>
             ))}
-            <span className="mx-1 h-4 w-px bg-[#f2f5f9]/[0.10]" aria-hidden />
-            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[12px] tracking-[0.14em] text-[#7c8794] uppercase">
+            <span className="mx-1 h-4 w-px bg-[color-mix(in_srgb,var(--d3-text)_0.1%,transparent)]" aria-hidden />
+            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[12px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
               <Timer className="h-3 w-3" /> window
             </span>
             {(
@@ -416,8 +416,8 @@ export default function NewsSignalsPage() {
                 className={cn(
                   "rounded-md border px-2 py-[3px] font-mono text-[12px] tracking-[0.08em] uppercase transition",
                   scope === id
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[#fbd34d]"
-                    : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:text-[#d5dbd1]",
+                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[var(--accent)]"
+                    : "border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] text-[var(--d3-text-3)] hover:text-[var(--d3-text-2)]",
                 )}
               >
                 {label}
@@ -426,7 +426,7 @@ export default function NewsSignalsPage() {
             <LangToggle lang={lang} onChange={setLang} busy={busy} provider={provider} error={trError} />
             <Async query={board}>
               {(data: HighImpactBoard) => (
-                <span className="ml-auto font-mono text-[12px] text-[#7c8794]">
+                <span className="ml-auto font-mono text-[12px] text-[var(--d3-text-3)]">
                   {data.total_curated} curated of the week · {data.timezone}
                 </span>
               )}
@@ -476,17 +476,17 @@ export default function NewsSignalsPage() {
           />
 
           <Panel className="!p-0">
-            <div className="flex items-center gap-2 border-b border-[#f2f5f9]/[0.08] px-3.5 py-2.5">
-              <Sparkles className="h-3.5 w-3.5 text-[#f5c542]" />
-              <span className="text-[14px] font-medium text-[#f2f5f9]">Next release read</span>
+            <div className="flex items-center gap-2 border-b border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] px-3.5 py-2.5">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+              <span className="text-[14px] font-medium text-[var(--d3-text)]">Next release read</span>
               {next ? <Badge tone="info">{next.label}</Badge> : null}
             </div>
 
             {next ? (
               <div className="space-y-2.5 px-3.5 py-3">
                 <div>
-                  <p className="text-[14px] leading-snug text-[#f2f5f9]">{next.title}</p>
-                  <p className="mt-1 font-mono text-[12px] text-[#8d99a6]">
+                  <p className="text-[14px] leading-snug text-[var(--d3-text)]">{next.title}</p>
+                  <p className="mt-1 font-mono text-[12px] text-[var(--d3-text-3)]">
                     {next.when_kh} Cambodia · {countdown(next.minutes)}
                   </p>
                 </div>
@@ -497,9 +497,9 @@ export default function NewsSignalsPage() {
                     ["previous", next.previous || "—"],
                     ["actual", next.actual || "—"],
                   ].map(([label, value]) => (
-                    <div key={label} className="rounded-md border border-[#f2f5f9]/[0.08] bg-[#1c222c] px-2 py-1.5">
+                    <div key={label} className="rounded-md border border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] bg-[#1c222c] px-2 py-1.5">
                       <p className="font-mono text-[11px] tracking-[0.12em] text-[#6f7a6c] uppercase">{label}</p>
-                      <p className="mt-0.5 font-mono text-[13px] tabular-nums text-[#d5dbd1]">{value}</p>
+                      <p className="mt-0.5 font-mono text-[13px] tabular-nums text-[var(--d3-text-2)]">{value}</p>
                     </div>
                   ))}
                 </div>
@@ -509,20 +509,20 @@ export default function NewsSignalsPage() {
                 {next.read ? (
                   <>
                     {next.read.summary ? (
-                      <p className="border-l-2 border-[#f0b90b]/40 pl-2 text-[13px] leading-relaxed text-[#d5dbd1]">
+                      <p className="border-l-2 border-[#f0b90b]/40 pl-2 text-[13px] leading-relaxed text-[var(--d3-text-2)]">
                         {next.read.summary}
                       </p>
                     ) : null}
                     <ul className="space-y-1.5">
                       {next.read.items.map((item) => (
-                        <li key={item.symbol} className="rounded-lg border border-[#f2f5f9]/[0.08] bg-[#1c222c] p-2">
+                        <li key={item.symbol} className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] bg-[#1c222c] p-2">
                           <div className="flex items-center gap-1.5">
                             <SymbolTags symbols={[item.symbol]} max={1} />
                             <span className="ml-auto">
                               <SideBadge side={item.side} confidence={item.confidence} />
                             </span>
                           </div>
-                          <p className="mt-1.5 text-[13px] leading-relaxed text-[#9aa6b5]">{item.why}</p>
+                          <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--d3-text-2)]">{item.why}</p>
                         </li>
                       ))}
                     </ul>
@@ -538,7 +538,7 @@ export default function NewsSignalsPage() {
                     The cards appear by themselves.
                   </p>
                 ) : (
-                  <p className="rounded-lg border border-[#f2f5f9]/[0.08] bg-[#1c222c] px-2.5 py-2 font-mono text-[12px] leading-relaxed text-[#6f7a6c]">
+                  <p className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] bg-[#1c222c] px-2.5 py-2 font-mono text-[12px] leading-relaxed text-[#6f7a6c]">
                     Not read yet. The desk runs a model only when you ask — press “Research now”. Nothing is published
                     early rather than a guess.
                   </p>
@@ -583,8 +583,8 @@ function EventRow({
       : row.state === "released"
         ? "border-[#0ecb81]/35 bg-[#0ecb81]/10 text-[#7fe8c4]"
         : row.state === "missed"
-          ? "border-[#f2f5f9]/[0.12] bg-[#f2f5f9]/[0.02] text-[#7c8794]"
-          : "border-[#f2f5f9]/[0.14] bg-[#f2f5f9]/[0.03] text-[#aab3a7]";
+          ? "border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.02%,transparent)] text-[var(--d3-text-3)]"
+          : "border-[color-mix(in_srgb,var(--d3-text)_0.14%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.03%,transparent)] text-[var(--d3-text-2)]";
 
   return (
     <li
@@ -596,15 +596,15 @@ function EventRow({
         "rounded-lg border border-l-[3px] bg-[#1c222c] transition-colors",
         row.in_window
           ? "border-[#f6465d]/40 bg-[#f6465d]/[0.05]"
-          : "border-[#f2f5f9]/[0.08] hover:border-[#f2f5f9]/[0.16]",
+          : "border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] hover:border-[color-mix(in_srgb,var(--d3-text)_0.16%,transparent)]",
       )}
       style={{ borderLeftColor: row.in_window ? "rgba(240,101,111,0.95)" : "rgba(240,101,111,0.6)" }}
     >
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 px-3.5 py-2.5 text-left">
         {/* Cambodia clock, 12-hour */}
         <span className="w-[112px] shrink-0">
-          <span className="block font-mono text-[15px] tabular-nums text-[#f2f5f9]">{row.clock_kh}</span>
-          <span className="block font-mono text-[11px] tracking-[0.06em] text-[#7c8794] uppercase">
+          <span className="block font-mono text-[15px] tabular-nums text-[var(--d3-text)]">{row.clock_kh}</span>
+          <span className="block font-mono text-[11px] tracking-[0.06em] text-[var(--d3-text-3)] uppercase">
             {row.when_kh.split(" · ")[0]} · GMT+7
           </span>
         </span>
@@ -620,12 +620,12 @@ function EventRow({
             >
               high
             </span>
-            <span className="font-mono text-[11px] text-[#7c8794]">{row.country}</span>
+            <span className="font-mono text-[11px] text-[var(--d3-text-3)]">{row.country}</span>
             <span className={cn("rounded border px-1.5 py-[1px] font-mono text-[12px] tracking-[0.06em] uppercase", stateTone)}>
               {row.state === "printing" ? "printing" : countdown(row.minutes)}
             </span>
             {row.actual ? (
-              <span className="font-mono text-[11px] text-[#0ecb81]">act {row.actual}</span>
+              <span className="font-mono text-[11px] text-[var(--d3-jade)]">act {row.actual}</span>
             ) : null}
           </span>
           <span className="mt-1 block text-[14px] leading-snug text-[#e6ebe2]">{row.title}</span>
@@ -647,7 +647,7 @@ function EventRow({
                 ))}
               </span>
             ) : row.reading ? (
-              <span className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] text-[#f0b90b]">
+              <span className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] text-[var(--accent)]">
                 <Loader2 className="h-2.5 w-2.5 animate-spin" /> reading…
               </span>
             ) : (
@@ -658,11 +658,11 @@ function EventRow({
           </span>
         </span>
 
-        <ChevronDown className={cn("mt-1 h-4 w-4 shrink-0 text-[#8d99a6] transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("mt-1 h-4 w-4 shrink-0 text-[var(--d3-text-3)] transition-transform", open && "rotate-180")} />
       </button>
 
       {open ? (
-        <div className="border-t border-[#f2f5f9]/[0.07] px-3.5 py-3">
+        <div className="border-t border-[color-mix(in_srgb,var(--d3-text)_0.07%,transparent)] px-3.5 py-3">
           <div className="grid grid-cols-3 gap-1.5">
             {([
               ["forecast", row.forecast || "—", "#9fb0c4"],
@@ -671,10 +671,10 @@ function EventRow({
             ] as const).map(([label, value, edge]) => (
               <div
                 key={label}
-                className="rounded-lg border border-white/[0.07] bg-[#10151c] px-2.5 py-1.5"
+                className="rounded-lg border border-white/[0.07] bg-[var(--d3-surface-2)] px-2.5 py-1.5"
                 style={{ borderTopColor: edge, borderTopWidth: 2 }}
               >
-                <p className="font-mono text-[10px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
+                <p className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">{label}</p>
                 <p className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums" style={{ color: edge }}>
                   {value}
                 </p>
@@ -682,26 +682,26 @@ function EventRow({
             ))}
           </div>
 
-          <p className="mt-2 font-mono text-[11px] tracking-[0.04em] text-[#8d99a6] uppercase">
+          <p className="mt-2 font-mono text-[11px] tracking-[0.04em] text-[var(--d3-text-3)] uppercase">
             {row.when_kh} Cambodia · {row.when_utc} · touches {row.symbols.join(", ")}
           </p>
 
           {read ? (
             <div className="mt-2.5 space-y-1.5">
               {read.summary ? (
-                <p className="border-l-2 border-[#f0b90b]/40 pl-2 text-[13px] leading-relaxed text-[#d5dbd1]">
+                <p className="border-l-2 border-[#f0b90b]/40 pl-2 text-[13px] leading-relaxed text-[var(--d3-text-2)]">
                   {read.summary}
                 </p>
               ) : null}
               {read.items.map((item) => (
-                <div key={item.symbol} className="rounded-lg border border-[#f2f5f9]/[0.08] bg-[#1c222c] p-2">
+                <div key={item.symbol} className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] bg-[#1c222c] p-2">
                   <div className="flex items-center gap-1.5">
                     <SymbolTags symbols={[item.symbol]} max={1} />
                     <span className="ml-auto">
                       <SideBadge side={item.side} confidence={item.confidence} />
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#9aa6b5]">{item.why}</p>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--d3-text-2)]">{item.why}</p>
                 </div>
               ))}
               <p className="font-mono text-[11px] text-[#6f7a6c]">
@@ -716,7 +716,7 @@ function EventRow({
               its own.
             </p>
           ) : (
-            <p className="mt-2.5 rounded-lg border border-[#f2f5f9]/[0.08] bg-[#1c222c] px-2.5 py-2 font-mono text-[12px] leading-relaxed text-[#6f7a6c]">
+            <p className="mt-2.5 rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] bg-[#1c222c] px-2.5 py-2 font-mono text-[12px] leading-relaxed text-[#6f7a6c]">
               Not read yet. The desk opens this release two hours before the print — the read appears here
               automatically.
             </p>

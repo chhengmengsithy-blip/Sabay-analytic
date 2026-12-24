@@ -90,16 +90,16 @@ export default function SignalsPage() {
             );
           }
           return notes.length ? (
-            <div className="flex items-start gap-2 rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.02] px-3 py-2.5">
-              <ShieldCheck className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[#7c8794]" />
-              <p className="font-mono text-[12px] leading-relaxed text-[#8d99a6]">Live published signals only · {notes.join(" ")}</p>
+            <div className="flex items-start gap-2 rounded-xl border border-[color-mix(in_srgb,var(--d3-text)_0.08%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.02%,transparent)] px-3 py-2.5">
+              <ShieldCheck className="mt-[2px] h-3.5 w-3.5 shrink-0 text-[var(--d3-text-3)]" />
+              <p className="font-mono text-[12px] leading-relaxed text-[var(--d3-text-3)]">Live published signals only · {notes.join(" ")}</p>
             </div>
           ) : null;
         }}
       </Async>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Filter className="h-3.5 w-3.5 text-[#7c8794]" />
+        <Filter className="h-3.5 w-3.5 text-[var(--d3-text-3)]" />
         <Tabs tabs={SYMBOL_TABS} active={symbol} onChange={setSymbol} />
         <span className="mx-1 h-4 w-px bg-[#f2f5f9]/10" />
         <Tabs tabs={OUTCOME_TABS} active={outcome} onChange={setOutcome} />
@@ -138,10 +138,10 @@ export default function SignalsPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-2.5">
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="font-mono text-[15px] font-semibold text-[#f2f5f9]">{row.symbol}</span>
-                            <span className="font-mono text-[13px] text-[#7c8794]">{row.timeframe}</span>
+                            <span className="font-mono text-[15px] font-semibold text-[var(--d3-text)]">{row.symbol}</span>
+                            <span className="font-mono text-[13px] text-[var(--d3-text-3)]">{row.timeframe}</span>
                             <Badge tone={buy ? "bull" : "bear"}>{row.direction}</Badge>
-                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[#9aa6b5] uppercase">
+                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
                               {row.playbook}
                             </span>
                             {row.conviction === "High" ? (
@@ -157,12 +157,12 @@ export default function SignalsPage() {
                             {row.kind === "PLAN" ? <Badge tone="neutral">Plan</Badge> : null}
                             {row.kind === "RESTING" ? <Badge tone="info">Waiting</Badge> : null}
                             {row.grade ? (
-                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[#9aa6b5] uppercase">
+                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
                                 grade {row.grade}
                               </span>
                             ) : null}
                             {typeof row.strength === "number" ? (
-                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[#9aa6b5] uppercase">
+                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
                                 strength {Math.round(row.strength * 100)}%
                               </span>
                             ) : null}
@@ -205,23 +205,23 @@ export default function SignalsPage() {
                             [
                               "Opened",
                               new Date(row.opened_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
-                              "text-[#d5dbd1]",
+                              "text-[var(--d3-text-2)]",
                             ],
                             [
                               "Closed",
                               row.closed_at
                                 ? new Date(row.closed_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })
                                 : "—",
-                              "text-[#d5dbd1]",
+                              "text-[var(--d3-text-2)]",
                             ],
-                            ["State", row.state, "text-[#fbd34d]"],
+                            ["State", row.state, "text-[var(--accent)]"],
                           ].map(([label, value, tone]) => (
                             <div
                               key={label as string}
-                              className="rounded-lg border border-white/[0.07] bg-[#10151c] px-2.5 py-1.5"
+                              className="rounded-lg border border-white/[0.07] bg-[var(--d3-surface-2)] px-2.5 py-1.5"
                               style={{ borderTopWidth: 2, borderTopColor: "rgba(255,255,255,0.18)" }}
                             >
-                              <p className="font-mono text-[10px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
+                              <p className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">{label}</p>
                               <p className={cn("mt-0.5 truncate font-mono text-[13px] font-semibold tabular-nums", tone as string)}>
                                 {value}
                               </p>
@@ -229,7 +229,7 @@ export default function SignalsPage() {
                           ))}
                         </div>
                         {row.exit_policy || row.tp2 != null ? (
-                          <p className="px-4 pb-2 font-mono text-[11px] leading-relaxed text-[#7c8794]">
+                          <p className="px-4 pb-2 font-mono text-[11px] leading-relaxed text-[var(--d3-text-3)]">
                             exit: {row.exit_policy ?? "scale out TP1-TP4, runner to TP5"}
                             {row.tp2 != null ? ` · TP2 ${formatPrice(row.tp2, 2)}` : ""}
                             {row.tp3 != null ? ` · TP3 ${formatPrice(row.tp3, 2)}` : ""}
@@ -273,7 +273,7 @@ export default function SignalsPage() {
       <Reveal delay={180}>
       <Panel>
         <SectionTitle>How this page counts</SectionTitle>
-        <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
+        <p className="text-[14px] leading-relaxed text-[var(--d3-text-2)]">
           A result is a trade whose target, stop or break-even the market touched. An entry that never filled, or a trade that timed
           out, is listed but never counted. Reaching TP1 alone is not a win in this record.
         </p>

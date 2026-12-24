@@ -6939,3 +6939,16 @@ html[data-winter="off"] [data-winter-item] {
     display: none;
   }
 }
+
+
+/* ── dashboard page transition: quiet, fast, reduced-motion safe ───────── */
+@keyframes dash-page-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.dash-page-enter {
+  animation: dash-page-in 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-page-enter { animation: none; }
+}

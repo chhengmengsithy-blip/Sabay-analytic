@@ -392,7 +392,9 @@ export function DeskShell({
             <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden max-lg:overflow-y-auto max-lg:pb-[86px]">{children}</main>
           ) : (
             <main className="deck-scroll mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-y-auto px-4 py-6 pb-28 sm:px-6 sm:py-7 sm:pb-28 lg:pb-7">
-              {children}
+              <div key={pathname} className="dash-page-enter flex min-h-0 w-full flex-1 flex-col">
+                {children}
+              </div>
             </main>
           )}
 
