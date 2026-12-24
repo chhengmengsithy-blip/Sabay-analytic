@@ -64,6 +64,7 @@ export default function ChartAnalyzerPage() {
   const [run, setRun] = useState<RunState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resultTab, setResultTab] = useState<"read" | "agents" | "evidence" | "market">("read");
   // Mirrors `busy` for callbacks that outlive a render (file drop, pick).
   const busyRef = useRef(false);
   useEffect(() => {
@@ -131,6 +132,7 @@ export default function ChartAnalyzerPage() {
           }));
           if (status.status === "done") {
             setResult(status.result);
+            setResultTab("read");
             setBusy(false);
             setRun(null);
             me.reload();
@@ -159,6 +161,7 @@ export default function ChartAnalyzerPage() {
     setBusy(true);
     setError(null);
     setResult(null);
+    setResultTab("read");
     setRun({
       jobId: "",
       steps: [
@@ -240,7 +243,7 @@ export default function ChartAnalyzerPage() {
       <PageHead
         eyebrow="Chart analyzer"
         title="Read a chart screenshot"
-        sub="The candles are transcribed from the picture, six agents analyse them, and the desk publishes one priceable plan every time — at full strength when the trend, the higher timeframe and a structural trigger agree, and at a labelled lower strength when they do not."
+        sub="Drop a chart screenshot. The desk reads the candles, checks the higher timeframe, and returns one clear plan with every level and caveat visible."
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
@@ -261,7 +264,7 @@ export default function ChartAnalyzerPage() {
 
       <ActionError message={error} />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(300px,340px)_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(280px,320px)_1fr]">
         {/* ── input ─────────────────────────────────────────────────── */}
         <Reveal>
         <div className="space-y-3">
@@ -402,17 +405,16 @@ export default function ChartAnalyzerPage() {
           </Panel>
 
           <Panel>
-            <SectionTitle right={<Layers className="h-3.5 w-3.5 text-[#7c8794]" />}>What the desk does</SectionTitle>
-            <ol className="space-y-2 text-[13px] leading-relaxed text-[#9aa6b5]">
+            <SectionTitle right={<Layers className="h-3.5 w-3.5 text-[#7c8794]" />}>How the read works</SectionTitle>
+            <ol className="space-y-2.5 text-[12.5px] leading-relaxed text-[#9aa6b5]">
               {[
-                "Reads the visible candles, not just the labels.",
+                "Reads the visible candles and labels from the screen.",
                 "Five analysts plus a final decision, each naming what it could not see.",
-                "The next higher timeframe confirms or contradicts the plan.",
-                "One plan every read, labelled by gate strength: trend + higher timeframe + trigger when they agree, a weaker rung otherwise.",
-                "Always priced: stop beyond the swing, reward:risk above 1.5R, and a level audit whose objection downgrades the plan rather than deleting it.",
+                "Checks the higher timeframe and scores the four candidate orders.",
+                "Publishes one priced plan, labelled by gate strength and audited.",
               ].map((line, index) => (
-                <li key={line} className="flex gap-2">
-                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full border border-[#f2f5f9]/[0.16] font-mono text-[11px] text-[#b3bbaf]">
+                <li key={line} className="flex gap-2.5">
+                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#f2f5f9]/[0.06] font-mono text-[10px] text-[#b3bbaf]">
                     {index + 1}
                   </span>
                   <span>{line}</span>
@@ -437,53 +439,73 @@ export default function ChartAnalyzerPage() {
           ) : null}
 
           {result ? (
-            <div className="space-y-3">
-              {/* ── the verdict: side, geometry, levels, caveats ── */}
-              <Reveal delay={60}>
-                <section className="d3-card overflow-hidden">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-[var(--d3-line)] px-4 py-2.5 sm:px-5">
-                    <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent)] uppercase">Verdict</span>
-                    <span className="font-mono text-[12px] text-[var(--d3-text-2)]">
+            <div className="space-y-4">
+              <section className="d3-card overflow-hidden">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--d3-line)] px-4 py-3 sm:px-5">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10.5px] tracking-[0.16em] text-[var(--accent)] uppercase">Result</p>
+                    <p className="mt-0.5 text-[14px] font-medium text-[var(--d3-text)]">
                       {result.symbol} · {result.timeframe}
-                    </span>
+                    </p>
+                  </div>
+                  <div className="ml-auto flex flex-wrap items-center gap-1.5">
                     {result.image.read ? (
                       <Badge tone="jade">read by {result.image.provider}</Badge>
                     ) : (
                       <Badge tone="info">live bars</Badge>
                     )}
-                    <span className="ml-auto font-mono text-[10.5px] text-[var(--d3-text-2)]">
+                    <span className="font-mono text-[10.5px] text-[var(--d3-text-2)]">
                       {result.image.candles_read
                         ? `${result.image.candles_read} candles transcribed`
                         : "no candles transcribed"}
                     </span>
                   </div>
-
-                  <div className="p-3.5 sm:p-4">
-                    <VerdictCard
-                      signal={shownSignal}
-                      htf={htf}
-                      decision={final?.decision ?? result.card?.kind}
-                      confidence={final?.confidence ?? null}
-                      withheld={result.signal_withheld}
-                      noSetupReason={final?.no_setup_reason ?? null}
-                      agentsDecision={final?.decision ?? null}
-                      agentsReason={final?.no_setup_reason ?? null}
-                    />
-                    {shownSignal ? <WhyThisTrade reasoning={shownSignal.reasoning} /> : null}
-                  </div>
-                </section>
-              </Reveal>
-
-              {/* ── the four candidates that were scored, and why one won ── */}
-              <CandidatesCard candidates={result.candidates} />
-
-              {/* ── the evidence behind the verdict ── */}
-              <div className="grid gap-3 xl:grid-cols-12">
-                <div className="space-y-3 xl:col-span-7">
-                  <AgentsBoard agents={result.agents} />
-                  <StructureCard sections={result.sections} />
                 </div>
-                <div className="space-y-3 xl:col-span-5">
+                <div className="p-3.5 sm:p-5">
+                  <VerdictCard
+                    signal={shownSignal}
+                    htf={htf}
+                    decision={final?.decision ?? result.card?.kind}
+                    confidence={final?.confidence ?? null}
+                    withheld={result.signal_withheld}
+                    noSetupReason={final?.no_setup_reason ?? null}
+                    agentsDecision={final?.decision ?? null}
+                    agentsReason={final?.no_setup_reason ?? null}
+                  />
+                  {shownSignal ? <WhyThisTrade reasoning={shownSignal.reasoning} /> : null}
+                </div>
+              </section>
+
+              <div className="flex gap-1 overflow-x-auto border-b border-[var(--d3-line)] pb-px" role="tablist" aria-label="Analyzer result sections">
+                {([
+                  ["read", "Candidates"],
+                  ["agents", "Agents"],
+                  ["evidence", "Evidence"],
+                  ["market", "Market & data"],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={resultTab === key}
+                    onClick={() => setResultTab(key)}
+                    className={cn(
+                      "shrink-0 border-b-2 px-3 py-2 font-mono text-[11px] tracking-[0.1em] uppercase transition-colors",
+                      resultTab === key
+                        ? "border-[var(--accent)] text-[var(--d3-text)]"
+                        : "border-transparent text-[var(--d3-text-2)] hover:text-[var(--d3-text)]",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {resultTab === "read" ? <CandidatesCard candidates={result.candidates} /> : null}
+              {resultTab === "agents" ? <AgentsBoard agents={result.agents} /> : null}
+              {resultTab === "evidence" ? (
+                <div className="grid gap-3 xl:grid-cols-2">
+                  <StructureCard sections={result.sections} />
                   <HtfCard htf={result.htf} />
                   <CounterCard counter={result.counter} />
                   <VisionCard
@@ -492,26 +514,37 @@ export default function ChartAnalyzerPage() {
                     symbol={result.symbol}
                     timeframe={result.timeframe}
                   />
-                  <MarketCard
-                    snapshot={result.snapshot}
-                    dataQuality={result.data_quality}
-                    stages={result.stages}
-                    checked={result.checked}
-                    usage={result.usage}
-                    evidenceSummary={result.evidence_summary}
-                  />
                 </div>
-              </div>
-
+              ) : null}
+              {resultTab === "market" ? (
+                <MarketCard
+                  snapshot={result.snapshot}
+                  dataQuality={result.data_quality}
+                  stages={result.stages}
+                  checked={result.checked}
+                  usage={result.usage}
+                  evidenceSummary={result.evidence_summary}
+                />
+              ) : null}
             </div>
           ) : !run ? (
-            <Panel>
-              <SectionTitle>No read yet</SectionTitle>
-              <p className="text-[14px] leading-relaxed text-[#9aa6b5]">
-                Drop a screenshot on the left and press Analyze. The steps on this side fill in as the desk actually
-                works through them, so you can see where a slow read is spending its time.
+            <section className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#f2f5f9]/[0.12] bg-[#121720] px-6 py-10 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-xl border border-[#f2f5f9]/[0.10] bg-[#f2f5f9]/[0.03] text-[#f5c542]">
+                <ScanEye className="h-5 w-5" />
+              </span>
+              <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.01em] text-[#f2f5f9]">Your chart read appears here</h2>
+              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[#8d99a6]">
+                Drop a screenshot on the left and press Analyze. You will get a verdict, the full TP1–TP5 ladder,
+                the agent notes and the evidence behind every level.
               </p>
-            </Panel>
+              <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                {["Verdict", "Entry · SL", "TP1–TP5", "Six agents", "Evidence"].map((item) => (
+                  <span key={item} className="rounded-full border border-[#f2f5f9]/[0.10] px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-[#9aa6b5] uppercase">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </section>
           ) : null}
         </div>
       </div>

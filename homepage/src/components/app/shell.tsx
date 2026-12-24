@@ -94,6 +94,14 @@ function sectionLabel(pathname: string): string {
   return key ? SECTION_LABELS[key] : "Desk";
 }
 
+const MOBILE_NAV = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard/terminal", label: "Terminal", icon: Crosshair },
+  { href: "/dashboard/chart-analyzer", label: "Analyzer", icon: ScanLine },
+  { href: "/dashboard/news", label: "News", icon: Newspaper },
+  { href: "/dashboard/profile", label: "Profile", icon: CircleUserRound },
+] as const;
+
 const ADMIN_GROUP = {
   label: "Staff",
   items: [{ href: "/dashboard/admin", label: "Admin console", icon: ShieldCheck }],
@@ -381,9 +389,9 @@ export function DeskShell({
             // The terminal is a workstation, not a document: it owns the whole
             // viewport. A max-width and page padding here is what made the chart
             // a small square in the middle of the screen.
-            <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden max-lg:overflow-y-auto">{children}</main>
+            <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden max-lg:overflow-y-auto max-lg:pb-[86px]">{children}</main>
           ) : (
-            <main className="deck-scroll mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-6 sm:py-7">
+            <main className="deck-scroll mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col overflow-y-auto px-4 py-6 pb-28 sm:px-6 sm:py-7 sm:pb-28 lg:pb-7">
               {children}
             </main>
           )}
@@ -408,6 +416,34 @@ export function DeskShell({
           </footer>
         </div>
       </div>
+      <nav aria-label="Mobile navigation" className="fixed inset-x-3 bottom-3 z-30 lg:hidden">
+        <div
+          className="mx-auto flex max-w-md items-center justify-between gap-0.5 rounded-2xl border border-[#f2f5f9]/[0.12] bg-[#121720]/95 px-1.5 pt-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+          style={{ paddingBottom: "calc(0.375rem + env(safe-area-inset-bottom))" }}
+        >
+          {MOBILE_NAV.map((item) => {
+            const active =
+              pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`));
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 transition-colors",
+                  active ? "bg-[#f2f5f9]/[0.06] text-[#f5c542]" : "text-[#8d99a6] hover:text-[#d5dbd1]",
+                )}
+              >
+                <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                <span className="whitespace-nowrap text-[10px] leading-none font-medium">{item.label}</span>
+                {active ? <span aria-hidden className="absolute top-0 h-[2px] w-5 rounded-full bg-[#f5c542]" /> : null}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
