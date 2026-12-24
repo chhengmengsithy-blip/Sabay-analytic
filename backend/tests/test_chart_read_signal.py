@@ -292,3 +292,13 @@ def test_gold_precision_v17_only_allows_gated_grade_a_or_aligned_trigger() -> No
     )
     assert not_ready is not None and not_ready["trade_ready"] is False
     assert chart_read.gold_precision_verdict("BTCUSDT", structural.TIER_GATED, base) is None
+
+    breakout_1h = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_GATED, {**base, "trigger": "breakout"}, "1h"
+    )
+    assert breakout_1h is not None and breakout_1h["trade_ready"] is False
+    assert "1h gold breakouts" in (breakout_1h["reason"] or "")
+    rejection_1h = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_GATED, {**base, "trigger": "rejection"}, "1h"
+    )
+    assert rejection_1h is not None and rejection_1h["trade_ready"] is True

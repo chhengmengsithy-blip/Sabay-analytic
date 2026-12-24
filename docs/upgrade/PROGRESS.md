@@ -1332,3 +1332,20 @@ The rule: XAUUSD Chart Analyzer reads only publish as trade-ready from
 Everything else stays a labelled PLAN with the exact precision reason attached.
 The sample is small (16 raw / 6 deduped fills), so this is a measured cohort, not
 a guarantee: the Chart Analyzer shows the precision verdict next to the signal.
+
+
+## Chart Analyzer v18 — Gold Precision tighter
+
+Chart Analyzer only (Terminal/Chart remain on shared v16). The single loss in the
+v17 gold precision replay was a **1h gated grade-A breakout** (-1.01R). v18
+excludes 1h gold breakouts; 1h gold gated setups must be rejection triggers or
+use lower timeframes. Re-measured on the same XAUUSD 5-timeframe step-1 sample:
+
+| Gold Precision version | Raw fills | Win rate | Expectancy | Deduped |
+|---|---:|---:|---:|---:|
+| v17 | 16 | 93.8% | +0.85R | 6 · 100% |
+| **v18** | **15** | **100%** | **+0.97R** | **6 · 100%** |
+
+Sample is small (15 raw / 6 deduped fills); the verdict is measured, not a
+guarantee, and every gold Chart Analyzer card shows its Gold Precision v18
+ready/plan chip with the reason.

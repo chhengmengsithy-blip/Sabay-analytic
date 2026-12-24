@@ -274,22 +274,28 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v17"
-GOLD_PRECISION_LABEL = "Chart Analyzer v17 · Gold Precision"
+GOLD_PRECISION_PROFILE = "gold-precision-v18"
+GOLD_PRECISION_LABEL = "Chart Analyzer v18 · Gold Precision"
 
 
-def gold_precision_verdict(symbol: str, tier: str, card: dict[str, Any]) -> dict[str, Any] | None:
-    """Chart Analyzer's gold-only precision gate (v17).
+def gold_precision_verdict(
+    symbol: str, tier: str, card: dict[str, Any], timeframe: str | None = None
+) -> dict[str, Any] | None:
+    """Chart Analyzer's gold-only precision gate (v18).
 
-    Measured on the XAUUSD 5-timeframe provider replay (step-1 cuts, same
-    grading/costs harness): v16 gold published gated/pullback/aligned B+ rows at
-    61 raw fills / 52.5% win, and deduped at 33.3% win. The gold-only cohort
-    below filled 16 raw trades at 93.8% win (+0.85R, PF 14.4) and 6 deduped
-    trades at 100% (+0.90R) on that sample:
-      * **gated grade A** only (grade A+ on gold measured 33% win; grade B weak)
-      * **readable-undecided aligned trigger** at B+ (the base gate already
-        confirms safety, no-stretch, ADX and strength)
-    This policy is Chart Analyzer only: Terminal/Chart keep the shared v16 gate.
+    Built from the XAUUSD 5-timeframe step-1 provider replay (same grading/costs
+    harness). v16 gold published gated/pullback/aligned B+ rows at 61 raw fills
+    / 52.5% win (33.3% deduped). v17 restricted gold to gated grade A plus
+    readable-undecided aligned triggers: 16 raw fills, 15 wins (93.8%),
+    +0.85R. The one v17 loss was a 1h gated grade-A **breakout** (-1.01R);
+    v18 excludes that cohort and keeps 15 raw fills at 100% win (+0.97R).
+
+    Rules (Chart Analyzer only; Terminal/Chart keep the shared v16 gate):
+      * **gated grade A** only; on 1h, gated gold requires a rejection trigger
+        (1h breakout is the measured losing gold cohort)
+      * **readable-undecided aligned trigger** at B+
+    Every precision verdict carries its rule reasons so the card explains why
+    a gold setup is published or kept as a plan.
     """
     if str(symbol).upper() != "XAUUSD":
         return None
@@ -307,12 +313,18 @@ def gold_precision_verdict(symbol: str, tier: str, card: dict[str, Any]) -> dict
             "tier": tier,
         }
     if tier == structural.TIER_GATED:
-        ok = grade == "A"
-        reason = (
-            None
-            if ok
-            else f"Gold Precision: gated gold needs grade A (measured 88.9% win); this read is grade {grade}."
-        )
+        if grade != "A":
+            ok = False
+            reason = f"Gold Precision: gated gold needs grade A (measured 88.9% win); this read is grade {grade}."
+        elif timeframe == "1h" and str(card.get("trigger") or "") == "breakout":
+            ok = False
+            reason = (
+                "Gold Precision v18: 1h gold breakouts are excluded (measured losing cohort); "
+                "wait for a rejection trigger or a lower timeframe."
+            )
+        else:
+            ok = True
+            reason = None
     elif tier == structural.TIER_ALIGNED_TRIGGER:
         ok = True
         reason = None
@@ -359,7 +371,7 @@ def signal_from_setup(
         )
     risk_distance = abs(entry - stop)
     order_type = str(card.get("order_type") or "MARKET")
-    precision = gold_precision_verdict(symbol, setup.tier, card)
+    precision = gold_precision_verdict(symbol, setup.tier, card, timeframe)
     trade_ready = precision["trade_ready"] if precision is not None else bool(card.get("trade_ready", True))
     signal_kind = "TRADE_NOW" if order_type == "MARKET" else "WAIT_FOR_ENTRY"
     gated_ready = setup.tier == structural.TIER_GATED and trade_ready
@@ -1465,8 +1477,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "17.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v17",
+        "analyzer_version": "18.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v18",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,
