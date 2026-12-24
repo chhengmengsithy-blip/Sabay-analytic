@@ -67,6 +67,15 @@ type Levels = {
   trigger?: string;
   stop_atr?: number | null;
   trade_ready?: boolean | null;
+  gold_precision?: {
+    profile: string;
+    label: string;
+    trade_ready: boolean;
+    reason: string | null;
+    grade: string | null;
+    score: number | null;
+    tier: string | null;
+  } | null;
   warnings?: string[];
   engine?: string | null;
   engine_version?: string | null;
@@ -527,6 +536,14 @@ export function VerdictCard({
                     ) : agentsAgree ? (
                       <Chip tone={BULL} title="The six-agent panel agrees with the side">
                         agents {tidy(agentsDecision)}
+                      </Chip>
+                    ) : null}
+                    {signal.gold_precision ? (
+                      <Chip
+                        tone={signal.gold_precision.trade_ready ? BULL : WARN}
+                        title={signal.gold_precision.reason ?? "Gold Precision v17: stricter gold-only Chart Analyzer gate"}
+                      >
+                        Gold Precision v17{signal.gold_precision.trade_ready ? " · ready" : " · plan"}
                       </Chip>
                     ) : null}
                   </div>

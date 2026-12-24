@@ -1310,3 +1310,25 @@ timeframe chips show each real grade, a trade-ready row lights as BUY/SELL with
 entry/TP1, and clicking a chip switches the chart. Best Setup now includes 30m
 on gold (the strongest gold timeframe in the gold-only replay). No quota, no LLM,
 and no weak gold signal is forced while gold is range-bound/contracting.
+
+
+## Chart Analyzer v17 — Gold Precision (XAUUSD only)
+
+Only the Chart Analyzer applies a new gold-only precision gate. Terminal/Chart
+keep the shared v16 gate. On the XAUUSD 5-timeframe step-1 provider replay the
+gold-only cohort measured:
+
+| Gold precision cohort | Raw fills | Win rate | Expectancy | PF | Deduped |
+|---|---:|---:|---:|---:|---:|
+| gated grade A | 9 | 88.9% | +0.77R | 7.9 | 4 trades, 100% |
+| readable-undecided aligned trigger B+ | 7 | 100% | +0.94R | — | 4 trades, 100% |
+| **combined v17** | **16** | **93.8%** | **+0.85R** | **14.4** | **6 trades, 100%** |
+
+The rule: XAUUSD Chart Analyzer reads only publish as trade-ready from
+- a **gated grade-A** setup (A+ was measured 33% win on gold and excluded; B
+  gated weak), or
+- a **readable-undecided higher-timeframe aligned trigger** at B+.
+
+Everything else stays a labelled PLAN with the exact precision reason attached.
+The sample is small (16 raw / 6 deduped fills), so this is a measured cohort, not
+a guarantee: the Chart Analyzer shows the precision verdict next to the signal.

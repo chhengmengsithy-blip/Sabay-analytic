@@ -266,3 +266,29 @@ def test_a_second_provider_series_is_adopted_when_the_first_fails_the_audit(monk
     assert image["provider"] == "nvidia"
     assert image["candles_read"] == 30
     assert image["quality"]["usable_series"] is True
+
+
+def test_gold_precision_v17_only_allows_gated_grade_a_or_aligned_trigger() -> None:
+    from app.services import chart_read, structural
+
+    base = {"trade_ready": True, "grade": "A", "strength_score": 75}
+    assert chart_read.gold_precision_verdict("XAUUSD", structural.TIER_GATED, base)["trade_ready"] is True
+    for grade in ("A+", "B", "C"):
+        verdict = chart_read.gold_precision_verdict(
+            "XAUUSD", structural.TIER_GATED, {**base, "grade": grade}
+        )
+        assert verdict is not None and verdict["trade_ready"] is False
+        assert "grade A" in (verdict["reason"] or "")
+    aligned = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_ALIGNED_TRIGGER, {**base, "grade": "B", "strength_score": 65}
+    )
+    assert aligned is not None and aligned["trade_ready"] is True
+    pullback = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_PULLBACK, {**base, "grade": "A"}
+    )
+    assert pullback is not None and pullback["trade_ready"] is False
+    not_ready = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_GATED, {**base, "trade_ready": False}
+    )
+    assert not_ready is not None and not_ready["trade_ready"] is False
+    assert chart_read.gold_precision_verdict("BTCUSDT", structural.TIER_GATED, base) is None

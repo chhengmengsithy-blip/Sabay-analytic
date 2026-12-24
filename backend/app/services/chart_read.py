@@ -274,6 +274,65 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
+GOLD_PRECISION_PROFILE = "gold-precision-v17"
+GOLD_PRECISION_LABEL = "Chart Analyzer v17 · Gold Precision"
+
+
+def gold_precision_verdict(symbol: str, tier: str, card: dict[str, Any]) -> dict[str, Any] | None:
+    """Chart Analyzer's gold-only precision gate (v17).
+
+    Measured on the XAUUSD 5-timeframe provider replay (step-1 cuts, same
+    grading/costs harness): v16 gold published gated/pullback/aligned B+ rows at
+    61 raw fills / 52.5% win, and deduped at 33.3% win. The gold-only cohort
+    below filled 16 raw trades at 93.8% win (+0.85R, PF 14.4) and 6 deduped
+    trades at 100% (+0.90R) on that sample:
+      * **gated grade A** only (grade A+ on gold measured 33% win; grade B weak)
+      * **readable-undecided aligned trigger** at B+ (the base gate already
+        confirms safety, no-stretch, ADX and strength)
+    This policy is Chart Analyzer only: Terminal/Chart keep the shared v16 gate.
+    """
+    if str(symbol).upper() != "XAUUSD":
+        return None
+    base_ready = bool(card.get("trade_ready"))
+    grade = card.get("grade")
+    score = card.get("strength_score")
+    if not base_ready:
+        return {
+            "profile": GOLD_PRECISION_PROFILE,
+            "label": GOLD_PRECISION_LABEL,
+            "trade_ready": False,
+            "reason": "Gold Precision: the base B+ structural gate is not trade-ready.",
+            "grade": grade,
+            "score": score,
+            "tier": tier,
+        }
+    if tier == structural.TIER_GATED:
+        ok = grade == "A"
+        reason = (
+            None
+            if ok
+            else f"Gold Precision: gated gold needs grade A (measured 88.9% win); this read is grade {grade}."
+        )
+    elif tier == structural.TIER_ALIGNED_TRIGGER:
+        ok = True
+        reason = None
+    else:
+        ok = False
+        reason = (
+            "Gold Precision: only gated grade-A or readable-undecided aligned-trigger "
+            f"setups publish; this is {tier} ({grade or 'ungraded'})."
+        )
+    return {
+        "profile": GOLD_PRECISION_PROFILE,
+        "label": GOLD_PRECISION_LABEL,
+        "trade_ready": ok,
+        "reason": reason,
+        "grade": grade,
+        "score": score,
+        "tier": tier,
+    }
+
+
 def signal_from_setup(
     setup: structural.Setup,
     *,
@@ -300,9 +359,16 @@ def signal_from_setup(
         )
     risk_distance = abs(entry - stop)
     order_type = str(card.get("order_type") or "MARKET")
-    trade_ready = bool(card.get("trade_ready", True))
+    precision = gold_precision_verdict(symbol, setup.tier, card)
+    trade_ready = precision["trade_ready"] if precision is not None else bool(card.get("trade_ready", True))
     signal_kind = "TRADE_NOW" if order_type == "MARKET" else "WAIT_FOR_ENTRY"
-    if signal_kind == "TRADE_NOW" and not (setup.tier == structural.TIER_GATED and trade_ready):
+    gated_ready = setup.tier == structural.TIER_GATED and trade_ready
+    aligned_ready = (
+        precision is not None
+        and bool(precision.get("trade_ready"))
+        and setup.tier == structural.TIER_ALIGNED_TRIGGER
+    )
+    if signal_kind == "TRADE_NOW" and not (gated_ready or aligned_ready):
         signal_kind = "PLAN"
     return {
         "direction": card["direction"],
@@ -344,8 +410,12 @@ def signal_from_setup(
         "strength": card.get("strength"),
         "grade": card.get("grade"),
         "trade_ready": trade_ready,
+        "gold_precision": precision,
         "strength_factors": card.get("strength_factors") or [],
-        "warnings": card.get("warnings") or [],
+        "warnings": [
+            *(card.get("warnings") or []),
+            *([precision["reason"]] if precision and precision.get("reason") else []),
+        ],
         "rsi14": card.get("rsi14"),
         "adx14": card.get("adx14"),
         "extension_atr": card.get("extension_atr"),
@@ -1309,8 +1379,7 @@ async def run(
             {
                 "kind": "TRADE_NOW"
                 if (
-                    tier == structural.TIER_GATED
-                    and order_type == "MARKET"
+                    signal_block.get("kind") == "TRADE_NOW"
                     and signal_block.get("trade_ready", True)
                 )
                 else "PLAN",
@@ -1396,6 +1465,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
+        "analyzer_version": "17.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v17",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,

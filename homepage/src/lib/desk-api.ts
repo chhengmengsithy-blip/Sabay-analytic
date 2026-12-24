@@ -913,6 +913,8 @@ export const deskApi = {
       engine?: string | null;
       engine_version?: string | null;
       engine_label?: string | null;
+      analyzer_version?: string | null;
+      analyzer_label?: string | null;
       screenshot_stored: boolean;
       /** The one market this read was allowed to look at (Phase 1 contract). */
       snapshot?: {
@@ -1202,6 +1204,15 @@ export const deskApi = {
         strength?: number | null;
         grade?: string | null;
         trade_ready?: boolean | null;
+        gold_precision?: {
+          profile: string;
+          label: string;
+          trade_ready: boolean;
+          reason: string | null;
+          grade: string | null;
+          score: number | null;
+          tier: string | null;
+        } | null;
         warnings?: string[];
       } | null;
       usage: Usage;
