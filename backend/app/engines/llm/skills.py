@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-VERSION = "14.0.0"
+VERSION = "15.0.0"
 
 #: Roles that produce a directional call and therefore need the full rubric.
 DIRECTIONAL_ROLES = frozenset(
@@ -1753,6 +1753,38 @@ SKILLS: tuple[Skill, ...] = (
             "traded; never average their directions into a synthetic signal.",
         ),
         roles=("macro_analyst", "fundamental_analyst", "technical_analyst", "critic", "decision_maker"),
+    ),
+    _s(
+        id="range_mean_reversion_discipline",
+        name="Range mean-reversion discipline",
+        purpose="Fade only proven range edges, never a trend, and never without an extreme invalidation.",
+        rules=(
+            "Mean reversion is allowed only when the supplied regime is range/neutral and price is at a "
+            "tested edge; in a trending regime fade setups are counter-trend and require explicit evidence.",
+            "Enter only after a closed-bar rejection at the edge; place invalidation beyond the range "
+            "extreme and take the first target at mid-range, not at an invented extension.",
+            "If the range has no tested opposite edge or the volatility is expanding, answer NO_SETUP "
+            "instead of fading a breakout.",
+            "Never average into a losing range fade or widen the stop; a broken range invalidates the idea.",
+        ),
+        roles=("technical_analyst", "structure_analyst", "chart_analyst", "technical_analyst",
+               "critic", "decision_maker"),
+    ),
+    _s(
+        id="volatility_squeeze_and_expansion_state",
+        name="Volatility squeeze and expansion state",
+        purpose="Trade expansion only after a squeeze resolves; avoid buying exhausted expansion.",
+        rules=(
+            "Classify supplied ATR/volatility evidence as contracting, normal or expanding; contraction "
+            "supports breakout only after a close beyond the range, normal is the default, expansion "
+            "near exhaustion favors pullback entries not chases.",
+            "A breakout in a contracting range needs a closed-bar confirmation and a retest; if volume or "
+            "volatility data is missing, lower confidence rather than assuming expansion.",
+            "Place the invalidation behind the squeeze extreme; if the stop distance breaks the ATR band "
+            "or reward floor, answer NO_SETUP.",
+            "Never interpret a low-ADX quiet tape as an automatic reversal; wait for direction confirmation.",
+        ),
+        roles=("technical_analyst", "chart_analyst", "structure_analyst", "critic", "decision_maker"),
     ),
 )
 

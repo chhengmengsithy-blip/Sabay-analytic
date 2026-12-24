@@ -39,7 +39,7 @@ export default function SignalsPage() {
       <PageHead
         eyebrow="Signals"
         title="The desk feed"
-        sub="SABAY Engine v22.0 · Every published setup with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
+        sub="SABAY Engine v23.0 · Every published setup with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
         right={
           <Badge tone="jade">
             <Radio className="h-2.5 w-2.5" /> live

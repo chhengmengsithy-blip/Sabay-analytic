@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 CATEGORIES: tuple[str, ...] = (
     "market_structure",
@@ -679,6 +679,40 @@ KNOWLEDGE: tuple[KnowledgeEntry, ...] = (
             "A missing feed is not agreement; silence is not confirmation.",
         ),
         ("Which cross-asset evidence is supplied, and does it confirm or diverge?",),
+    ),
+    _e(
+        "range_mean_reversion",
+        "regime",
+        "Range mean reversion",
+        "range,meanreversion,regime,sideways,all",
+        "A range is a tested boundary with a midpoint. Fading the edge works only while the range holds; "
+        "a close beyond the edge turns the fade into a counter-trend loss.",
+        (
+            "Require a proven range, a tested edge and a closed-bar rejection before entry.",
+            "Target the midpoint first; place invalidation beyond the range extreme.",
+        ),
+        (
+            "In a trend or an expanding squeeze the edge breaks and mean reversion fails.",
+            "Averaging into a failing fade turns a small loss into a large one.",
+        ),
+        ("Is the regime a proven range, and where is the invalidation beyond the edge?",),
+    ),
+    _e(
+        "volatility_squeeze",
+        "volatility",
+        "Squeeze and expansion state",
+        "volatility,atr,squeeze,expansion,all",
+        "Volatility cycles between contraction and expansion. A break from contraction needs a closed-bar "
+        "confirmation; expansion already far from the mean usually offers pullbacks rather than fresh chases.",
+        (
+            "Classify ATR as contracting, normal or expanding before choosing breakout or pullback.",
+            "Trade the expansion only with a confirmed close and a stop behind the squeeze extreme.",
+        ),
+        (
+            "Low volatility can stay low for a long time; contraction is not a direction.",
+            "Chasing an already expanded bar often buys the exhaustion, not the break.",
+        ),
+        ("Is volatility contracting or expanding, and is this a confirmed break or a chase?",),
     ),
 )
 

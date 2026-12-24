@@ -1419,3 +1419,15 @@ recorded in the Gold Precision verdict so the card explains a held plan.
   cross_asset_confirmation_and_divergence; knowledge library v1.3.0 adds
   thesis_decay and cross_asset_divergence.
 - Frontend engine fallbacks updated to SABAY Engine v22.0.
+
+
+## Engine v23 + skills v15
+
+- **Engine v23.0.0** (gate-ladder-v23): adds a `context` block to every
+  structural card: trend_phase (fresh/mature/extended/undecided),
+  volatility_regime (contracting/normal/expanding), session_phase
+  (asia/london/overlap/newyork/late), structure_state and higher_timeframe.
+- **Skills v15.0.0**: added range_mean_reversion_discipline and
+  volatility_squeeze_and_expansion_state; knowledge library v1.4.0 adds
+  range_mean_reversion and volatility_squeeze.
+- Frontend engine fallbacks updated to SABAY Engine v23.0.

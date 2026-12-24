@@ -182,13 +182,13 @@ TIER_ENGINE = "engine"
 #: including 30m and for every trade-ready B+ rung (gated, aligned trigger, pullback),
 #: and up to five posts per sweep. Deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "22.0.0"
-ENGINE_LABEL = "SABAY Engine v22.0"
+ENGINE_VERSION = "23.0.0"
+ENGINE_LABEL = "SABAY Engine v23.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v22"
+GATE_ENGINE = "gate-ladder-v23"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -815,8 +815,34 @@ def _decorate(
         blockers.append("volatility is contracting (ATR below its 60-bar median)")
     if tier_now == TIER_ALIGNED_TRIGGER and card.get("htf_trend") != "undecided":
         blockers.append("aligned trigger needs a readable undecided higher timeframe")
+    session_hour = int((int(bars[-1]["t"]) // 3_600_000) % 24) if bars else 0
+    session_phase = (
+        "asia" if session_hour < 7
+        else "london" if session_hour < 12
+        else "overlap" if session_hour < 16
+        else "newyork" if session_hour < 21
+        else "late"
+    )
+    trend_phase = (
+        "extended" if ext_atr > MAX_EXTENSION_ATR
+        else "mature" if not adx_ok
+        else "fresh" if gap_atr >= MIN_TREND_ATR and adx14 >= 18
+        else "undecided"
+    )
+    volatility_regime = (
+        "contracting" if atr_ratio < MIN_VOLATILITY_RATIO
+        else "expanding" if atr_ratio > 1.35
+        else "normal"
+    )
     card.update(
         {
+            "context": {
+                "trend_phase": trend_phase,
+                "volatility_regime": volatility_regime,
+                "session_phase": session_phase,
+                "structure_state": struct_detail,
+                "higher_timeframe": card.get("htf_trend"),
+            },
             "strength": round(score / 100.0, 2),
             "strength_score": score,
             "grade": grade,

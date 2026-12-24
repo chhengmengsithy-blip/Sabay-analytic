@@ -235,7 +235,7 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
 
       {plan.grade || typeof plan.strength === "number" || plan.tradeReady !== undefined ? (
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-[var(--d3-line)] px-2.5 py-1.5 font-mono text-[9.5px] tracking-[0.06em] uppercase">
-          <span className="text-[var(--accent)]">{plan.engineLabel ?? "SABAY Engine v22.0"}</span>
+          <span className="text-[var(--accent)]">{plan.engineLabel ?? "SABAY Engine v23.0"}</span>
           {plan.grade ? <span className="text-[var(--d3-text-2)]">grade {plan.grade}</span> : null}
           {typeof plan.strength === "number" ? (
             <span className="text-[var(--d3-text-2)]">{Math.round(plan.strength * 100)}%</span>
