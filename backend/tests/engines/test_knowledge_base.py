@@ -74,9 +74,14 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "drawdown_recovery_and_ruin",
         "multi_factor_signal_combination",
         "trade_journal_attribution",
+        "gold_macro_transmission",
+        "news_shock_repricing",
+        "premortem_failure_modes",
+        "timeframe_dominance_and_level_clusters",
+        "evidence_weighting_and_freshness",
     }
     assert expected <= ids
-    assert VERSION.startswith("11.")
+    assert VERSION.startswith("12.")
     prompt = skill_prompt("decision_maker")
     for needle in (
         "Trading knowledge retrieval",
@@ -84,6 +89,14 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "Drawdown recovery and ruin math",
         "Multi-factor signal combination",
         "Trade journal attribution",
+        "Gold macro transmission",
+        "News shock and repricing",
+        "Premortem failure modes",
+        "Timeframe dominance and level clusters",
+        "Evidence weighting and freshness",
     ):
         assert needle in prompt
     assert get_skill("trading_knowledge_retrieval").check == "knowledge"
+    assert get_skill("evidence_weighting_and_freshness").check == "evidence_refs"
+    for entry_id in ("gold_macro_drivers", "news_shock_lifecycle", "premortem_checklist"):
+        assert knowledge.get_entry(entry_id) is not None

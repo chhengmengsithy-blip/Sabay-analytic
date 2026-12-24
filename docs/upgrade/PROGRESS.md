@@ -1379,3 +1379,17 @@ expands the veto-only live guard to six checks:
 
 Missing commentary remains neutral and can never promote a read. Every check is
 recorded in the Gold Precision verdict so the card explains a held plan.
+
+
+## Agent skills v12 — stronger analysis layer
+
+- Added five new analysis skills to every relevant desk role:
+  gold macro transmission (real yields / dollar / risk stress),
+  news shock vs repricing (no headline chasing),
+  premortem failure modes (name the two ways this trade fails first),
+  timeframe dominance and level clusters,
+  evidence weighting and freshness (rank directness / freshness / independence).
+- Added three curated knowledge entries: gold_macro_drivers, news_shock_lifecycle,
+  premortem_checklist (knowledge library v1.1.0).
+- Strengthened the mandatory final gate: evidence freshness ranking, premortem
+  failure mode, counter-case and calibrated confidence before any BUY/SELL.

@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 CATEGORIES: tuple[str, ...] = (
     "market_structure",
@@ -557,6 +557,59 @@ KNOWLEDGE: tuple[KnowledgeEntry, ...] = (
             "A stale screenshot can misprice every level relative to the live market.",
         ),
         ("Is the image's symbol/timeframe verified and its price scale anchored?",),
+    ),
+    _e(
+        "gold_macro_drivers",
+        "intermarket",
+        "Gold drivers: real yields, dollar and risk stress",
+        "gold,xauusd,metals,macro,intermarket,1h,4h,all",
+        "Gold discounts the real yield and the dollar first; risk stress and official-sector demand "
+        "add flow. The relationship is regime-dependent, not a fixed correlation, and no single "
+        "headline is a durable trend.",
+        (
+            "List which channel is actually measured today: real yields, dollar, risk stress or flows.",
+            "When a macro channel is missing, mark it unverified and cut confidence rather than assuming it.",
+        ),
+        (
+            "Higher real yields raise the opportunity cost of non-yielding gold; lower yields do the opposite.",
+            "A safe-haven spike can reverse violently once positioning and liquidity normalise.",
+        ),
+        ("Which gold driver is measured, which is missing, and what would invalidate the macro tilt?",),
+    ),
+    _e(
+        "news_shock_lifecycle",
+        "volatility",
+        "Headline shock vs repricing",
+        "news,event,volatility,all",
+        "The first print after a scheduled or geopolitical headline is dominated by liquidity and stop "
+        "runs. A durable repricing shows follow-through and a retest; a one-bar spike often fades.",
+        (
+            "Wait for a closed bar and a retest before treating the headline direction as established.",
+            "Check spread and gap risk; if the stop would sit inside the event noise, stand aside.",
+        ),
+        (
+            "Reacting to the headline alone is chasing; the first move is not an edge.",
+            "A scheduled release can be fully priced before the print, producing a sell-the-news reversal.",
+        ),
+        ("Does the headline change the macro path or only sentiment, and is there follow-through?",),
+    ),
+    _e(
+        "premortem_checklist",
+        "risk",
+        "Premortem before entry",
+        "risk,psychology,review,all",
+        "Before publishing a plan, imagine it has already stopped out and ask what killed it. The "
+        "answer is usually one of a few repeatable failure modes: false break, range fade, event "
+        "spike, trend exhaustion or chasing an extended move.",
+        (
+            "Name the two most plausible failure modes and the observable that confirms each.",
+            "If a failure mode is already visible, reduce confidence or answer NO_SETUP; never widen risk.",
+        ),
+        (
+            "A premortem is not a prediction; it is a discipline to surface hidden fragility.",
+            "It cannot rescue a plan whose invalidation or data is missing: those remain hard refusals.",
+        ),
+        ("What is the strongest way this exact setup fails, and what would prove it early?",),
     ),
 )
 
