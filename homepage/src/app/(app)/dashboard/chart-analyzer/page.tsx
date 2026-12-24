@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, ImageUp, Layers, Loader2, ScanEye, Upload, X } from "lucide-react";
+import { ImageUp, Layers, Loader2, ScanEye, Upload, X } from "lucide-react";
 
 import { ActionError, Async, errorMessage } from "@/components/app/async";
 import { AnalyzerRun } from "@/components/app/analyzer/analyzer-run";
-import { VerdictCard, WhyThisTrade, tidy } from "@/components/app/analyzer/analyzer-verdict";
+import { AnalyzerSummary } from "@/components/app/analyzer/analyzer-summary";
 import {
   AgentsBoard,
   CandidatesCard,
@@ -313,8 +313,8 @@ export default function ChartAnalyzerPage() {
                     <p className="mt-0.5 font-mono text-[12px] text-[var(--d3-text-3)]">
                       {(file.size / 1024).toFixed(0)} KB · {file.mime.replace("image/", "").toUpperCase()}
                     </p>
-                    <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--d3-jade)]">
-                      <Camera className="h-2.5 w-2.5" /> ready to read
+                    <p className="mt-1.5 inline-flex items-center gap-1.5 font-mono text-[11.5px] whitespace-nowrap text-[var(--d3-jade)]">
+                      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[var(--d3-jade)]" /> ready to read
                     </p>
                   </div>
                   <button
@@ -422,7 +422,7 @@ export default function ChartAnalyzerPage() {
         </Reveal>
 
         {/* ── output ────────────────────────────────────────────────── */}
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           {run ? (
             <AnalyzerRun
               steps={run.steps}
@@ -453,22 +453,20 @@ export default function ChartAnalyzerPage() {
                     <span className="font-mono text-[10.5px] text-[var(--d3-text-2)]">
                       {result.image.candles_read
                         ? `${result.image.candles_read} candles transcribed`
-                        : "no candles transcribed"}
+                        : result.snapshot?.bars
+                          ? `${result.snapshot.bars} live bars`
+                          : "live series"}
                     </span>
                   </div>
                 </div>
                 <div className="p-3.5 sm:p-5">
-                  <VerdictCard
-                    signal={shownSignal}
-                    htf={htf}
+                  <AnalyzerSummary
+                    signal={shownSignal as Parameters<typeof AnalyzerSummary>[0]["signal"]}
                     decision={final?.decision ?? result.card?.kind}
                     confidence={final?.confidence ?? null}
                     withheld={result.signal_withheld}
                     noSetupReason={final?.no_setup_reason ?? null}
-                    agentsDecision={final?.decision ?? null}
-                    agentsReason={final?.no_setup_reason ?? null}
                   />
-                  {shownSignal ? <WhyThisTrade reasoning={shownSignal.reasoning} /> : null}
                 </div>
               </section>
 
