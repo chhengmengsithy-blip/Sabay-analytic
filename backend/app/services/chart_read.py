@@ -274,21 +274,24 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v19"
-GOLD_PRECISION_LABEL = "Chart Analyzer v19 · Gold Precision"
+GOLD_PRECISION_PROFILE = "gold-precision-v20"
+GOLD_PRECISION_LABEL = "Chart Analyzer v20 · Gold Precision"
 
 
 def gold_precision_verdict(
     symbol: str, tier: str, card: dict[str, Any], timeframe: str | None = None
 ) -> dict[str, Any] | None:
-    """Chart Analyzer's gold-only precision gate (v19).
+    """Chart Analyzer's gold-only precision gate (v20).
 
     Built from the XAUUSD 5-timeframe step-1 provider replay (same grading/costs
     harness). v18 reached 15 raw fills / 100% win (+0.97R, 6 deduped) by keeping
     only gated grade-A setups (no 1h breakout) and readable-undecided aligned
-    triggers at B+. v19 keeps that replay-proven rule and adds a live guard that
-    can only veto, never promote:
+    triggers at B+. v20 keeps that replay-proven rule and adds a six-check live
+    guard that can only veto, never promote:
 
+      * data quality must be usable;
+      * the level audit / candidate selection must pass (SIGNAL);
+      * the vision reading must not explicitly disagree (when a picture was read);
       * the six-agent final decision must not oppose the structural side;
       * the risk report must not be REJECTED;
       * the higher timeframe must not be an explicit conflict.
@@ -348,7 +351,13 @@ def gold_precision_verdict(
 
 
 def gold_precision_live_checks(
-    signal: dict[str, Any], agent_outcome: Any, htf_state: str
+    signal: dict[str, Any],
+    agent_outcome: Any,
+    htf_state: str,
+    *,
+    data_usable: bool = True,
+    audit_ok: bool = True,
+    vision_agrees: bool | None = None,
 ) -> dict[str, Any]:
     """v19 live guard: explicit contradictions veto a gold precision signal.
 
@@ -359,10 +368,19 @@ def gold_precision_live_checks(
     direction = str(signal.get("direction") or "")
     reasons: list[str] = []
     checks: dict[str, str] = {
+        "data_quality": "usable" if data_usable else "unusable",
+        "level_audit": "passed" if audit_ok else "objected",
+        "vision": "aligned" if vision_agrees is True else "conflict" if vision_agrees is False else "not available",
         "agents": "not evaluated",
         "risk": "not evaluated",
         "higher_timeframe": "not available",
     }
+    if not data_usable:
+        reasons.append("the data quality gate is not usable")
+    if not audit_ok:
+        reasons.append("the level audit / candidate selection did not pass")
+    if vision_agrees is False:
+        reasons.append("the vision reading explicitly disagrees with the structural side")
     if agent_outcome is not None:
         final = getattr(agent_outcome, "final", None)
         decision = str(getattr(final, "decision", "") or "")
@@ -1428,7 +1446,16 @@ async def run(
     if signal_block is not None:
         gold_precision = signal_block.get("gold_precision")
         if isinstance(gold_precision, dict) and gold_precision.get("trade_ready"):
-            live_guard = gold_precision_live_checks(signal_block, agent_outcome, htf_state)
+            audit_ok = candidate_report is None or candidate_report.get("status") == "SIGNAL"
+            vision_agrees = image_block.get("agrees") if image_block.get("read") else None
+            live_guard = gold_precision_live_checks(
+                signal_block,
+                agent_outcome,
+                htf_state,
+                data_usable=bool(quality.get("usable")),
+                audit_ok=bool(audit_ok),
+                vision_agrees=vision_agrees,
+            )
             gold_precision["live"] = live_guard
             if not live_guard["passed"]:
                 gold_precision["trade_ready"] = False
@@ -1535,8 +1562,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "19.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v19",
+        "analyzer_version": "20.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v20",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,

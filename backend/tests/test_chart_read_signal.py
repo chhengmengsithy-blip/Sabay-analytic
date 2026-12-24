@@ -328,3 +328,15 @@ def test_gold_precision_v19_live_guard_only_vetoes_opposite_or_rejected_reads() 
     assert rejected["passed"] is False and "risk" in rejected["reasons"][0]
     htf = chart_read.gold_precision_live_checks(signal, outcome("BUY"), "conflicts")
     assert htf["passed"] is False and "higher timeframe" in htf["reasons"][0]
+    bad_data = chart_read.gold_precision_live_checks(
+        signal, outcome("BUY"), "confirms", data_usable=False
+    )
+    assert bad_data["passed"] is False and "data quality" in bad_data["reasons"][0]
+    bad_audit = chart_read.gold_precision_live_checks(
+        signal, outcome("BUY"), "confirms", audit_ok=False
+    )
+    assert bad_audit["passed"] is False and "level audit" in bad_audit["reasons"][0]
+    bad_vision = chart_read.gold_precision_live_checks(
+        signal, outcome("BUY"), "confirms", vision_agrees=False
+    )
+    assert bad_vision["passed"] is False and "vision" in bad_vision["reasons"][0]

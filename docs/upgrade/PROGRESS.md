@@ -1363,3 +1363,19 @@ Chart Analyzer only. v19 keeps v18's replay-proven gold rule (gated grade A, no
 
 Missing commentary is neutral, never a fail. The Gold Precision verdict now
 carries the live checks so the card states why a setup is published or held.
+
+
+## Chart Analyzer v20 — six-check Gold Precision live guard
+
+Chart Analyzer only. v20 keeps v18's replay rule (15 raw / 100% / +0.97R) and
+expands the veto-only live guard to six checks:
+
+1. data quality usable
+2. level audit / candidate selection passes (SIGNAL)
+3. vision reading does not explicitly disagree (when a screenshot was read)
+4. six-agent final decision does not oppose the structural side
+5. risk report is not REJECTED
+6. higher timeframe does not explicitly conflict
+
+Missing commentary remains neutral and can never promote a read. Every check is
+recorded in the Gold Precision verdict so the card explains a held plan.
