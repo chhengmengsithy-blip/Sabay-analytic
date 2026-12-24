@@ -302,3 +302,29 @@ def test_gold_precision_v17_only_allows_gated_grade_a_or_aligned_trigger() -> No
         "XAUUSD", structural.TIER_GATED, {**base, "trigger": "rejection"}, "1h"
     )
     assert rejection_1h is not None and rejection_1h["trade_ready"] is True
+
+
+
+def test_gold_precision_v19_live_guard_only_vetoes_opposite_or_rejected_reads() -> None:
+    from types import SimpleNamespace
+
+    from app.services import chart_read
+
+    signal = {"direction": "BUY"}
+
+    class _Final:
+        def __init__(self, decision: str) -> None:
+            self.decision = decision
+
+    def outcome(decision: str, status: str = "APPROVED"):
+        return SimpleNamespace(final=_Final(decision), risk=SimpleNamespace(status=status))
+
+    assert chart_read.gold_precision_live_checks(signal, outcome("BUY"), "confirms")["passed"] is True
+    assert chart_read.gold_precision_live_checks(signal, outcome("NO_SETUP"), "neutral")["passed"] is True
+    assert chart_read.gold_precision_live_checks(signal, None, "unknown")["passed"] is True
+    opposite = chart_read.gold_precision_live_checks(signal, outcome("SELL"), "confirms")
+    assert opposite["passed"] is False and "opposes" in opposite["reasons"][0]
+    rejected = chart_read.gold_precision_live_checks(signal, outcome("BUY", "REJECTED"), "confirms")
+    assert rejected["passed"] is False and "risk" in rejected["reasons"][0]
+    htf = chart_read.gold_precision_live_checks(signal, outcome("BUY"), "conflicts")
+    assert htf["passed"] is False and "higher timeframe" in htf["reasons"][0]

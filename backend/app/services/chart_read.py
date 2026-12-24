@@ -274,28 +274,30 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v18"
-GOLD_PRECISION_LABEL = "Chart Analyzer v18 · Gold Precision"
+GOLD_PRECISION_PROFILE = "gold-precision-v19"
+GOLD_PRECISION_LABEL = "Chart Analyzer v19 · Gold Precision"
 
 
 def gold_precision_verdict(
     symbol: str, tier: str, card: dict[str, Any], timeframe: str | None = None
 ) -> dict[str, Any] | None:
-    """Chart Analyzer's gold-only precision gate (v18).
+    """Chart Analyzer's gold-only precision gate (v19).
 
     Built from the XAUUSD 5-timeframe step-1 provider replay (same grading/costs
-    harness). v16 gold published gated/pullback/aligned B+ rows at 61 raw fills
-    / 52.5% win (33.3% deduped). v17 restricted gold to gated grade A plus
-    readable-undecided aligned triggers: 16 raw fills, 15 wins (93.8%),
-    +0.85R. The one v17 loss was a 1h gated grade-A **breakout** (-1.01R);
-    v18 excludes that cohort and keeps 15 raw fills at 100% win (+0.97R).
+    harness). v18 reached 15 raw fills / 100% win (+0.97R, 6 deduped) by keeping
+    only gated grade-A setups (no 1h breakout) and readable-undecided aligned
+    triggers at B+. v19 keeps that replay-proven rule and adds a live guard that
+    can only veto, never promote:
+
+      * the six-agent final decision must not oppose the structural side;
+      * the risk report must not be REJECTED;
+      * the higher timeframe must not be an explicit conflict.
 
     Rules (Chart Analyzer only; Terminal/Chart keep the shared v16 gate):
       * **gated grade A** only; on 1h, gated gold requires a rejection trigger
-        (1h breakout is the measured losing gold cohort)
       * **readable-undecided aligned trigger** at B+
-    Every precision verdict carries its rule reasons so the card explains why
-    a gold setup is published or kept as a plan.
+    Every precision verdict carries its live-check reasons so the card explains
+    why a gold setup is published or kept as a plan.
     """
     if str(symbol).upper() != "XAUUSD":
         return None
@@ -343,6 +345,48 @@ def gold_precision_verdict(
         "score": score,
         "tier": tier,
     }
+
+
+def gold_precision_live_checks(
+    signal: dict[str, Any], agent_outcome: Any, htf_state: str
+) -> dict[str, Any]:
+    """v19 live guard: explicit contradictions veto a gold precision signal.
+
+    Missing commentary is neutral, never a fail - a dead agent must not promote
+    or bury a valid structural read. Only an opposite final verdict, a REJECTED
+    risk report, or an explicit higher-timeframe conflict vetoes it.
+    """
+    direction = str(signal.get("direction") or "")
+    reasons: list[str] = []
+    checks: dict[str, str] = {
+        "agents": "not evaluated",
+        "risk": "not evaluated",
+        "higher_timeframe": "not available",
+    }
+    if agent_outcome is not None:
+        final = getattr(agent_outcome, "final", None)
+        decision = str(getattr(final, "decision", "") or "")
+        if decision in {"BUY", "BUY_LIMIT"} and direction == "SELL":
+            reasons.append(f"six-agent final decision {decision} opposes the SELL read")
+            checks["agents"] = "conflict"
+        elif decision in {"SELL", "SELL_LIMIT"} and direction == "BUY":
+            reasons.append(f"six-agent final decision {decision} opposes the BUY read")
+            checks["agents"] = "conflict"
+        elif decision:
+            checks["agents"] = "aligned" if decision != "NO_SETUP" else "neutral"
+        risk = getattr(agent_outcome, "risk", None)
+        status = str(getattr(risk, "status", "") or "")
+        if status == "REJECTED":
+            reasons.append("the risk report is REJECTED")
+            checks["risk"] = "rejected"
+        elif status:
+            checks["risk"] = status.lower()
+    if htf_state == "conflicts":
+        reasons.append("the higher timeframe explicitly conflicts")
+        checks["higher_timeframe"] = "conflicts"
+    elif htf_state:
+        checks["higher_timeframe"] = htf_state
+    return {"passed": not reasons, "reasons": reasons, "checks": checks}
 
 
 def signal_from_setup(
@@ -1381,6 +1425,20 @@ async def run(
     )
 
     htf["agreement"] = _agreement(signal_block["direction"] if signal_block else None, htf)
+    if signal_block is not None:
+        gold_precision = signal_block.get("gold_precision")
+        if isinstance(gold_precision, dict) and gold_precision.get("trade_ready"):
+            live_guard = gold_precision_live_checks(signal_block, agent_outcome, htf_state)
+            gold_precision["live"] = live_guard
+            if not live_guard["passed"]:
+                gold_precision["trade_ready"] = False
+                gold_precision["reason"] = "Gold Precision v19 live guard: " + "; ".join(live_guard["reasons"])
+                signal_block["trade_ready"] = False
+                signal_block["kind"] = "PLAN"
+                signal_block["warnings"] = [
+                    *(signal_block.get("warnings") or []),
+                    gold_precision["reason"],
+                ]
     # One decider: the structural ladder owns kind, side and levels. The LLM/six-agent
     # verdict is commentary — a disagreement is recorded as a conflict, never shown as
     # a second plan or a refusal next to a live structural setup.
@@ -1477,8 +1535,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "18.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v18",
+        "analyzer_version": "19.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v19",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,

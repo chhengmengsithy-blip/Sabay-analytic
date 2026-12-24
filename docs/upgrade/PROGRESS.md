@@ -1349,3 +1349,17 @@ use lower timeframes. Re-measured on the same XAUUSD 5-timeframe step-1 sample:
 Sample is small (15 raw / 6 deduped fills); the verdict is measured, not a
 guarantee, and every gold Chart Analyzer card shows its Gold Precision v18
 ready/plan chip with the reason.
+
+
+## Chart Analyzer v19 — Gold Precision live guard
+
+Chart Analyzer only. v19 keeps v18's replay-proven gold rule (gated grade A, no
+1h breakout; readable-undecided aligned trigger B+; 15 raw fills / 100% win /
++0.97R on the XAUUSD replay) and adds a veto-only live layer:
+
+* six-agent final decision opposes the structural side -> PLAN
+* risk report is REJECTED -> PLAN
+* higher timeframe explicitly conflicts -> PLAN
+
+Missing commentary is neutral, never a fail. The Gold Precision verdict now
+carries the live checks so the card states why a setup is published or held.
