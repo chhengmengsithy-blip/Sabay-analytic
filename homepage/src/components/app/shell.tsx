@@ -418,7 +418,7 @@ export function DeskShell({
       </div>
       <nav aria-label="Mobile navigation" className="fixed inset-x-3 bottom-3 z-30 lg:hidden">
         <div
-          className="mx-auto flex max-w-md items-center justify-between gap-0.5 rounded-2xl border border-[#f2f5f9]/[0.12] bg-[#121720]/95 px-1.5 pt-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+          className="mx-auto flex max-w-md items-center justify-between gap-0.5 rounded-2xl border border-[var(--d3-line-2)] bg-[color-mix(in_srgb,var(--d3-surface)_94%,transparent)] px-1.5 pt-1.5 shadow-[0_18px_44px_rgba(0,0,0,0.28)] backdrop-blur-xl"
           style={{ paddingBottom: "calc(0.375rem + env(safe-area-inset-bottom))" }}
         >
           {MOBILE_NAV.map((item) => {
@@ -433,12 +433,12 @@ export function DeskShell({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 transition-colors",
-                  active ? "bg-[#f2f5f9]/[0.06] text-[#f5c542]" : "text-[#8d99a6] hover:text-[#d5dbd1]",
+                  active ? "bg-[color-mix(in_srgb,var(--d3-text)_6%,transparent)] text-[var(--accent)]" : "text-[var(--d3-text-3)] hover:text-[var(--d3-text-2)]",
                 )}
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                 <span className="whitespace-nowrap text-[10px] leading-none font-medium">{item.label}</span>
-                {active ? <span aria-hidden className="absolute top-0 h-[2px] w-5 rounded-full bg-[#f5c542]" /> : null}
+                {active ? <span aria-hidden className="absolute top-0 h-[2px] w-5 rounded-full bg-[var(--accent)]" /> : null}
               </Link>
             );
           })}

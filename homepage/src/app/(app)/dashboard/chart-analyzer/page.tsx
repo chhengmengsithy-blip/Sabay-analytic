@@ -269,7 +269,7 @@ export default function ChartAnalyzerPage() {
         <Reveal>
         <div className="space-y-3">
           <Panel>
-            <SectionTitle right={<ImageUp className="h-3.5 w-3.5 text-[#f5c542]" />}>Screenshot</SectionTitle>
+            <SectionTitle right={<ImageUp className="h-3.5 w-3.5 text-[var(--accent)]" />}>Screenshot</SectionTitle>
 
             <div
               onDragOver={(event) => {
@@ -291,29 +291,29 @@ export default function ChartAnalyzerPage() {
               className={cn(
                 "group relative overflow-hidden rounded-xl border border-dashed transition-colors",
                 busy
-                  ? "cursor-progress border-[#2fbc92]/25 bg-[#151a22] opacity-60"
+                  ? "cursor-progress border-[var(--d3-jade)]/25 bg-[var(--d3-surface-2)] opacity-60"
                   : "cursor-pointer",
                 !busy && dragging
-                  ? "border-[#2fbc92]/60 bg-[#2fbc92]/[0.06]"
+                  ? "border-[var(--d3-jade)]/60 bg-[var(--d3-jade-soft)]"
                   : !busy && file
-                    ? "border-[#f2f5f9]/[0.14] bg-[#151a22]"
+                    ? "border-[var(--d3-line)] bg-[var(--d3-surface-2)]"
                     : !busy
-                      ? "border-[#f2f5f9]/[0.16] bg-[#151a22] hover:border-[#f2f5f9]/[0.28]"
+                      ? "border-[var(--d3-line-2)] bg-[var(--d3-surface-2)] hover:border-[var(--d3-line-2)]"
                       : "",
               )}
             >
               {file ? (
                 <div className="flex items-stretch gap-2.5 p-2.5">
-                  <div className="h-[74px] w-[112px] shrink-0 overflow-hidden rounded-lg border border-[#f2f5f9]/[0.12]">
+                  <div className="h-[74px] w-[112px] shrink-0 overflow-hidden rounded-lg border border-[var(--d3-line)]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={file.preview} alt="The screenshot to analyse" className="h-full w-full object-cover" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] text-[#f2f5f9]">{file.name}</p>
-                    <p className="mt-0.5 font-mono text-[12px] text-[#7c8794]">
+                    <p className="truncate text-[14px] text-[var(--d3-text)]">{file.name}</p>
+                    <p className="mt-0.5 font-mono text-[12px] text-[var(--d3-text-3)]">
                       {(file.size / 1024).toFixed(0)} KB · {file.mime.replace("image/", "").toUpperCase()}
                     </p>
-                    <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[12px] text-[#2fbc92]">
+                    <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--d3-jade)]">
                       <Camera className="h-2.5 w-2.5" /> ready to read
                     </p>
                   </div>
@@ -327,16 +327,16 @@ export default function ChartAnalyzerPage() {
                       setResult(null);
                       setRun(null);
                     }}
-                    className="self-start rounded p-1 text-[#7c8794] hover:bg-[#f2f5f9]/[0.06] hover:text-[#f2f5f9]"
+                    className="self-start rounded p-1 text-[var(--d3-text-3)] hover:bg-[color-mix(in_srgb,var(--d3-text)_6%,transparent)] hover:text-[var(--d3-text)]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-1.5 px-4 py-7 text-center">
-                  <Upload className={cn("h-5 w-5", dragging ? "text-[#2fbc92]" : "text-[#7c8794]")} />
-                  <p className="text-[14px] text-[#b3bbaf]">Drop a chart screenshot here</p>
-                  <p className="font-mono text-[12px] text-[#5C6055]">PNG · JPG · WEBP · ≤ 6 MB · never stored</p>
+                  <Upload className={cn("h-5 w-5", dragging ? "text-[var(--d3-jade)]" : "text-[var(--d3-text-3)]")} />
+                  <p className="text-[14px] text-[var(--d3-text-2)]">Drop a chart screenshot here</p>
+                  <p className="font-mono text-[12px] text-[var(--d3-text-3)]">PNG · JPG · WEBP · ≤ 6 MB · never stored</p>
                 </div>
               )}
             </div>
@@ -375,18 +375,14 @@ export default function ChartAnalyzerPage() {
               className={cn(
                 "relative mt-1 inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-3 py-2.5 text-[14px] font-semibold transition-colors",
                 busy
-                  ? "cursor-progress border border-[#2fbc92]/30 bg-[#2fbc92]/[0.08] text-[#b3bbaf]"
+                  ? "cursor-progress border border-[var(--d3-jade)]/30 bg-[var(--d3-jade-soft)] text-[var(--d3-jade)]"
                   : "bg-[var(--ink-solid)] text-[var(--ink-solid-on)] hover:bg-white disabled:opacity-40",
               )}
             >
               {busy ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin text-[#2fbc92]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[var(--d3-jade)]" />
                   Reading chart…
-                  <span
-                    aria-hidden
-                    className="ax-bar pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[linear-gradient(90deg,transparent,rgba(47,188,146,0.9),transparent)]"
-                  />
                 </>
               ) : (
                 <>
@@ -395,7 +391,7 @@ export default function ChartAnalyzerPage() {
                 </>
               )}
             </button>
-            <p className="mt-1.5 text-[12px] leading-relaxed text-[#7c8794]">
+            <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--d3-text-3)]">
               {busy
                 ? "Working through the screenshot — the live steps update as each stage reports."
                 : !file
@@ -405,8 +401,8 @@ export default function ChartAnalyzerPage() {
           </Panel>
 
           <Panel>
-            <SectionTitle right={<Layers className="h-3.5 w-3.5 text-[#7c8794]" />}>How the read works</SectionTitle>
-            <ol className="space-y-2.5 text-[12.5px] leading-relaxed text-[#9aa6b5]">
+            <SectionTitle right={<Layers className="h-3.5 w-3.5 text-[var(--d3-text-3)]" />}>How the read works</SectionTitle>
+            <ol className="space-y-2.5 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">
               {[
                 "Reads the visible candles and labels from the screen.",
                 "Five analysts plus a final decision, each naming what it could not see.",
@@ -414,7 +410,7 @@ export default function ChartAnalyzerPage() {
                 "Publishes one priced plan, labelled by gate strength and audited.",
               ].map((line, index) => (
                 <li key={line} className="flex gap-2.5">
-                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#f2f5f9]/[0.06] font-mono text-[10px] text-[#b3bbaf]">
+                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--d3-text)_6%,transparent)] font-mono text-[10px] text-[var(--d3-text-2)]">
                     {index + 1}
                   </span>
                   <span>{line}</span>
@@ -528,18 +524,18 @@ export default function ChartAnalyzerPage() {
               ) : null}
             </div>
           ) : !run ? (
-            <section className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#f2f5f9]/[0.12] bg-[#121720] px-6 py-10 text-center">
-              <span className="grid h-11 w-11 place-items-center rounded-xl border border-[#f2f5f9]/[0.10] bg-[#f2f5f9]/[0.03] text-[#f5c542]">
+            <section className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-6 py-10 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-xl border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--d3-text)_3%,transparent)] text-[var(--accent)]">
                 <ScanEye className="h-5 w-5" />
               </span>
-              <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.01em] text-[#f2f5f9]">Your chart read appears here</h2>
-              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[#8d99a6]">
+              <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.01em] text-[var(--d3-text)]">Your chart read appears here</h2>
+              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[var(--d3-text-3)]">
                 Drop a screenshot on the left and press Analyze. You will get a verdict, the full TP1–TP5 ladder,
                 the agent notes and the evidence behind every level.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-1.5">
                 {["Verdict", "Entry · SL", "TP1–TP5", "Six agents", "Evidence"].map((item) => (
-                  <span key={item} className="rounded-full border border-[#f2f5f9]/[0.10] px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-[#9aa6b5] uppercase">
+                  <span key={item} className="rounded-full border border-[var(--d3-line)] px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-[var(--d3-text-3)] uppercase">
                     {item}
                   </span>
                 ))}

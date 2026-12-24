@@ -3,6 +3,8 @@
 // `script-src`) in `src/proxy.ts` — a static header here would clash with it.
 const nextConfig = {
   reactStrictMode: true,
+  // Keep the dev overlay out of screenshots and mobile navigation.
+  devIndicators: false,
   // F-14: do not advertise the framework in every response.
   poweredByHeader: false,
   // Keep the dev server and the production build out of each other's files.
