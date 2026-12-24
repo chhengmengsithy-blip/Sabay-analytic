@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 CATEGORIES: tuple[str, ...] = (
     "market_structure",
@@ -610,6 +610,41 @@ KNOWLEDGE: tuple[KnowledgeEntry, ...] = (
             "It cannot rescue a plan whose invalidation or data is missing: those remain hard refusals.",
         ),
         ("What is the strongest way this exact setup fails, and what would prove it early?",),
+    ),
+    _e(
+        "decision_quality_scorecard",
+        "research",
+        "Decision quality scorecard",
+        "review,process,risk,research,all",
+        "A repeatable decision process is auditable before the outcome: score data quality, structural "
+        "alignment, timing, risk geometry and independent agreement; any zero on a hard risk dimension "
+        "is a refusal.",
+        (
+            "Score each dimension 0-2 from supplied evidence and state the total plus the weakest link.",
+            "Use the weakest dimension as the first question for the critic rather than hiding it in an average.",
+        ),
+        (
+            "A high total cannot rescue unusable data, missing invalidation or below-floor payoff.",
+            "Self-scoring can be gamed; every score must cite the supplied field that supports it.",
+        ),
+        ("Which dimension is weakest, and is any hard risk zero present?",),
+    ),
+    _e(
+        "scale_out_and_stop_migration",
+        "trade_management",
+        "Scale-outs and stop migration",
+        "management,risk,scaleout,all",
+        "Partial exits and stop moves are pre-committed risk decisions, not reactions to the last candle. "
+        "They use the supplied target ladder and only after the stated milestone is actually reached.",
+        (
+            "State the milestone (e.g. TP1 filled) required before moving the stop to break-even.",
+            "Never widen a stop or add a target outside the supplied ladder; manage by closed bars.",
+        ),
+        (
+            "Moving a stop early converts noise into a loss and changes the R multiple after the fact.",
+            "Partial fills and slippage can change realised R; missing data must be named.",
+        ),
+        ("What exact event permits the stop to move, and what does the plan do if it never occurs?",),
     ),
 )
 

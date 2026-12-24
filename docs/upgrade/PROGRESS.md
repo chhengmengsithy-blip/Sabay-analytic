@@ -1393,3 +1393,16 @@ recorded in the Gold Precision verdict so the card explains a held plan.
   premortem_checklist (knowledge library v1.1.0).
 - Strengthened the mandatory final gate: evidence freshness ranking, premortem
   failure mode, counter-case and calibrated confidence before any BUY/SELL.
+
+
+## Engine v21 + skills v13
+
+- **Engine v21.0.0** (gate-ladder-v21): adds an explicit `readiness` audit map to
+  every structural card (series, HTF, extension, RSI, fresh-cross, ADX, strength,
+  timeframe, HTF support, gated/aligned/pullback) for explainable analysis by the
+  agents; the measured trade-ready rules themselves are unchanged from v16.
+- **Skills v13.0.0**: added decision quality scorecard (five 0-2 dimensions with
+  hard zero rules) and post-entry management/partials (no invented stop moves or
+  targets); knowledge library v1.2.0 adds decision_quality_scorecard and
+  scale_out_and_stop_migration.
+- Frontend engine fallbacks updated to SABAY Engine v21.0.

@@ -79,9 +79,11 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "premortem_failure_modes",
         "timeframe_dominance_and_level_clusters",
         "evidence_weighting_and_freshness",
+        "decision_quality_scorecard",
+        "post_entry_management_and_partials",
     }
     assert expected <= ids
-    assert VERSION.startswith("12.")
+    assert VERSION.startswith("13.")
     prompt = skill_prompt("decision_maker")
     for needle in (
         "Trading knowledge retrieval",
@@ -94,9 +96,17 @@ def test_v11_skills_are_attached_and_visible_in_the_rubric():
         "Premortem failure modes",
         "Timeframe dominance and level clusters",
         "Evidence weighting and freshness",
+        "Decision quality scorecard",
+        "Post-entry management and partials",
     ):
         assert needle in prompt
     assert get_skill("trading_knowledge_retrieval").check == "knowledge"
     assert get_skill("evidence_weighting_and_freshness").check == "evidence_refs"
-    for entry_id in ("gold_macro_drivers", "news_shock_lifecycle", "premortem_checklist"):
+    for entry_id in (
+        "gold_macro_drivers",
+        "news_shock_lifecycle",
+        "premortem_checklist",
+        "decision_quality_scorecard",
+        "scale_out_and_stop_migration",
+    ):
         assert knowledge.get_entry(entry_id) is not None

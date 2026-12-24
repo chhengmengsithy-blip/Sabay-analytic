@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-VERSION = "12.0.0"
+VERSION = "13.0.0"
 
 #: Roles that produce a directional call and therefore need the full rubric.
 DIRECTIONAL_ROLES = frozenset(
@@ -1689,6 +1689,37 @@ SKILLS: tuple[Skill, ...] = (
         roles=("critic", "decision_maker", "chart_analyst", "technical_analyst",
                "structure_analyst", "risk_analyst"),
         check="evidence_refs",
+    ),
+    _s(
+        id="decision_quality_scorecard",
+        name="Decision quality scorecard",
+        purpose="Score the decision process before the outcome: evidence, structure, timing, risk and falsification.",
+        rules=(
+            "Score five dimensions from 0-2 each using only supplied evidence: data quality, structural "
+            "alignment, entry timing, payoff/invalidation, and independent agreement. State the total.",
+            "A decision with any zero on data quality, invalidation or payoff is a NO_SETUP regardless "
+            "of the total; a high total never overrides a hard risk failure.",
+            "A score of 8+ still requires a named premortem; a score below 6 cannot be a high-confidence trade.",
+            "Report the weakest dimension explicitly; it is the one the reviewer should attack first.",
+        ),
+        roles=("critic", "decision_maker", "chart_analyst", "technical_analyst",
+               "structure_analyst", "risk_analyst"),
+    ),
+    _s(
+        id="post_entry_management_and_partials",
+        name="Post-entry management and partials",
+        purpose="Plan scale-outs, stop migration and invalidation before entry without inventing levels.",
+        rules=(
+            "Use only the supplied TP ladder and stop; never invent an extra target or move a stop "
+            "wider to avoid a loss.",
+            "State when the stop may move to break-even only after a stated milestone (e.g. TP1) is "
+            "actually hit, not in anticipation.",
+            "Treat the final target as a runner objective, not a promise; manage by the plan and "
+            "re-check invalidation on every closed bar.",
+            "If partial-fill or spread data is missing, say so rather than assuming frictionless fills.",
+        ),
+        roles=("risk_analyst", "trade_manager", "decision_maker", "chart_analyst",
+               "technical_analyst", "critic"),
     ),
 )
 

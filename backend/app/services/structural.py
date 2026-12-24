@@ -182,13 +182,13 @@ TIER_ENGINE = "engine"
 #: including 30m and for every trade-ready B+ rung (gated, aligned trigger, pullback),
 #: and up to five posts per sweep. Deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "16.0.0"
-ENGINE_LABEL = "SABAY Engine v16.0"
+ENGINE_VERSION = "21.0.0"
+ENGINE_LABEL = "SABAY Engine v21.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v16"
+GATE_ENGINE = "gate-ladder-v21"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
@@ -796,6 +796,20 @@ def _decorate(
             "aligned_ready": aligned_ready,
             "pullback_ready": pullback_ready,
             "htf_readable": bool(htf_readable),
+            "readiness": {
+                "series": base_readable,
+                "htf": htf_readable,
+                "extension": extension_ok,
+                "rsi": not rsi_exhausted,
+                "fresh_cross": not fresh_cross,
+                "adx": adx_ok,
+                "strength": strong_setup,
+                "timeframe": timeframe_ready,
+                "htf_support": htf_supportive,
+                "gated": gated_ready,
+                "aligned": aligned_ready,
+                "pullback": pullback_ready,
+            },
             "extension_atr": round(ext_atr, 2),
             "rsi14": round(rsi14, 1),
             "adx14": round(adx14, 1),
