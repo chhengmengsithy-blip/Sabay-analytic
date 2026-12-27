@@ -531,7 +531,7 @@ def signal_from_setup(
         "rsi14": card.get("rsi14"),
         "adx14": card.get("adx14"),
         "extension_atr": card.get("extension_atr"),
-        "quality": structural.TIER_QUALITY.get(setup.tier, "high"),
+        "quality": structural.TIER_QUALITY.get(setup.tier, "low"),
         "quality_note": (
             None
             if setup.tier == structural.TIER_GATED
@@ -1386,10 +1386,10 @@ async def run(
             # note names the check that failed. Silence here would be the bug this
             # desk was built to stop repeating.
             signal_block["audit_refused"] = True
-            signal_block["quality"] = "high"
+            signal_block["quality"] = "low"
             signal_block["quality_note"] = (
                 "The desk's level audit objects to this geometry: "
-                f"{candidate_report.get('note') or 'no candidate survived'}. Published anyway, at high quality."
+                f"{candidate_report.get('note') or 'no candidate survived'}. Published anyway, at low quality."
             )
             evidence.add(
                 "uncertain",
@@ -1616,7 +1616,7 @@ async def run(
         card_payload["kind"] = "REFUSED"
     if signal_block is not None and not dq["usable"]:
         signal_block["publication_blocked"] = list(dq["reasons"] or ["data quality"])
-        signal_block["quality"] = "high"
+        signal_block["quality"] = "low"
         signal_block["quality_note"] = "data quality blocks publication: " + "; ".join(
             signal_block["publication_blocked"]
         )

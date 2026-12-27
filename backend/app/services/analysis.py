@@ -469,7 +469,7 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
 
     direction = (setup_card or {}).get("direction") or NO_SETUP
     tier = setup.tier if setup_card else ""
-    quality = (setup_card or {}).get("quality") or ("high" if setup_card else "")
+    quality = (setup_card or {}).get("quality") or ("low" if setup_card else "")
     conflicts: list[str] = []
     if setup_card is None:
         vetoes.append(f"No setup: {setup.reason}")
@@ -479,10 +479,10 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
             f"Setup strength: {structural.TIER_LABELS.get(tier, tier)}."
         )
     if fresh["stale"] and setup_card is not None:
-        quality = "high"
+        quality = "low"
         conflicts.append(
             f"The last {tf} bar is {fresh['age_bars']} bars old (limit {fresh['limit_minutes']:.0f} min); "
-            "the plan is published at high quality rather than withheld."
+            "the plan is published at low quality rather than withheld."
         )
 
     if direction != NO_SETUP:
@@ -589,7 +589,7 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
                 conflicts.append("The entry was moved to the price now to satisfy the level audit.")
             else:
                 audit_refused = True
-                quality = "high"
+                quality = "low"
                 failed_checks = audit.get("failed")
                 failed_names = (
                     [str(name) for name in failed_checks] if isinstance(failed_checks, list) else []
@@ -699,7 +699,7 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
             "atr_ratio": (setup_card or {}).get("atr_ratio"),
             "fresh_cross": (setup_card or {}).get("fresh_cross"),
             "structure_aligned": (setup_card or {}).get("structure_aligned"),
-            "quality": quality or "high",
+            "quality": "low" if (not dq["usable"] or quality == "low") else (quality or None),
             "audit_refused": audit_refused,
         },
         "main_reasons": reasons,
