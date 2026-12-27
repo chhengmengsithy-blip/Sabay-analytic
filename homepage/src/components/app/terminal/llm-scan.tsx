@@ -405,6 +405,23 @@ export function LlmReasoning({
       : verdictIsSell
         ? "var(--d3-coral-soft)"
         : "var(--d3-surface)";
+  // The engine's own reason — trigger, higher-timeframe agreement, stop distance —
+  // moved here from the strip under the chart so the whole read lives in one rail.
+  const setupWhy = reasoning?.setup
+    ? reasoning.setup.available
+      ? [
+          { label: "trigger", value: reasoning.setup.trigger ?? "structural" },
+          ...(reasoning.setup.trigger_note
+            ? [{ label: "note", value: reasoning.setup.trigger_note }]
+            : []),
+          ...(reasoning.setup.htf_trend ? [{ label: "htf", value: reasoning.setup.htf_trend }] : []),
+          ...(reasoning.setup.stop_atr
+            ? [{ label: "stop", value: `${reasoning.setup.stop_atr}×ATR` }]
+            : []),
+        ]
+      : [{ label: "reason", value: reasoning.setup.reason ?? "no gated setup on this bar" }]
+    : null;
+  const setupOk = Boolean(reasoning?.setup?.available);
   // the calendar feed can repeat a release across countries; one line each
   const nextEvents = (now ? events.filter((event) => event.ts > now) : [])
     .sort((a, b) => a.ts - b.ts)
@@ -829,6 +846,34 @@ export function LlmReasoning({
                   ))}
                 </div>
               ) : null}
+            </div>
+          ) : null}
+
+          {settled && setupWhy ? (
+            <div className="mt-2.5 rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3.5 py-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                  {setupOk ? "Why this trade" : "Why no trade"}
+                </p>
+                <span
+                  className="font-mono text-[11px] tracking-[0.08em] uppercase"
+                  style={{ color: setupOk ? "var(--d3-jade)" : "var(--accent)" }}
+                >
+                  {setupOk ? "gate open" : "gate closed"}
+                </span>
+              </div>
+              <dl className="mt-2 space-y-1.5">
+                {setupWhy.map((fact) => (
+                  <div key={fact.label} className="flex gap-2.5">
+                    <dt className="w-[52px] shrink-0 pt-[3px] font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+                      {fact.label}
+                    </dt>
+                    <dd className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">
+                      {fact.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           ) : null}
 

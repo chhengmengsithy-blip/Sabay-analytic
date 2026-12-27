@@ -3,8 +3,8 @@
 /**
  * SABAY ANALYTICS — analysis dock.
  *
- * The working card under the chart: the plan bar, the scan controls, and the
- * why-this-trade band. The deep reads live in the LLM rail, not here.
+ * The working card under the chart: the plan bar and the scan controls. The
+ * reason itself lives in the rail on the right, so the dock stays controls only.
  */
 
 import { useState } from "react";
@@ -133,24 +133,6 @@ export function AnalysisDock({
   // the ticket opens on demand: it sits over the plan bar, not over the chart
   // A plan at zero cannot start a scan at all: the button says why.
   const blocked = quotaLeft === 0;
-
-  // Why this card exists (or why none does), straight from the engine's gate: the
-  // trigger that fired, the higher timeframe that agreed and how far the stop sits.
-  // A trader should never have to guess which of those was missing.
-  const setup = reasoning?.setup ?? null;
-  const why = setup
-    ? setup.available
-      ? {
-          ok: true,
-          facts: [
-            { label: "trigger", value: setup.trigger ?? "structural" },
-            ...(setup.trigger_note ? [{ label: "note", value: setup.trigger_note }] : []),
-            ...(setup.htf_trend ? [{ label: "htf", value: setup.htf_trend }] : []),
-            ...(setup.stop_atr ? [{ label: "stop", value: `${setup.stop_atr}×ATR` }] : []),
-          ],
-        }
-      : { ok: false, facts: [{ label: "reason", value: setup.reason ?? "no gated setup on this bar" }] }
-    : null;
 
   const ready = Boolean(reasoning);
   const decision = reasoning?.decision ?? null;
@@ -325,58 +307,6 @@ export function AnalysisDock({
           </button>
         </div>
       </div>
-
-      {/* The reason band: a tinted edge the eye catches first, then the facts as
-          labelled pills — a trader scans TRIGGER / HTF / STOP, not prose. The
-          tint follows the card's own side when there is one. */}
-      {why ? (
-        <div
-          className={cn(
-            "relative flex items-start gap-2.5 overflow-hidden border-t px-3 py-2",
-            why.ok
-              ? plan?.direction === "SELL"
-                ? "border-[#f6465d]/25 bg-gradient-to-r from-[#f6465d]/[0.09] via-[#f6465d]/[0.03] to-transparent"
-                : "border-[#0ecb81]/25 bg-gradient-to-r from-[#0ecb81]/[0.09] via-[#0ecb81]/[0.03] to-transparent"
-              : "border-[#f0b90b]/25 bg-gradient-to-r from-[#f0b90b]/[0.09] via-[#f0b90b]/[0.03] to-transparent",
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-y-0 left-0 w-[3px]",
-              why.ok
-                ? plan?.direction === "SELL"
-                  ? "bg-[#f6465d]/70"
-                  : "bg-[#0ecb81]/70"
-                : "bg-[#f0b90b]/70",
-            )}
-          />
-          <span
-            className={cn(
-              "mt-[2px] shrink-0 rounded px-1.5 py-[2px] font-mono text-[11px] font-semibold tracking-[0.12em] uppercase",
-              why.ok
-                ? plan?.direction === "SELL"
-                  ? "bg-[#f6465d]/[0.16] text-[#ff8ea0]"
-                  : "bg-[#0ecb81]/[0.16] text-[#5ce0a8]"
-                : "bg-[#f0b90b]/[0.16] text-[#fbd34d]",
-            )}
-          >
-            {why.ok ? "why this trade" : "why no trade"}
-          </span>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            {why.facts.map((fact) => (
-              <span key={fact.label} className="flex min-w-0 items-baseline gap-1.5">
-                <span className="shrink-0 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">
-                  {fact.label}
-                </span>
-                <span className="min-w-0 truncate font-mono text-[11px] leading-snug text-[#d5dbd1]" title={fact.value}>
-                  {fact.value}
-                </span>
-              </span>
-            ))}
-          </div>
-        </div>
-      ) : null}
 
       <div className={cn("min-h-0", open ? "deck-scroll flex max-h-[42vh] flex-col overflow-y-auto" : "hidden")}>
       {/* status line: what the desk is doing, nothing to switch between */}
