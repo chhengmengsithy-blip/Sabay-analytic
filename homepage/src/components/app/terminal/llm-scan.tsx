@@ -83,10 +83,10 @@ function shortSummary(text: string, max = 150) {
 
 const DESKS: { key: DeskKey; label: string; short: string; blurb: string; icon: typeof Brain }[] = [
   { key: "signal", label: "Signal", short: "Signal", blurb: "desk decision · confidence · levels", icon: Target },
-  { key: "technical", label: "Technical analyst", short: "Technical", blurb: "trend · momentum · MACD · ATR · ICT", icon: LineChart },
-  { key: "fundamentals", label: "Fundamentals analyst", short: "Fundamentals", blurb: "regime · volatility · dollar backdrop", icon: Globe2 },
-  { key: "sentiment", label: "Sentiment analyst", short: "Sentiment", blurb: "fear & greed · crypto flows", icon: Radar },
-  { key: "news", label: "News analyst", short: "News", blurb: "high-impact releases ahead", icon: Newspaper },
+  { key: "technical", label: "Technical desk", short: "Technical", blurb: "trend · momentum · MACD · ATR · ICT", icon: LineChart },
+  { key: "fundamentals", label: "Fundamentals desk", short: "Fundamentals", blurb: "macro · regime · dollar backdrop", icon: Globe2 },
+  { key: "sentiment", label: "Sentiment desk", short: "Sentiment", blurb: "fear & greed · crypto flows", icon: Radar },
+  { key: "news", label: "News desk", short: "News", blurb: "high-impact releases ahead", icon: Newspaper },
   { key: "structure", label: "Structure desk", short: "Structure", blurb: "BOS · CHoCH · zones · FVG", icon: Layers },
   { key: "session", label: "Session desk", short: "Session", blurb: "trading session · data freshness", icon: Clock },
   { key: "regime", label: "Regime desk", short: "Regime", blurb: "market regime · volatility · MTF", icon: Activity },
@@ -629,6 +629,18 @@ export function LlmReasoning({
     regime: null,
   };
 
+  // How the stances split, so the header reads as a consensus at a glance.
+  const deskTally = BOARD_DESKS.reduce(
+    (acc, desk) => {
+      const dir = deskDirections[desk.key];
+      if (dir === "BULLISH") acc.bull += 1;
+      else if (dir === "BEARISH") acc.bear += 1;
+      else if (dir === "NEUTRAL") acc.flat += 1;
+      return acc;
+    },
+    { bull: 0, bear: 0, flat: 0 },
+  );
+
   return (
     <aside className="reason-rail app-enter deck-scroll relative flex min-h-0 w-full flex-col overflow-y-auto border-t border-[var(--d3-line)] bg-[var(--d3-surface)] pb-1.5 md:h-full md:w-[330px] md:shrink-0 md:border-t-0 md:border-l lg:w-[352px] xl:w-[388px] 2xl:w-[416px]">
       {/* ── header ─────────────────────────────────────────────── */}
@@ -1114,7 +1126,7 @@ export function LlmReasoning({
                   Signal brief
                 </span>
                 <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
-                  {briefOpen ? "hide" : "setup · checks · levels · market"}
+                  {briefOpen ? "hide" : "4 sheets"}
                 </span>
               </button>
               <div
@@ -1130,88 +1142,151 @@ export function LlmReasoning({
 
           {reasoning || agents ? (
             <section className="mt-4">
-              <div className="flex items-baseline justify-between px-1 py-1">
-                <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-2)] uppercase">
+              <div className="mb-2 flex items-center justify-between px-1">
+                <span className="font-mono text-[11px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">
                   Desk reports
                 </span>
-                <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
-                  {BOARD_DESKS.length} desks
+                <span className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                  {deskTally.bull ? <span className="text-[var(--d3-jade)]">{deskTally.bull}▲</span> : null}
+                  {deskTally.bear ? <span className="text-[var(--d3-coral)]">{deskTally.bear}▼</span> : null}
+                  {deskTally.flat ? <span className="text-[var(--d3-text-3)]">{deskTally.flat}•</span> : null}
                 </span>
               </div>
-              <div className="mt-2 space-y-2">
+              {deskTally.bull + deskTally.bear + deskTally.flat > 0 ? (
+                <div
+                  className="mb-2.5 flex h-[3px] gap-[2px] overflow-hidden rounded-full px-1"
+                  aria-hidden
+                >
+                  {deskTally.bull ? (
+                    <span className="h-full rounded-full bg-[var(--d3-jade)]" style={{ flex: deskTally.bull }} />
+                  ) : null}
+                  {deskTally.flat ? (
+                    <span
+                      className="h-full rounded-full bg-[var(--d3-line-2)]"
+                      style={{ flex: deskTally.flat }}
+                    />
+                  ) : null}
+                  {deskTally.bear ? (
+                    <span className="h-full rounded-full bg-[var(--d3-coral)]" style={{ flex: deskTally.bear }} />
+                  ) : null}
+                </div>
+              ) : null}
+              <div className="space-y-1.5">
                 {BOARD_DESKS.map((desk) => {
                   const dir = deskDirections[desk.key];
                   const Icon = desk.icon;
                   const lines = (settled ? deskLines[desk.key] : []).slice(0, 6).map(tidyLine);
                   const [lead, second, ...rest] = lines;
+                  const isBull = dir === "BULLISH";
+                  const isBear = dir === "BEARISH";
+                  const tone = isBull
+                    ? "var(--d3-jade)"
+                    : isBear
+                      ? "var(--d3-coral)"
+                      : "var(--d3-text-3)";
+                  const soft = isBull
+                    ? "var(--d3-jade-soft)"
+                    : isBear
+                      ? "var(--d3-coral-soft)"
+                      : "var(--d3-surface)";
                   return (
                     <article
                       key={desk.key}
                       data-desk={desk.key}
                       data-dir={dir ?? "NEUTRAL"}
-                      className="rounded-[10px] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-3"
+                      className={cn(
+                        "relative overflow-hidden rounded-xl border bg-[var(--d3-surface-2)] transition-colors",
+                        desk.key === "signal"
+                          ? "border-[color-mix(in_srgb,var(--accent)_34%,var(--d3-line))]"
+                          : "border-[var(--d3-line)] hover:border-[var(--d3-line-2)]",
+                      )}
                     >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface)] text-[var(--d3-text-2)]"
-                          aria-hidden
-                        >
-                          <Icon className="h-[13px] w-[13px]" strokeWidth={1.9} />
-                        </span>
-                        <h3 className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--d3-text)]">
-                          {desk.label}
-                        </h3>
-                        {dir ? (
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background: dir
+                            ? `linear-gradient(100deg, color-mix(in srgb, ${tone} 9%, transparent), transparent 62%)`
+                            : "linear-gradient(100deg, color-mix(in srgb, var(--d3-text-3) 6%, transparent), transparent 62%)",
+                        }}
+                      />
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 w-[2px]"
+                        style={{ background: dir ? tone : "var(--d3-line-2)", opacity: dir ? 0.8 : 1 }}
+                      />
+                      <div className="px-3 py-2.5 pl-[15px]">
+                        <div className="flex items-center gap-2.5">
                           <span
-                            className={cn(
-                              "shrink-0 rounded-full px-2 py-[2px] font-mono text-[11px] uppercase",
-                              dir === "BULLISH"
-                                ? "bg-[var(--bull-soft)] text-[var(--bull)]"
-                                : dir === "BEARISH"
-                                  ? "bg-[var(--bear-soft)] text-[var(--bear)]"
-                                  : "bg-[var(--d3-surface)] text-[var(--d3-text-3)]",
-                            )}
+                            className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] border"
+                            style={{
+                              background: soft,
+                              color: dir ? tone : "var(--d3-text-2)",
+                              borderColor: dir
+                                ? `color-mix(in srgb, ${tone} 28%, transparent)`
+                                : "var(--d3-line)",
+                            }}
+                            aria-hidden
                           >
-                            {dir === "BULLISH" ? "▲ bull" : dir === "BEARISH" ? "▼ bear" : "• flat"}
+                            <Icon className="h-[13px] w-[13px]" strokeWidth={1.9} />
                           </span>
+                          <h3 className="min-w-0 flex-1 truncate font-display text-[13px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
+                            {desk.label}
+                          </h3>
+                          {dir ? (
+                            <span
+                              className="shrink-0 rounded-full border px-2 py-[3px] font-mono text-[11px] leading-none tracking-[0.08em] uppercase"
+                              style={{
+                                color: tone,
+                                borderColor: `color-mix(in srgb, ${tone} 30%, transparent)`,
+                                background: `color-mix(in srgb, ${tone} 8%, transparent)`,
+                              }}
+                            >
+                              {isBull ? "▲ bull" : isBear ? "▼ bear" : "• flat"}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {lead ? (
+                          <>
+                            <p className="mt-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-2)]">{lead}</p>
+                            {second ? (
+                              <p className="mt-1 text-[12.5px] leading-[1.6] text-[var(--d3-text-3)]">
+                                {second}
+                              </p>
+                            ) : null}
+                          </>
+                        ) : (
+                          <p className="mt-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-3)]">
+                            No read from this desk for this window.
+                          </p>
+                        )}
+
+                        {rest.length ? (
+                          <details className="group mt-2.5 border-t border-[var(--d3-line)] pt-2">
+                            <summary className="flex cursor-pointer list-none items-center gap-1 font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase select-none transition-colors hover:text-[var(--d3-text-2)] [&::-webkit-details-marker]:hidden">
+                              <span className="transition-transform group-open:rotate-90">›</span>
+                              <span className="group-open:hidden">{rest.length} more</span>
+                              <span className="hidden group-open:inline">hide</span>
+                            </summary>
+                            <ul className="mt-2 space-y-1.5">
+                              {rest.map((line, index) => (
+                                <li
+                                  key={index}
+                                  className="flex gap-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-2)]"
+                                >
+                                  <span
+                                    aria-hidden
+                                    className="mt-[0.62em] h-[3px] w-[3px] shrink-0 rounded-full"
+                                    style={{ background: tone, opacity: 0.7 }}
+                                  />
+                                  <span>{line}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
                         ) : null}
                       </div>
-
-                      {lead ? (
-                        <>
-                          <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">{lead}</p>
-                          {second ? (
-                            <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--d3-text-3)]">{second}</p>
-                          ) : null}
-                        </>
-                      ) : (
-                        <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-3)]">
-                          No read from this desk for this window.
-                        </p>
-                      )}
-
-                      {rest.length ? (
-                        <details className="group mt-2 border-t border-[var(--d3-line)] pt-2">
-                          <summary className="cursor-pointer list-none font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase select-none transition-colors hover:text-[var(--d3-text)]">
-                            <span className="group-open:hidden">+ {rest.length} more</span>
-                            <span className="hidden group-open:inline">− hide</span>
-                          </summary>
-                          <ul className="mt-2 space-y-1.5">
-                            {rest.map((line, index) => (
-                              <li
-                                key={index}
-                                className="flex gap-2 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]"
-                              >
-                                <span
-                                  aria-hidden
-                                  className="mt-[0.6em] h-[3px] w-[3px] shrink-0 rounded-full bg-[var(--d3-text-3)] opacity-60"
-                                />
-                                <span>{line}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      ) : null}
                     </article>
                   );
                 })}
