@@ -385,6 +385,22 @@ export function LlmReasoning({
   const verdictConfidence = ai?.available ? ai.confidence : decision ? decision.confidence / 100 : null;
   // A 0-45% read is a warning, not a green light: colour follows conviction.
   const weakVerdict = verdictConfidence != null && verdictConfidence < 0.45;
+  // One tone for the whole verdict card, the same way the analyzer summary does
+  // it: jade long, coral short, gold when the read is too weak to act on.
+  const verdictTone = weakVerdict
+    ? "var(--accent)"
+    : verdictIsBuy
+      ? "var(--d3-jade)"
+      : verdictIsSell
+        ? "var(--d3-coral)"
+        : "var(--d3-text-3)";
+  const verdictSoft = weakVerdict
+    ? "var(--accent-soft)"
+    : verdictIsBuy
+      ? "var(--d3-jade-soft)"
+      : verdictIsSell
+        ? "var(--d3-coral-soft)"
+        : "var(--d3-surface)";
   // the calendar feed can repeat a release across countries; one line each
   const nextEvents = (now ? events.filter((event) => event.ts > now) : [])
     .sort((a, b) => a.ts - b.ts)
@@ -502,7 +518,7 @@ export function LlmReasoning({
           <h2 className="font-display text-[13.5px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
             Desk reasoning
           </h2>
-          <p className="mt-1.5 truncate font-mono text-[9.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+          <p className="mt-1.5 truncate font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
             {running || asking
               ? "six desks · live"
               : scanFailed
@@ -547,14 +563,14 @@ export function LlmReasoning({
 
       {/* ── context strip ──────────────────────────────────────── */}
       <div className="flex items-center gap-1.5 border-b border-[var(--d3-line)] px-3.5 py-2">
-        <span className="font-mono text-[9px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">reading</span>
-        <span className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 py-[1px] font-mono text-[10px] text-[var(--d3-text)]">
+        <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">reading</span>
+        <span className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 py-[1px] font-mono text-[11px] text-[var(--d3-text)]">
           {symbol}
         </span>
-        <span className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 py-[1px] font-mono text-[10px] text-[var(--d3-text)]">
+        <span className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 py-[1px] font-mono text-[11px] text-[var(--d3-text)]">
           {timeframe}
         </span>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-[var(--d3-line)] px-2 py-[2px] font-mono text-[9px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-[var(--d3-line)] px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
           <span className="h-1 w-1 rounded-full bg-current opacity-70" />
           {risk} risk
         </span>
@@ -708,102 +724,78 @@ export function LlmReasoning({
         <div className="shrink-0 px-3.5 pt-3 pb-4">
           {settled && verdictSide ? (
             <div
-              className={cn(
-                "relative overflow-hidden rounded-2xl border bg-[var(--d3-surface-2)] p-3.5",
-                weakVerdict
-                  ? "border-[color-mix(in_srgb,var(--accent)_30%,var(--d3-line))]"
-                  : verdictIsBuy
-                    ? "border-[color-mix(in_srgb,var(--bull)_30%,var(--d3-line))]"
-                    : verdictIsSell
-                      ? "border-[color-mix(in_srgb,var(--bear)_30%,var(--d3-line))]"
-                      : "border-[var(--d3-line)]",
-              )}
+              className="rounded-xl border p-3.5"
+              style={{
+                borderColor: `color-mix(in srgb, ${verdictTone} 26%, var(--d3-line))`,
+                background: `linear-gradient(180deg, color-mix(in srgb, ${verdictTone} 7%, transparent), transparent 140px), var(--d3-surface-2)`,
+              }}
             >
-              <div className="flex items-center gap-3">
-                <span className="relative grid h-[54px] w-[54px] shrink-0 place-items-center">
-                  <svg viewBox="0 0 44 44" aria-hidden className="absolute inset-0 h-full w-full -rotate-90">
-                    <circle cx="22" cy="22" r="19" fill="none" stroke="var(--d3-line)" strokeWidth="3" />
-                    {verdictConfidence != null ? (
-                      <circle
-                        cx="22"
-                        cy="22"
-                        r="19"
-                        fill="none"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        stroke={
-                          weakVerdict
-                            ? "var(--accent)"
-                            : verdictIsBuy
-                              ? "var(--bull)"
-                              : verdictIsSell
-                                ? "var(--bear)"
-                                : "var(--d3-text-3)"
-                        }
-                        strokeDasharray={`${Math.max(3, Math.min(100, Math.round(verdictConfidence * 100))) * 1.194} 119.4`}
-                        className={s.ringArc}
-                      />
-                    ) : null}
-                  </svg>
-                  <span
-                    className={cn(
-                      "grid h-8 w-8 place-items-center rounded-full",
-                      weakVerdict
-                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
-                        : verdictIsBuy
-                          ? "bg-[var(--bull-soft)] text-[var(--bull)]"
-                          : verdictIsSell
-                            ? "bg-[var(--bear-soft)] text-[var(--bear)]"
-                            : "bg-[var(--d3-surface)] text-[var(--d3-text-2)]",
-                    )}
-                  >
-                    {verdictIsBuy ? (
-                      <TrendingUp className="h-4 w-4" />
-                    ) : verdictIsSell ? (
-                      <TrendingDown className="h-4 w-4" />
-                    ) : (
-                      <Minus className="h-4 w-4" />
-                    )}
-                  </span>
+              <div className="flex items-start gap-3">
+                <span
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+                  style={{ background: verdictSoft, color: verdictTone }}
+                  aria-hidden
+                >
+                  {verdictIsBuy ? (
+                    <TrendingUp className="h-5 w-5" />
+                  ) : verdictIsSell ? (
+                    <TrendingDown className="h-5 w-5" />
+                  ) : (
+                    <Minus className="h-5 w-5" />
+                  )}
                 </span>
-                <div className="min-w-0">
-                  <p className="font-mono text-[9px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">
-                    {ai?.available ? "model verdict" : "engine verdict"}
-                  </p>
-                  <p
-                    className={cn(
-                      "mt-1 font-display text-[24px] leading-none font-extrabold tracking-[-0.025em]",
-                      weakVerdict
-                        ? "text-[var(--accent)]"
-                        : verdictIsBuy
-                          ? "text-[var(--bull)]"
-                          : verdictIsSell
-                            ? "text-[var(--bear)]"
-                            : "text-[var(--d3-text)]",
-                    )}
-                  >
-                    {verdictSide}
-                  </p>
-                  {weakVerdict ? (
-                    <span className="mt-1.5 inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,transparent)] bg-[var(--accent-soft)] px-1.5 py-[1px] font-mono text-[9px] tracking-[0.1em] text-[var(--accent)] uppercase">
-                      low conviction
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="rounded-md px-2 py-1 font-mono text-[11px] font-semibold tracking-[0.08em] uppercase"
+                      style={{ background: verdictSoft, color: verdictTone }}
+                    >
+                      {verdictIsBuy ? "▲ " : verdictIsSell ? "▼ " : "• "}
+                      {verdictSide}
                     </span>
-                  ) : null}
+                    <span className="rounded-md border border-[var(--d3-line-2)] px-2 py-1 font-mono text-[11px] tracking-[0.06em] text-[var(--d3-text-2)] uppercase">
+                      {ai?.available ? "model verdict" : "engine verdict"}
+                    </span>
+                    {weakVerdict ? (
+                      <span className="rounded-md border border-[color-mix(in_srgb,var(--accent)_35%,transparent)] bg-[var(--accent-soft)] px-2 py-1 font-mono text-[11px] tracking-[0.06em] text-[var(--accent)] uppercase">
+                        low conviction
+                      </span>
+                    ) : null}
+                  </div>
+                  <h3 className="mt-2.5 text-[19px] leading-tight font-semibold tracking-[-0.02em] text-[var(--d3-text)]">
+                    {noTrade
+                      ? "No trade-ready setup"
+                      : weakVerdict
+                        ? `${verdictSide} plan — waiting for confirmation`
+                        : `${verdictSide} setup is trade-ready`}
+                  </h3>
                 </div>
+
                 {verdictConfidence != null ? (
-                  <div className="ml-auto text-right">
-                    <p className="font-display text-[24px] leading-none font-extrabold tabular-nums text-[var(--d3-text)]">
-                      {Math.round(verdictConfidence * 100)}
-                      <span className="ml-[1px] text-[13px] font-semibold">%</span>
+                  <div className="w-[64px] shrink-0 text-right">
+                    <p className="font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+                      conf.
                     </p>
-                    <p className="mt-1 font-mono text-[9px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
-                      confidence
+                    <p className="mt-1 font-mono text-[18px] leading-none font-semibold tabular-nums text-[var(--d3-text)]">
+                      {Math.round(verdictConfidence * 100)}%
                     </p>
+                    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[var(--d3-line)]">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(2, Math.min(100, Math.round(verdictConfidence * 100)))}%`,
+                          background: verdictTone,
+                          opacity: 0.8,
+                        }}
+                      />
+                    </div>
                   </div>
                 ) : null}
               </div>
+
               {decision && !ai?.available && !noTrade ? (
-                <div className="mt-3.5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-line)]">
+                <div className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-[var(--d3-line)] bg-[var(--d3-line)]">
                   {([
                     ["entry", decision.entry],
                     ["stop", decision.stop],
@@ -813,11 +805,20 @@ export function LlmReasoning({
                     ...(decision.tp4 != null ? [["tp4", decision.tp4] as const] : []),
                     ...(decision.tp5 != null ? [["tp5", decision.tp5] as const] : []),
                   ] as const).map(([label, value]) => (
-                    <div key={label} className="bg-[var(--d3-surface)] px-1.5 py-2 text-center">
-                      <p className="font-mono text-[9px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+                    <div key={label} className="bg-[var(--d3-surface)] px-2 py-2">
+                      <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
                         {label}
                       </p>
-                      <p className="mt-1 font-mono text-[11px] tabular-nums text-[var(--d3-text)]">
+                      <p
+                        className={cn(
+                          "mt-1 font-mono text-[13px] font-semibold tabular-nums",
+                          label === "stop"
+                            ? "text-[var(--d3-coral)]"
+                            : label.startsWith("tp")
+                              ? "text-[var(--d3-jade)]"
+                              : "text-[var(--d3-text)]",
+                        )}
+                      >
                         {value ? fmtPrice(value, digits) : "—"}
                       </p>
                     </div>
@@ -830,40 +831,41 @@ export function LlmReasoning({
           {settled && verdict && !asking ? (
             <div
               className={cn(
-                "mt-2.5 rounded-xl border border-l-2 bg-[var(--d3-surface-2)] px-3 py-2.5",
+                "mt-2.5 rounded-xl border bg-[var(--d3-surface-2)] px-3.5 py-3",
                 scanFailed
-                  ? "border-[color-mix(in_srgb,var(--bear)_22%,transparent)] border-l-[var(--bear)]"
-                  : "border-[var(--d3-line)] border-l-[var(--accent)]",
+                  ? "border-[color-mix(in_srgb,var(--bear)_22%,transparent)]"
+                  : "border-[var(--d3-line)]",
               )}
             >
-              <p className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+              <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
                 {scanFailed ? "Model unavailable" : "Why · the model's read"}
               </p>
-              <p className="mt-1.5 text-[12.5px] leading-[1.65] text-[var(--d3-text-2)]">{verdict.text}</p>
+              <p className="mt-2 text-[13px] leading-[1.7] text-[var(--d3-text-2)]">{verdict.text}</p>
             </div>
           ) : null}
 
           {reasoning || agents ? (
-            <section className="mt-3.5">
-              <div className="mb-2 flex items-center justify-between">
-                <p className="font-mono text-[9.5px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">
+            <section className="mt-4">
+              <div className="mb-2 flex items-baseline justify-between">
+                <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
                   Desk reports
                 </p>
-                <span className="font-mono text-[9.5px] tracking-[0.06em] text-[var(--d3-text-3)]">
+                <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
                   {BOARD_DESKS.length} sources
                 </span>
               </div>
-              <div className="overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)]">
-                {BOARD_DESKS.map((desk, index) => {
+              <div className="space-y-2">
+                {BOARD_DESKS.map((desk) => {
                   const dir = deskDirections[desk.key];
                   const Icon = desk.icon;
-                  const lines = settled ? deskLines[desk.key] : [];
+                  const lines = (settled ? deskLines[desk.key] : []).slice(0, 6).map(tidyLine);
+                  const [lead, ...rest] = lines;
                   return (
                     <article
                       key={desk.key}
                       data-desk={desk.key}
                       data-dir={dir ?? "NEUTRAL"}
-                      className={cn("px-3 py-2.5", index > 0 && "border-t border-[var(--d3-line)]")}
+                      className="rounded-[10px] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-3"
                     >
                       <div className="flex items-center gap-2">
                         <span
@@ -872,13 +874,13 @@ export function LlmReasoning({
                         >
                           <Icon className="h-[13px] w-[13px]" strokeWidth={1.9} />
                         </span>
-                        <h3 className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-[var(--d3-text)]">
+                        <h3 className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--d3-text)]">
                           {desk.label}
                         </h3>
                         {dir ? (
                           <span
                             className={cn(
-                              "shrink-0 rounded-full px-1.5 py-[1px] font-mono text-[9px] tracking-[0.06em] uppercase",
+                              "shrink-0 rounded-full px-2 py-[2px] font-mono text-[11px] uppercase",
                               dir === "BULLISH"
                                 ? "bg-[var(--bull-soft)] text-[var(--bull)]"
                                 : dir === "BEARISH"
@@ -890,22 +892,37 @@ export function LlmReasoning({
                           </span>
                         ) : null}
                       </div>
-                      {lines.length ? (
-                        <ul className="mt-1.5 space-y-1 pl-8">
-                          {lines.slice(0, 4).map((line, lineIndex) => (
-                            <li
-                              key={lineIndex}
-                              className="relative text-[11.5px] leading-[1.55] text-[var(--d3-text-2)] before:absolute before:top-[0.55em] before:-left-3 before:h-[3px] before:w-[3px] before:rounded-full before:bg-[var(--d3-text-3)] before:opacity-60"
-                            >
-                              {tidyLine(line)}
-                            </li>
-                          ))}
-                        </ul>
+
+                      {lead ? (
+                        <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">{lead}</p>
                       ) : (
-                        <p className="mt-1.5 pl-8 text-[11.5px] leading-snug text-[var(--d3-text-3)]">
+                        <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-3)]">
                           No read from this desk for this window.
                         </p>
                       )}
+
+                      {rest.length ? (
+                        <details className="group mt-2 border-t border-[var(--d3-line)] pt-2">
+                          <summary className="cursor-pointer list-none font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase select-none transition-colors hover:text-[var(--d3-text)]">
+                            <span className="group-open:hidden">+ {rest.length} more</span>
+                            <span className="hidden group-open:inline">− hide</span>
+                          </summary>
+                          <ul className="mt-2 space-y-1.5">
+                            {rest.map((line, index) => (
+                              <li
+                                key={index}
+                                className="flex gap-2 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]"
+                              >
+                                <span
+                                  aria-hidden
+                                  className="mt-[0.6em] h-[3px] w-[3px] shrink-0 rounded-full bg-[var(--d3-text-3)] opacity-60"
+                                />
+                                <span>{line}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      ) : null}
                     </article>
                   );
                 })}
