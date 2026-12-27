@@ -447,7 +447,10 @@ export function DeskShell({
 
 /** One thin usage bar for the rail card: label, used, and where it stops. */
 function RailMeter({ label, used, limit }: { label: string; used: number; limit: number }) {
-  const unlimited = limit <= 0;
+  // The API signals "no ceiling" with 0, and some premium plans carry a sentinel
+  // like 100000. Printing 100000 as if it were a real quota is worse than
+  // printing ∞, so anything past a plausible daily cap reads as unlimited.
+  const unlimited = limit <= 0 || limit >= 10_000;
   const pct = unlimited ? 0 : Math.min(100, (used / Math.max(1, limit)) * 100);
   return (
     <div className="mt-2">

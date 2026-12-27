@@ -64,6 +64,9 @@ function memberSince(ms: number): string {
 
 export default function ProfilePage() {
   const profile = useApi(() => deskApi.profile(), []);
+  // The plan name alone says nothing a trader can act on; the daily ceilings are
+  // what they actually run into, so they sit right beside it.
+  const me = useApi(() => deskApi.me(), []);
   const [name, setName] = useState<string>("");
   const [avatar, setAvatar] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -400,6 +403,14 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   <Fact label="Plan" value={data.user.plan} />
+                  <Fact
+                    label="Signals / day"
+                    value={me.data ? ceiling(me.data.usage.signals.limit) : "—"}
+                  />
+                  <Fact
+                    label="Credits / day"
+                    value={me.data ? ceiling(me.data.usage.credits.limit) : "—"}
+                  />
                   <Fact label="Member since" value={memberSince(data.user.member_since)} />
                   <Fact
                     label="Role"
@@ -448,10 +459,15 @@ export default function ProfilePage() {
   );
 }
 
+/** A daily cap: 0 or a sentinel like 100000 means the plan has no ceiling. */
+function ceiling(limit: number) {
+  return limit <= 0 || limit >= 10_000 ? "unlimited" : String(limit);
+}
+
 function Fact({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-[color-mix(in_srgb,var(--d3-text)_0.09%,transparent)] bg-[color-mix(in_srgb,var(--d3-text)_0.02%,transparent)] px-3 py-2">
-      <p className="font-mono text-[10px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">{label}</p>
+      <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">{label}</p>
       <p className="mt-0.5 flex items-center gap-1.5 font-mono text-[13px] text-[var(--d3-text)] capitalize">
         {icon}
         {value}
