@@ -471,7 +471,7 @@ export function VerdictCard({
                       {signal.direction}
                     </p>
                     <Chip tone={accent} solid>
-                      {signal.order_type === "LIMIT" ? "limit order" : "market order"}
+                      {signal.order_type === "LIMIT" ? "LIMIT ORDER" : "ENTRY NOW"}
                     </Chip>
                     {signal.grade ? (
                       <Chip tone={GOLD} title={`Setup strength ${strengthPct ?? "—"}/100 · grade ${signal.grade}`}>
@@ -603,14 +603,14 @@ export function VerdictCard({
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 <LevelCell
-                  label="Entry"
+                  label={signal.order_type === "LIMIT" ? "Limit entry" : "Entry now"}
                   value={signal.entry}
                   tone={signal.order_type === "LIMIT" ? accent : INFO}
                   digits={digits}
                   note={
                     signal.order_type === "LIMIT" && typeof signal.entry_vs_price_pct === "number"
                       ? `${signal.entry_vs_price_pct > 0 ? "+" : ""}${signal.entry_vs_price_pct.toFixed(2)}% vs price`
-                      : "at the price now"
+                      : "entry now"
                   }
                 />
                 <LevelCell

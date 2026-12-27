@@ -111,7 +111,12 @@ export function AnalyzerSummary({
     note?: string | null;
     tone: "entry" | "stop" | "target";
   }> = [
-    { label: "Entry", value: signal.entry, note: signal.order_type === "LIMIT" ? "limit" : "market", tone: "entry" },
+    {
+      label: signal.order_type === "LIMIT" ? "Limit entry" : "Entry now",
+      value: signal.entry,
+      note: signal.order_type === "LIMIT" ? "limit order" : "entry now",
+      tone: "entry",
+    },
     { label: "Stop", value: signal.stop, note: "risk", tone: "stop" },
     { label: "TP 1", value: signal.tp1, note: rr(signal.rr_tp1), tone: "target" },
     { label: "TP 2", value: signal.tp2, note: rr(signal.rr_tp2), tone: "target" },
@@ -158,6 +163,16 @@ export function AnalyzerSummary({
                   )}
                 >
                   {ready ? "Trade-ready" : "Plan only"}
+                </span>
+                <span
+                  className={cn(
+                    "rounded-md border px-2 py-1 font-mono text-[11px] tracking-[0.08em] uppercase",
+                    signal.order_type === "LIMIT"
+                      ? "border-[color-mix(in_srgb,var(--accent)_35%,transparent)] text-[var(--accent)]"
+                      : "border-[color-mix(in_srgb,var(--d3-jade)_30%,transparent)] text-[var(--d3-jade)]",
+                  )}
+                >
+                  {signal.order_type === "LIMIT" ? "Limit order" : "Entry now"}
                 </span>
                 {precision ? (
                   <span
