@@ -11,9 +11,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Activity,
   Brain,
   Check,
+  Clock,
   Globe2,
+  Layers,
   LineChart,
   Loader2,
   Minus,
@@ -39,7 +42,30 @@ export type SentimentDesk = {
   crypto_24h: { BTCUSDT: number | null; ETHUSDT: number | null };
 };
 
-type DeskKey = "signal" | "technical" | "fundamentals" | "sentiment" | "news";
+type DeskKey =
+  | "signal"
+  | "technical"
+  | "fundamentals"
+  | "sentiment"
+  | "news"
+  | "structure"
+  | "session"
+  | "regime";
+
+
+/** The UTC session bucket, the same one the market strip prints. */
+function utcSession(ms: number): { label: string } {
+  const hour = new Date(ms).getUTCHours();
+  if (hour < 7) return { label: "Asia" };
+  if (hour < 12) return { label: "London" };
+  if (hour < 21) return { label: "New York" };
+  return { label: "Late" };
+}
+
+function utcClock(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
 
 /** Keeps data pairs together: a separator or a price ratio never dangles. */
 function tidyLine(line: string) {
@@ -61,13 +87,23 @@ const DESKS: { key: DeskKey; label: string; short: string; blurb: string; icon: 
   { key: "fundamentals", label: "Fundamentals analyst", short: "Fundamentals", blurb: "regime · volatility · dollar backdrop", icon: Globe2 },
   { key: "sentiment", label: "Sentiment analyst", short: "Sentiment", blurb: "fear & greed · crypto flows", icon: Radar },
   { key: "news", label: "News analyst", short: "News", blurb: "high-impact releases ahead", icon: Newspaper },
+  { key: "structure", label: "Structure desk", short: "Structure", blurb: "BOS · CHoCH · zones · FVG", icon: Layers },
+  { key: "session", label: "Session desk", short: "Session", blurb: "trading session · data freshness", icon: Clock },
+  { key: "regime", label: "Regime desk", short: "Regime", blurb: "market regime · volatility · MTF", icon: Activity },
 ];
 
-/** Board order: Technical | Fundamentals, Sentiment | News, then the Signal. */
-const BOARD_DESKS = [
-  ...DESKS.filter((desk) => desk.key !== "signal"),
-  ...DESKS.filter((desk) => desk.key === "signal"),
+/** Board order: the desks report in the order a trader reads them. */
+const BOARD_ORDER: DeskKey[] = [
+  "technical",
+  "fundamentals",
+  "structure",
+  "session",
+  "regime",
+  "sentiment",
+  "news",
+  "signal",
 ];
+const BOARD_DESKS = BOARD_ORDER.map((key) => DESKS.find((desk) => desk.key === key)!);
 
 const REAL_AGENTS: { key: string; label: string; short: string; note: string; icon: typeof Brain }[] = [
   { key: "technical", label: "Technical analyst", short: "Technical", note: "22 strategies · structure · ICT/SMC", icon: LineChart },
@@ -199,10 +235,6 @@ export function LlmReasoning({
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [ai, setAi] = useState<AiRead | null>(null);
   const [asking, setAsking] = useState(false);
-  // Once the read has settled the panel is the verdict and its reason — the five
-  // desk reports are evidence, so they sit behind a toggle instead of pushing the
-  // reason off the screen.
-  const [reportsOpen, setReportsOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   // Off by default: the six-agent panel takes 12-30 s on free-tier models, the
   // single synthesis takes ~2 s. The trader chooses which wait to pay for.
@@ -519,6 +551,59 @@ export function LlmReasoning({
       : agentLine("news").length
         ? agentLine("news")
         : newsLines,
+    structure: reasoning?.ict
+      ? [
+          ...reasoning.ict.summary.slice(0, 2).map((item) => `${item.label}: ${item.value}`),
+          ...(reasoning.ict.raw.bos ? [`break of structure ${reasoning.ict.raw.bos}`] : []),
+          ...(reasoning.ict.raw.choch ? [`change of character ${reasoning.ict.raw.choch}`] : []),
+          ...(reasoning.ict.raw.zone ? [`price is in the ${reasoning.ict.raw.zone}`] : []),
+          ...(typeof reasoning.ict.raw.range_position === "number"
+            ? [`${Math.round(reasoning.ict.raw.range_position * 100)}% of the recent range`]
+            : []),
+          ...(reasoning.ict.raw.order_block
+            ? [
+                `${reasoning.ict.raw.order_block.kind.toLowerCase()} block ${fmtPrice(
+                  reasoning.ict.raw.order_block.bottom,
+                  digits,
+                )} – ${fmtPrice(reasoning.ict.raw.order_block.top, digits)}${
+                  reasoning.ict.raw.order_block.mitigated ? " · mitigated" : ""
+                }`,
+              ]
+            : []),
+          ...(reasoning.ict.raw.fvgs?.length ? [`${reasoning.ict.raw.fvgs.length} fair value gaps on the leg`] : []),
+          ...(reasoning.ict.raw.liquidity_sweep ? [`liquidity sweep ${reasoning.ict.raw.liquidity_sweep}`] : []),
+          ...(typeof reasoning.ict.raw.swing_high === "number" && typeof reasoning.ict.raw.swing_low === "number"
+            ? [
+                `swing range ${fmtPrice(reasoning.ict.raw.swing_low, digits)} – ${fmtPrice(
+                  reasoning.ict.raw.swing_high,
+                  digits,
+                )}`,
+              ]
+            : []),
+        ]
+      : ["structures need a settled read"],
+    session: [
+      `${utcSession(now).label} session · ${utcClock(now)} UTC`,
+      ...(reasoning?.freshness?.available
+        ? [
+            reasoning.freshness.market_closed
+              ? "market closed"
+              : `data ${reasoning.freshness.age_bars ?? 0} bars old${reasoning.freshness.stale ? " · stale" : ""}`,
+          ]
+        : []),
+      ...(reasoning?.mtf?.length
+        ? [reasoning.mtf.slice(0, 3).map((row) => `${row.timeframe} ${row.state}`).join(" · ")]
+        : []),
+    ],
+    regime: sentiment
+      ? [
+          `regime ${sentiment.regime.state.toLowerCase()} · volatility ${sentiment.volatility.state.toLowerCase()}`,
+          sentiment.volatility.atr_pct != null
+            ? `ATR ${sentiment.volatility.atr_pct.toFixed(2)}% of price`
+            : "ATR unavailable",
+          ...(reasoning?.mtf_bias ? [`multi-timeframe bias ${reasoning.mtf_bias}`] : []),
+        ]
+      : ["regime feed unavailable"],
   };
 
   // Each desk card carries its own stance: the six agents report a direction,
@@ -539,6 +624,9 @@ export function LlmReasoning({
     fundamentals: agentDir("fundamental"),
     sentiment: agentDir("sentiment"),
     news: agentDir("news"),
+    structure: null,
+    session: null,
+    regime: null,
   };
 
   return (
@@ -1042,25 +1130,20 @@ export function LlmReasoning({
 
           {reasoning || agents ? (
             <section className="mt-4">
-              <button
-                type="button"
-                onClick={() => setReportsOpen((open) => !open)}
-                aria-expanded={reportsOpen}
-                className="flex w-full items-baseline justify-between rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--d3-surface-2)]"
-              >
+              <div className="flex items-baseline justify-between px-1 py-1">
                 <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-2)] uppercase">
                   Desk reports
                 </span>
                 <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
-                  {reportsOpen ? "hide" : `${BOARD_DESKS.length} sources`}
+                  {BOARD_DESKS.length} desks
                 </span>
-              </button>
-              <div className={cn("mt-2 space-y-2", reportsOpen ? "block" : "hidden")}>
+              </div>
+              <div className="mt-2 space-y-2">
                 {BOARD_DESKS.map((desk) => {
                   const dir = deskDirections[desk.key];
                   const Icon = desk.icon;
                   const lines = (settled ? deskLines[desk.key] : []).slice(0, 6).map(tidyLine);
-                  const [lead, ...rest] = lines;
+                  const [lead, second, ...rest] = lines;
                   return (
                     <article
                       key={desk.key}
@@ -1095,7 +1178,12 @@ export function LlmReasoning({
                       </div>
 
                       {lead ? (
-                        <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">{lead}</p>
+                        <>
+                          <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">{lead}</p>
+                          {second ? (
+                            <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--d3-text-3)]">{second}</p>
+                          ) : null}
+                        </>
                       ) : (
                         <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--d3-text-3)]">
                           No read from this desk for this window.
