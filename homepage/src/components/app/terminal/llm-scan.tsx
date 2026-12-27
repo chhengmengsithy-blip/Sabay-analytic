@@ -81,15 +81,22 @@ function shortSummary(text: string, max = 150) {
   return `${(at > max * 0.55 ? cut.slice(0, at) : cut).replace(/[,.;:]+$/, "")}…`;
 }
 
-const DESKS: { key: DeskKey; label: string; short: string; blurb: string; icon: typeof Brain }[] = [
-  { key: "signal", label: "Signal", short: "Signal", blurb: "desk decision · confidence · levels", icon: Target },
-  { key: "technical", label: "Technical desk", short: "Technical", blurb: "trend · momentum · MACD · ATR · ICT", icon: LineChart },
-  { key: "fundamentals", label: "Fundamentals desk", short: "Fundamentals", blurb: "macro · regime · dollar backdrop", icon: Globe2 },
-  { key: "sentiment", label: "Sentiment desk", short: "Sentiment", blurb: "fear & greed · crypto flows", icon: Radar },
-  { key: "news", label: "News desk", short: "News", blurb: "high-impact releases ahead", icon: Newspaper },
-  { key: "structure", label: "Structure desk", short: "Structure", blurb: "BOS · CHoCH · zones · FVG", icon: Layers },
-  { key: "session", label: "Session desk", short: "Session", blurb: "trading session · data freshness", icon: Clock },
-  { key: "regime", label: "Regime desk", short: "Regime", blurb: "market regime · volatility · MTF", icon: Activity },
+const DESKS: {
+  key: DeskKey;
+  label: string;
+  short: string;
+  blurb: string;
+  icon: typeof Brain;
+  hue: string;
+}[] = [
+  { key: "signal", label: "Signal", short: "Signal", blurb: "desk decision · confidence · levels", icon: Target , hue: "#f0b90b" },
+  { key: "technical", label: "Technical desk", short: "Technical", blurb: "trend · momentum · MACD · ATR · ICT", icon: LineChart , hue: "#4a9dff" },
+  { key: "fundamentals", label: "Fundamentals desk", short: "Fundamentals", blurb: "macro · regime · dollar backdrop", icon: Globe2 , hue: "#8b6cf6" },
+  { key: "sentiment", label: "Sentiment desk", short: "Sentiment", blurb: "fear & greed · crypto flows", icon: Radar , hue: "#ec5fa8" },
+  { key: "news", label: "News desk", short: "News", blurb: "high-impact releases ahead", icon: Newspaper , hue: "#f97316" },
+  { key: "structure", label: "Structure desk", short: "Structure", blurb: "BOS · CHoCH · zones · FVG", icon: Layers , hue: "#12b8b0" },
+  { key: "session", label: "Session desk", short: "Session", blurb: "trading session · data freshness", icon: Clock , hue: "#f59e0b" },
+  { key: "regime", label: "Regime desk", short: "Regime", blurb: "market regime · volatility · MTF", icon: Activity , hue: "#22c55e" },
 ];
 
 /** Board order: the desks report in the order a trader reads them. */
@@ -1171,122 +1178,120 @@ export function LlmReasoning({
                   ) : null}
                 </div>
               ) : null}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {BOARD_DESKS.map((desk) => {
                   const dir = deskDirections[desk.key];
                   const Icon = desk.icon;
                   const lines = (settled ? deskLines[desk.key] : []).slice(0, 6).map(tidyLine);
                   const [lead, second, ...rest] = lines;
+                  const hue = desk.hue;
+                  const ink = `color-mix(in srgb, ${hue} 66%, #0b1016)`;
                   const isBull = dir === "BULLISH";
                   const isBear = dir === "BEARISH";
-                  const tone = isBull
+                  const stanceColor = isBull
                     ? "var(--d3-jade)"
                     : isBear
                       ? "var(--d3-coral)"
-                      : "var(--d3-text-3)";
-                  const soft = isBull
-                    ? "var(--d3-jade-soft)"
-                    : isBear
-                      ? "var(--d3-coral-soft)"
-                      : "var(--d3-surface)";
+                      : dir === "NEUTRAL"
+                        ? "color-mix(in srgb, var(--d3-text-3) 70%, transparent)"
+                        : hue;
                   return (
                     <article
                       key={desk.key}
                       data-desk={desk.key}
                       data-dir={dir ?? "NEUTRAL"}
-                      className={cn(
-                        "relative overflow-hidden rounded-xl border bg-[var(--d3-surface-2)] transition-colors",
-                        desk.key === "signal"
-                          ? "border-[color-mix(in_srgb,var(--accent)_34%,var(--d3-line))]"
-                          : "border-[var(--d3-line)] hover:border-[var(--d3-line-2)]",
-                      )}
+                      className="relative overflow-hidden rounded-[14px] border px-3 pt-2.5 pb-3 transition-shadow duration-300 hover:shadow-[0_10px_28px_-18px_rgba(0,0,0,0.45)]"
+                      style={{
+                        background: `linear-gradient(140deg, color-mix(in srgb, ${hue} 16%, var(--d3-surface)), var(--d3-surface-2) 70%)`,
+                        borderColor: `color-mix(in srgb, ${hue} 30%, transparent)`,
+                      }}
                     >
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-0"
+                        className="pointer-events-none absolute -top-10 -right-8 h-24 w-24 rounded-full"
                         style={{
-                          background: dir
-                            ? `linear-gradient(100deg, color-mix(in srgb, ${tone} 9%, transparent), transparent 62%)`
-                            : "linear-gradient(100deg, color-mix(in srgb, var(--d3-text-3) 6%, transparent), transparent 62%)",
+                          background: `radial-gradient(circle, color-mix(in srgb, ${hue} 32%, transparent), transparent 68%)`,
                         }}
                       />
-                      <span
-                        aria-hidden
-                        className="absolute inset-y-0 left-0 w-[2px]"
-                        style={{ background: dir ? tone : "var(--d3-line-2)", opacity: dir ? 0.8 : 1 }}
-                      />
-                      <div className="px-3 py-2.5 pl-[15px]">
-                        <div className="flex items-center gap-2.5">
+
+                      <div className="relative flex items-center gap-2.5">
+                        <span
+                          className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[10px] text-white"
+                          style={{
+                            background: `linear-gradient(140deg, ${hue}, color-mix(in srgb, ${hue} 52%, #0b1016))`,
+                            boxShadow: `0 6px 14px -8px ${hue}`,
+                          }}
+                          aria-hidden
+                        >
+                          <Icon className="h-[14px] w-[14px]" strokeWidth={2} />
+                        </span>
+                        <h3 className="min-w-0 flex-1 truncate font-display text-[13px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
+                          {desk.label}
+                        </h3>
+                        {dir ? (
                           <span
-                            className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] border"
-                            style={{
-                              background: soft,
-                              color: dir ? tone : "var(--d3-text-2)",
-                              borderColor: dir
-                                ? `color-mix(in srgb, ${tone} 28%, transparent)`
-                                : "var(--d3-line)",
-                            }}
-                            aria-hidden
+                            className="shrink-0 rounded-full px-2 py-[3px] font-mono text-[11px] leading-none tracking-[0.07em] uppercase"
+                            style={
+                              isBull || isBear
+                                ? { background: stanceColor, color: "#08120c" }
+                                : {
+                                    color: "var(--d3-text-3)",
+                                    background: "color-mix(in srgb, var(--d3-text-3) 10%, transparent)",
+                                  }
+                            }
                           >
-                            <Icon className="h-[13px] w-[13px]" strokeWidth={1.9} />
+                            {isBull ? "▲ bull" : isBear ? "▼ bear" : "• flat"}
                           </span>
-                          <h3 className="min-w-0 flex-1 truncate font-display text-[13px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
-                            {desk.label}
-                          </h3>
-                          {dir ? (
-                            <span
-                              className="shrink-0 rounded-full border px-2 py-[3px] font-mono text-[11px] leading-none tracking-[0.08em] uppercase"
-                              style={{
-                                color: tone,
-                                borderColor: `color-mix(in srgb, ${tone} 30%, transparent)`,
-                                background: `color-mix(in srgb, ${tone} 8%, transparent)`,
-                              }}
-                            >
-                              {isBull ? "▲ bull" : isBear ? "▼ bear" : "• flat"}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        {lead ? (
-                          <>
-                            <p className="mt-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-2)]">{lead}</p>
-                            {second ? (
-                              <p className="mt-1 text-[12.5px] leading-[1.6] text-[var(--d3-text-3)]">
-                                {second}
-                              </p>
-                            ) : null}
-                          </>
-                        ) : (
-                          <p className="mt-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-3)]">
-                            No read from this desk for this window.
-                          </p>
-                        )}
-
-                        {rest.length ? (
-                          <details className="group mt-2.5 border-t border-[var(--d3-line)] pt-2">
-                            <summary className="flex cursor-pointer list-none items-center gap-1 font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase select-none transition-colors hover:text-[var(--d3-text-2)] [&::-webkit-details-marker]:hidden">
-                              <span className="transition-transform group-open:rotate-90">›</span>
-                              <span className="group-open:hidden">{rest.length} more</span>
-                              <span className="hidden group-open:inline">hide</span>
-                            </summary>
-                            <ul className="mt-2 space-y-1.5">
-                              {rest.map((line, index) => (
-                                <li
-                                  key={index}
-                                  className="flex gap-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-2)]"
-                                >
-                                  <span
-                                    aria-hidden
-                                    className="mt-[0.62em] h-[3px] w-[3px] shrink-0 rounded-full"
-                                    style={{ background: tone, opacity: 0.7 }}
-                                  />
-                                  <span>{line}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
                         ) : null}
                       </div>
+
+                      {lead ? (
+                        <div className="relative mt-2.5">
+                          <p className="text-[12.5px] leading-[1.6] font-medium text-[var(--d3-text)]">{lead}</p>
+                          {second ? (
+                            <p className="mt-1 flex gap-1.5 text-[12.5px] leading-[1.6] text-[var(--d3-text-2)]">
+                              <span
+                                aria-hidden
+                                className="mt-[0.62em] h-[4px] w-[4px] shrink-0 rounded-full"
+                                style={{ background: hue }}
+                              />
+                              <span>{second}</span>
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <p className="relative mt-2.5 text-[12.5px] leading-[1.6] text-[var(--d3-text-3)]">
+                          No read from this desk for this window.
+                        </p>
+                      )}
+
+                      {rest.length ? (
+                        <details className="group relative mt-2.5 border-t border-dashed pt-2" style={{ borderColor: `color-mix(in srgb, ${hue} 26%, transparent)` }}>
+                          <summary
+                            className="flex cursor-pointer list-none items-center gap-1.5 font-mono text-[11px] tracking-[0.1em] uppercase select-none [&::-webkit-details-marker]:hidden"
+                            style={{ color: ink }}
+                          >
+                            <span className="transition-transform duration-200 group-open:rotate-90">›</span>
+                            <span className="group-open:hidden">{rest.length} more</span>
+                            <span className="hidden group-open:inline">hide</span>
+                          </summary>
+                          <ul className="mt-2 space-y-1.5">
+                            {rest.map((line, index) => (
+                              <li
+                                key={index}
+                                className="flex gap-2 text-[12.5px] leading-[1.6] text-[var(--d3-text-2)]"
+                              >
+                                <span
+                                  aria-hidden
+                                  className="mt-[0.62em] h-[4px] w-[4px] shrink-0 rounded-full"
+                                  style={{ background: hue }}
+                                />
+                                <span>{line}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      ) : null}
                     </article>
                   );
                 })}
