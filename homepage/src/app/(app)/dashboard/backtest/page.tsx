@@ -282,7 +282,7 @@ function EquityBlock({ equity, totalR }: { equity: number[]; totalR: number }) {
   return (
     <div className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--accent)_5%,transparent)] p-4">
       <Sparkline points={equity} tone={totalR >= 0 ? "bull" : "bear"} className="h-24" />
-      <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] tabular-nums text-[var(--d3-text-3)]">
+      <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums text-[var(--d3-text-3)]">
         <span>start 0.00R</span>
         <span>
           peak <span className="text-[var(--d3-text-2)]">{signed(peak)}</span> · trough{" "}
@@ -299,7 +299,7 @@ function EquityBlock({ equity, totalR }: { equity: number[]; totalR: number }) {
 function Fact({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
     <div className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3 py-2">
-      <p className="d3-label text-[10px] tracking-[0.12em]">{label}</p>
+      <p className="d3-label text-[11px] tracking-[0.12em]">{label}</p>
       <p className="mt-1 font-mono text-[12.5px] leading-snug tabular-nums" style={{ color: tone ?? "var(--d3-text)" }}>
         {value}
       </p>
@@ -312,7 +312,7 @@ function OutcomeChip({ label, pct, tone: override }: { label: string; pct: numbe
   const tone = override ?? (label.startsWith("TP") ? "var(--bull)" : "var(--bear)");
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[10.5px] tracking-[0.06em] uppercase"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[11px] tracking-[0.06em] uppercase"
       style={{
         color: tone,
         borderColor: `color-mix(in srgb, ${tone} 38%, transparent)`,
@@ -408,13 +408,13 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
 
         {outcomes && (outcomes.tp2_rate !== null || outcomes.sl_rate !== null || outcomes.stop_rate !== null) ? (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--d3-line)] pt-3">
-            <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">Outcome split</span>
+            <span className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">Outcome split</span>
             <OutcomeChip label="TP2 hit" pct={outcomes.tp2_rate} />
             <OutcomeChip label="TP1 → BE" pct={outcomes.tp1_then_be_rate} tone="var(--bull)" />
             <OutcomeChip label="Stopped" pct={outcomes.sl_rate ?? outcomes.stop_rate} />
             <OutcomeChip label="Timed out" pct={outcomes.timed_out_rate} tone="var(--d3-text-3)" />
             {typeof outcomes.tp1_rate === "number" ? (
-              <span className="ml-auto font-mono text-[10.5px] text-[var(--d3-text-3)]" title="TP1 reached at least once (includes TP2 and TP1-then-break-even)">
+              <span className="ml-auto font-mono text-[11px] text-[var(--d3-text-3)]" title="TP1 reached at least once (includes TP2 and TP1-then-break-even)">
                 TP1 reached {outcomes.tp1_rate}%
               </span>
             ) : null}
@@ -423,7 +423,7 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
 
         {sessions.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--d3-line)] pt-3">
-            <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">By session</span>
+            <span className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">By session</span>
             {sessions.map(([name, row]) => (
               <span key={name} className="font-mono text-[11px] text-[var(--d3-text-2)]">
                 {name.replace("_", " ")}{" "}
@@ -450,7 +450,7 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
       {result.recent.length ? (
         <Panel>
           <SectionTitle
-            right={<span className="font-mono text-[10.5px] text-[var(--d3-text-3)]">last {result.recent.length}</span>}
+            right={<span className="font-mono text-[11px] text-[var(--d3-text-3)]">last {result.recent.length}</span>}
           >
             Setups graded
           </SectionTitle>
@@ -459,7 +459,7 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
               <thead className="text-[var(--d3-text-3)]">
                 <tr className="border-b border-[var(--d3-line)]">
                   {["bar", "side", "found", "entry", "stop", "target", "state", "R"].map((head) => (
-                    <th key={head} className="py-1.5 pr-3 text-[10px] tracking-[0.12em] uppercase">
+                    <th key={head} className="py-1.5 pr-3 text-[11px] tracking-[0.12em] uppercase">
                       {head}
                     </th>
                   ))}
@@ -485,7 +485,7 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
                       </td>
                       <td className="py-1.5 pr-3">
                         <span
-                          className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] font-mono text-[10px] tracking-[0.08em] uppercase"
+                          className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] font-mono text-[11px] tracking-[0.08em] uppercase"
                           style={{
                             color: buy ? "var(--bull)" : "var(--bear)",
                             borderColor: buy
@@ -496,7 +496,7 @@ function StrategyReport({ result }: { result: StrategyBacktestResult }) {
                           {buy ? "▲" : "▼"} {trade.side}
                         </span>
                       </td>
-                      <td className="py-1.5 pr-3 text-[10.5px] tracking-[0.04em] text-[var(--d3-text-3)] uppercase">
+                      <td className="py-1.5 pr-3 text-[11px] tracking-[0.04em] text-[var(--d3-text-3)] uppercase">
                         {trade.status ? `${trade.status.toLowerCase()}${typeof trade.confidence === "number" ? ` ${Math.round(trade.confidence * 100)}%` : ""}` : "—"}
                       </td>
                       <td className="py-1.5 pr-3 tabular-nums">{fmtPrice(trade.entry, digits)}</td>
@@ -621,7 +621,7 @@ function RuleReport({ result }: { result: BacktestResult }) {
 
         {sides.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--d3-line)] pt-3">
-            <span className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">By side</span>
+            <span className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">By side</span>
             {sides.map(([name, row]) => (
               <span key={name} className="font-mono text-[11px] text-[var(--d3-text-2)]">
                 {name}{" "}
@@ -652,7 +652,7 @@ function RuleReport({ result }: { result: BacktestResult }) {
             ))}
           </ul>
         ) : null}
-        <p className="mt-2 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+        <p className="mt-2 font-mono text-[11px] text-[var(--d3-text-3)]">
           {result.symbol} · pip {digits}-digit quote · prices are entries/stops on provider history
         </p>
       </Panel>

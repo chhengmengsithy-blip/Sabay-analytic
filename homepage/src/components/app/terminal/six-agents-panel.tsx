@@ -74,17 +74,17 @@ function AgentCard({ agent }: { agent: SixAgentOutcome["technical"]["agent"] }) 
       <p className="mt-1.5 line-clamp-2 min-h-[2lh] font-mono text-[11px] leading-relaxed text-[#8d99a6]" title={tidy(agent.summary)}>
         {tidy(agent.summary) || "No report."}
       </p>
-      <p className="mt-1.5 font-mono text-[10px] tracking-[0.08em] text-[#667484]">
+      <p className="mt-1.5 font-mono text-[11px] tracking-[0.08em] text-[#667484]">
         {agent.confidence > 0 ? `${Math.round(agent.confidence * 100)}% · ` : ""}
         {Math.round(agent.elapsed_ms)}ms
         {agent.error ? <span style={{ color: CORAL }}> · failed</span> : null}
       </p>
       {agent.error ? (
-        <p className="mt-0.5 line-clamp-2 font-mono text-[10px] leading-relaxed" style={{ color: CORAL }}>
+        <p className="mt-0.5 line-clamp-2 font-mono text-[11px] leading-relaxed" style={{ color: CORAL }}>
           {agent.error}
         </p>
       ) : agent.missing.length ? (
-        <p className="mt-0.5 font-mono text-[10px] text-[#e8c79a]">missing {agent.missing.length} item{agent.missing.length === 1 ? "" : "s"}</p>
+        <p className="mt-0.5 font-mono text-[11px] text-[#e8c79a]">missing {agent.missing.length} item{agent.missing.length === 1 ? "" : "s"}</p>
       ) : null}
     </div>
   );
@@ -124,7 +124,7 @@ function Consensus({
         <span className="w-px bg-white/[0.25]" />
         <span style={{ width: `${(bearish / total) * 100}%`, background: CORAL, opacity: 0.85 }} />
       </div>
-      <div className="mt-1 flex items-baseline justify-between font-mono text-[10px] tabular-nums">
+      <div className="mt-1 flex items-baseline justify-between font-mono text-[11px] tabular-nums">
         <span style={{ color: JADE }}>{bullish} bullish</span>
         <span style={{ color: CORAL }}>{bearish} bearish</span>
       </div>
@@ -252,7 +252,7 @@ export function SixAgentsPanel({
               <p className="font-display text-[20px] leading-none font-extrabold tracking-[-0.02em]" style={{ color: accent }}>
                 {final.decision.replace(/_/g, " ")}
               </p>
-              <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">
+              <p className="mt-1 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">
                 {data.symbol} · {data.timeframe} · {data.status}
               </p>
             </div>
@@ -261,7 +261,7 @@ export function SixAgentsPanel({
             <p className="font-display text-[18px] leading-none font-extrabold tabular-nums" style={{ color: accent }}>
               {final.confidence > 0 ? `${Math.round(final.confidence * 100)}%` : "—"}
             </p>
-            <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">{final.setup_type || "no setup"}</p>
+            <p className="mt-1 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">{final.setup_type || "no setup"}</p>
           </div>
         </div>
 
@@ -281,7 +281,7 @@ export function SixAgentsPanel({
                 className="rounded-lg border border-white/[0.07] bg-[#10151c] px-1.5 py-1"
                 style={{ borderTopColor: tone as string, borderTopWidth: 2 }}
               >
-                <p className="font-mono text-[9px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
+                <p className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
                 <p className="mt-0.5 font-mono text-[11px] font-semibold tabular-nums" style={{ color: tone as string }}>
                   {value === null || value === undefined ? "—" : fmtPrice(Number(value), digits)}
                 </p>
@@ -339,7 +339,7 @@ export function SixAgentsPanel({
         <div className="flex items-center gap-2">
           <span className="font-mono text-[11px] tracking-[0.14em] text-[#8d99a6] uppercase">Risk gate</span>
           <span
-            className="rounded-full px-2 py-[1px] font-mono text-[10px] tracking-[0.1em] uppercase"
+            className="rounded-full px-2 py-[1px] font-mono text-[11px] tracking-[0.1em] uppercase"
             style={{
               color: risk.status === "APPROVED" ? JADE : risk.status === "REJECTED" ? CORAL : risk.status === "CONDITIONAL" ? AMBER : "#9aa6b5",
               background: risk.status === "APPROVED" ? "rgba(14,203,129,0.10)" : risk.status === "REJECTED" ? "rgba(246,70,93,0.10)" : risk.status === "CONDITIONAL" ? "rgba(255,159,67,0.10)" : "rgba(255,255,255,0.05)",
@@ -373,18 +373,18 @@ export function SixAgentsPanel({
       {final.missing_agents.length || final.models_used.length ? (
         <div className="px-3 pt-1">
           {final.missing_agents.length ? (
-            <p className="font-mono text-[10px] leading-relaxed text-[#e8c79a]">
+            <p className="font-mono text-[11px] leading-relaxed text-[#e8c79a]">
               missing reports: {tidy(final.missing_agents.join(", "))}
             </p>
           ) : null}
           {final.models_used.length ? (
-            <p className="mt-0.5 font-mono text-[10px] text-[#667484]">models: {final.models_used.join(", ")}</p>
+            <p className="mt-0.5 font-mono text-[11px] text-[#667484]">models: {final.models_used.join(", ")}</p>
           ) : null}
         </div>
       ) : null}
 
       <div className="mt-2 border-t border-white/[0.06] px-3 pt-2">
-        <p className="font-mono text-[10px] leading-relaxed text-[#667484]">
+        <p className="font-mono text-[11px] leading-relaxed text-[#667484]">
           {buy ? <CheckCircle2 className="mr-1 inline h-2.5 w-2.5" style={{ color: JADE }} /> : null}
           Six independent reads; the final agent prices the trade only when the risk gate allows it. Analysis, not advice.
         </p>

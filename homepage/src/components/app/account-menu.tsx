@@ -102,7 +102,7 @@ export function AccountMenu({
               <p className="truncate font-mono text-[11px] text-[#c2c9d2]" title={email}>
                 {email}
               </p>
-              <p className="mt-0.5 font-mono text-[10px] tracking-[0.14em] text-[#f0b90b] uppercase">{plan} plan</p>
+              <p className="mt-0.5 font-mono text-[11px] tracking-[0.14em] text-[#f0b90b] uppercase">{plan} plan</p>
             </div>
           </div>
 

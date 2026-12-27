@@ -105,7 +105,7 @@ export function AnalyzerRun({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.16em] text-[var(--accent)] uppercase">
+              <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.16em] text-[var(--accent)] uppercase">
                 <span className="relative flex h-1.5 w-1.5" aria-hidden>
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-60" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
@@ -120,7 +120,7 @@ export function AnalyzerRun({
               <div className="font-mono text-[18px] leading-none font-semibold tabular-nums text-[var(--d3-text)]">
                 {clock(elapsedMs)}
               </div>
-              <div className="mt-1 font-mono text-[9.5px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+              <div className="mt-1 font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
                 elapsed
               </div>
             </div>
@@ -168,7 +168,7 @@ export function AnalyzerRun({
                 ) : isCurrent ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <span className="font-mono text-[10px]">{index + 1}</span>
+                  <span className="font-mono text-[11px]">{index + 1}</span>
                 )}
               </span>
               <div className="analyzer-timeline-body">
@@ -185,11 +185,11 @@ export function AnalyzerRun({
                   {step.label}
                 </span>
                 {chip ? (
-                  <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--d3-jade)_25%,transparent)] bg-[var(--d3-jade-soft)] px-2 py-[1px] font-mono text-[10px] text-[var(--d3-jade)]">
+                  <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--d3-jade)_25%,transparent)] bg-[var(--d3-jade-soft)] px-2 py-[1px] font-mono text-[11px] text-[var(--d3-jade)]">
                     {chip}
                   </span>
                 ) : null}
-                <span className="w-10 shrink-0 text-right font-mono text-[10.5px] tabular-nums text-[var(--d3-text-3)]">
+                <span className="w-10 shrink-0 text-right font-mono text-[11px] tabular-nums text-[var(--d3-text-3)]">
                   {isDone ? (took ?? "done") : isCurrent ? "now" : ""}
                 </span>
               </div>

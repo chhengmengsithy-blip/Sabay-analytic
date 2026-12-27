@@ -70,7 +70,7 @@ export function ScanPanel({
             <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#f0b90b]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[10px] tracking-[0.16em] text-[#f0b90b] uppercase">Analysis in progress</p>
+            <p className="font-mono text-[11px] tracking-[0.16em] text-[#f0b90b] uppercase">Analysis in progress</p>
             <p className="mt-0.5 truncate font-mono text-[11px] text-[#8d99a6]">
               {symbol} · {timeframe}
             </p>
@@ -117,10 +117,10 @@ export function ScanPanel({
                   >
                     {step.label}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] leading-snug text-[#6f7a8d]">{step.note}</p>
+                  <p className="mt-0.5 font-mono text-[11px] leading-snug text-[#6f7a8d]">{step.note}</p>
                 </div>
                 {running ? (
-                  <span className="mt-0.5 shrink-0 rounded-full bg-[#f0b90b]/10 px-1.5 py-[1px] font-mono text-[9px] tracking-[0.1em] text-[#fbd34d] uppercase">
+                  <span className="mt-0.5 shrink-0 rounded-full bg-[#f0b90b]/10 px-1.5 py-[1px] font-mono text-[11px] tracking-[0.1em] text-[#fbd34d] uppercase">
                     now
                   </span>
                 ) : null}
@@ -130,7 +130,7 @@ export function ScanPanel({
         </div>
       </div>
 
-      <p className="border-t border-white/[0.07] bg-white/[0.015] px-3.5 py-2 font-mono text-[10px] leading-relaxed text-[#7c8794]">
+      <p className="border-t border-white/[0.07] bg-white/[0.015] px-3.5 py-2 font-mono text-[11px] leading-relaxed text-[#7c8794]">
         The signal is published when every stage finishes.
       </p>
     </div>

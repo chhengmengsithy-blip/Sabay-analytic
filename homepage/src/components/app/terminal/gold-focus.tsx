@@ -97,7 +97,7 @@ export function GoldFocus({
                   : `${row.timeframe} plan only${row.grade ? ` · grade ${row.grade}` : ""}`)
               }
               className={cn(
-                "rounded px-1.5 py-[2px] text-[10.5px] tabular-nums transition-colors",
+                "rounded px-1.5 py-[2px] text-[11px] tabular-nums transition-colors",
                 active
                   ? "bg-[#f2f5f9]/[0.12] text-[#f2f5f9]"
                   : "text-[#8d99a6] hover:bg-[#f2f5f9]/[0.06] hover:text-[#d5dbd1]",

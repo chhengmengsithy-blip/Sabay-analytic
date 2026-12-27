@@ -60,7 +60,7 @@ function CardHead({
 function DeltaChip({ delta }: { delta: number }) {
   if (delta === 0) {
     return (
-      <span className="inline-flex items-center rounded-full border border-[var(--d3-line-2)] px-1.5 py-[2px] font-mono text-[10.5px] text-[var(--d3-text-3)]">
+      <span className="inline-flex items-center rounded-full border border-[var(--d3-line-2)] px-1.5 py-[2px] font-mono text-[11px] text-[var(--d3-text-3)]">
         flat vs prior week
       </span>
     );
@@ -70,7 +70,7 @@ function DeltaChip({ delta }: { delta: number }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-1.5 py-[2px] font-mono text-[10.5px] tabular-nums",
+        "inline-flex items-center gap-1 rounded-full border px-1.5 py-[2px] font-mono text-[11px] tabular-nums",
         up
           ? "border-[var(--bull)]/35 bg-[var(--bull-soft)] text-[var(--bull)]"
           : "border-[var(--bear)]/35 bg-[var(--bear-soft)] text-[var(--bear)]",
@@ -128,7 +128,7 @@ export function MiniBars({
           );
         })}
       </div>
-      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+      <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
         <span>{shortDay(points[0]?.label ?? "")}</span>
         <span>today</span>
       </div>
@@ -249,7 +249,7 @@ export function PulseBand({ data }: { data: AdminOverview }) {
           <CardHead icon={Users} label="Traders" />
           <div className="mt-3 flex items-end gap-2.5">
             <p className="d3-num text-[2.1rem] leading-none">{data.users}</p>
-            <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-[var(--bull)]/35 bg-[var(--bull-soft)] px-1.5 py-[2px] font-mono text-[10.5px] text-[var(--bull)]">
+            <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-[var(--bull)]/35 bg-[var(--bull-soft)] px-1.5 py-[2px] font-mono text-[11px] text-[var(--bull)]">
               <TrendingUp className="h-3 w-3" /> +{data.new_traders_7d} · 7d
             </span>
           </div>
@@ -264,7 +264,7 @@ export function PulseBand({ data }: { data: AdminOverview }) {
             <Meter value={data.active_today} max={data.users} tone="jade" />
           </div>
           <div className="mt-auto border-t border-[var(--d3-line)] pt-4">
-            <p className="d3-label mb-2.5 text-[10.5px]">Plan mix</p>
+            <p className="d3-label mb-2.5 text-[11px]">Plan mix</p>
             <PlanMix byPlan={data.by_plan} total={data.users} />
           </div>
         </Panel>
@@ -347,7 +347,7 @@ export function PulseBand({ data }: { data: AdminOverview }) {
             <div className="mt-2.5 space-y-1">
               {revenueByPlan.map(([plan, amount]) => (
                 <div key={plan} className="flex items-center gap-2">
-                  <span className="w-12 shrink-0 font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+                  <span className="w-12 shrink-0 font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
                     {plan}
                   </span>
                   <span className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--d3-line)]">

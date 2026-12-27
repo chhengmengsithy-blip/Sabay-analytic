@@ -20,7 +20,7 @@ function UsagePill({ label, used, limit, tone }: { label: string; used: number; 
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface)] px-2 py-1 font-mono text-[10.5px] tabular-nums"
+      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface)] px-2 py-1 font-mono text-[11px] tabular-nums"
       title={`${label}: ${used}/${limit >= 999 ? "∞" : limit}`}
     >
       <span className="tracking-[0.08em] text-[var(--d3-text-3)] uppercase">{label}</span>
@@ -44,7 +44,7 @@ function StatusChip({ status }: { status: AdminCreditRequest["status"] }) {
         : "var(--accent)";
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] uppercase"
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] uppercase"
       style={{
         color: tone,
         borderColor: `color-mix(in srgb, ${tone} 42%, transparent)`,
@@ -124,14 +124,14 @@ function RequestCard({
               <span className="truncate text-[13.5px] font-medium text-[var(--d3-text)]">{row.user.name}</span>
             )}
             <span
-              className="rounded-full border px-1.5 py-[1px] font-mono text-[9.5px] tracking-[0.06em] uppercase"
+              className="rounded-full border px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] uppercase"
               style={{ color: meta.color, borderColor: `color-mix(in srgb, ${meta.color} 40%, transparent)` }}
             >
               {meta.label}
             </span>
             {row.user.last_ip ? (
               <span
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--d3-line)] px-1.5 py-[1px] font-mono text-[10px] text-[var(--d3-text-3)]"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--d3-line)] px-1.5 py-[1px] font-mono text-[11px] text-[var(--d3-text-3)]"
                 title={`Last sign-in IP${row.user.last_seen_at ? ` · ${gmt7Stamp(row.user.last_seen_at)}` : ""}`}
               >
                 <Globe className="h-2.5 w-2.5" /> {row.user.last_ip}
@@ -144,7 +144,7 @@ function RequestCard({
           <span className="inline-flex items-center gap-1 font-display text-[18px] leading-none font-bold tabular-nums text-[var(--accent)]">
             <Sparkles className="h-3.5 w-3.5" />+{row.amount}
           </span>
-          <span className="font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+          <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
             AI credits · {relativeTime(row.created_at)}
           </span>
         </div>
@@ -159,7 +159,7 @@ function RequestCard({
         <UsagePill label="ANA" used={row.usage.analyzer} limit={row.usage.analyzer_limit} tone="var(--accent)" />
         <UsagePill label="CRD" used={row.usage.credits} limit={row.usage.credits_limit} tone="var(--info)" />
         {row.usage.credits_bonus > 0 ? (
-          <span className="rounded-md border border-[var(--bull)]/35 bg-[var(--bull-soft)] px-2 py-1 font-mono text-[10px] text-[var(--bull)]">
+          <span className="rounded-md border border-[var(--bull)]/35 bg-[var(--bull-soft)] px-2 py-1 font-mono text-[11px] text-[var(--bull)]">
             +{row.usage.credits_bonus} today
           </span>
         ) : null}
@@ -167,7 +167,7 @@ function RequestCard({
 
       {pending ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--d3-line)] pt-3">
-          <label className="flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+          <label className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--d3-text-3)]">
             grant
             <input
               type="number"
@@ -213,7 +213,7 @@ function RequestCard({
           ) : null}
           {row.admin_note ? <span className="italic text-[var(--d3-text-3)]">“{row.admin_note}”</span> : null}
           {row.decided_at ? (
-            <span className="ml-auto font-mono text-[10px] text-[var(--d3-text-3)]">{relativeTime(row.decided_at)}</span>
+            <span className="ml-auto font-mono text-[11px] text-[var(--d3-text-3)]">{relativeTime(row.decided_at)}</span>
           ) : null}
         </div>
       )}
@@ -267,7 +267,7 @@ export function CreditRequestsPanel({
             right={
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] font-mono text-[10.5px] tabular-nums uppercase",
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] font-mono text-[11px] tabular-nums uppercase",
                   pendingTotal > 0
                     ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--accent)]"
                     : "border-[var(--d3-line)] text-[var(--d3-text-3)]",

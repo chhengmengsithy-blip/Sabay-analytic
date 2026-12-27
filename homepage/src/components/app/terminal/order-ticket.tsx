@@ -160,7 +160,7 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
               {option}
               {/* Spelled out: a trader scanning the bar should not have to
                   translate BUY into long in their head. */}
-              <span className="ml-1 text-[10px] tracking-[0.06em] opacity-65">
+              <span className="ml-1 text-[11px] tracking-[0.06em] opacity-65">
                 {option === "BUY" ? "long" : "short"}
               </span>
             </button>

@@ -410,7 +410,7 @@ export default function ChartAnalyzerPage() {
                 "Publishes one priced plan, labelled by gate strength and audited.",
               ].map((line, index) => (
                 <li key={line} className="flex gap-2.5">
-                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--d3-text)_6%,transparent)] font-mono text-[10px] text-[var(--d3-text-2)]">
+                  <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--d3-text)_6%,transparent)] font-mono text-[11px] text-[var(--d3-text-2)]">
                     {index + 1}
                   </span>
                   <span>{line}</span>
@@ -439,7 +439,7 @@ export default function ChartAnalyzerPage() {
               <section className="d3-card overflow-hidden">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--d3-line)] px-4 py-3 sm:px-5">
                   <div className="min-w-0">
-                    <p className="font-mono text-[10.5px] tracking-[0.16em] text-[var(--accent)] uppercase">Result</p>
+                    <p className="font-mono text-[11px] tracking-[0.16em] text-[var(--accent)] uppercase">Result</p>
                     <p className="mt-0.5 text-[14px] font-medium text-[var(--d3-text)]">
                       {result.symbol} · {result.timeframe}
                     </p>
@@ -450,7 +450,7 @@ export default function ChartAnalyzerPage() {
                     ) : (
                       <Badge tone="info">live bars</Badge>
                     )}
-                    <span className="font-mono text-[10.5px] text-[var(--d3-text-2)]">
+                    <span className="font-mono text-[11px] text-[var(--d3-text-2)]">
                       {result.image.candles_read
                         ? `${result.image.candles_read} candles transcribed`
                         : result.snapshot?.bars
@@ -545,7 +545,7 @@ export default function ChartAnalyzerPage() {
                   ["3", "Review", "Levels, evidence, caveats"],
                 ].map(([step, label, note]) => (
                   <div key={step} className="bg-[var(--d3-surface-2)] px-3 py-3 text-left">
-                    <span className="font-mono text-[10px] text-[var(--accent)]">{step}</span>
+                    <span className="font-mono text-[11px] text-[var(--accent)]">{step}</span>
                     <p className="mt-1 text-[12.5px] font-medium text-[var(--d3-text)]">{label}</p>
                     <p className="mt-0.5 text-[11px] leading-snug text-[var(--d3-text-3)]">{note}</p>
                   </div>

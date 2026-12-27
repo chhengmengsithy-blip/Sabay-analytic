@@ -61,7 +61,7 @@ function Section({
             page's h1 skipped a level for anyone navigating by heading. */}
         <h2 className="font-mono text-[11px] tracking-[0.16em] text-[#9aa6b5] uppercase">{title}</h2>
         {count !== undefined ? (
-          <span className="ml-auto rounded-full border border-white/[0.09] bg-white/[0.03] px-1.5 py-[1px] font-mono text-[10px] tabular-nums text-[#8d99a6]">
+          <span className="ml-auto rounded-full border border-white/[0.09] bg-white/[0.03] px-1.5 py-[1px] font-mono text-[11px] tabular-nums text-[#8d99a6]">
             {count}
           </span>
         ) : null}
@@ -133,7 +133,7 @@ function ReasonDigest({ data }: { data: Reasoning }) {
       <div className="flex items-center gap-2">
         <GitBranch className="h-3.5 w-3.5 text-[#f0b90b]" aria-hidden />
         <h2 className="font-mono text-[11px] tracking-[0.16em] text-[#9aa6b5] uppercase">Why this read</h2>
-        <span className="ml-auto font-mono text-[10px] text-[#7c8794]">
+        <span className="ml-auto font-mono text-[11px] text-[#7c8794]">
           {reasons.length} {reasons.length === 1 ? "reason" : "reasons"}
         </span>
       </div>
@@ -143,7 +143,7 @@ function ReasonDigest({ data }: { data: Reasoning }) {
             <li key={`${index}-${text}`} className="flex gap-2.5 rounded-lg bg-white/[0.025] px-2.5 py-2">
               <span
                 aria-hidden
-                className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md bg-[#f0b90b]/[0.12] font-mono text-[10px] font-semibold text-[#fbd34d]"
+                className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md bg-[#f0b90b]/[0.12] font-mono text-[11px] font-semibold text-[#fbd34d]"
               >
                 {index + 1}
               </span>
@@ -269,7 +269,7 @@ export function ReasoningPanel({
               <Target className="h-3 w-3 text-[#f0b90b]" />
               <span className="font-mono text-[11px] tracking-[0.16em] text-[#9aa6b5] uppercase">Final decision</span>
             </div>
-            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-1.5 py-[1px] font-mono text-[10px] tabular-nums text-[#9aa6b5]">
+            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-1.5 py-[1px] font-mono text-[11px] tabular-nums text-[#9aa6b5]">
               score {d.score > 0 ? "+" : ""}
               {d.score.toFixed(1)}
             </span>
@@ -299,7 +299,7 @@ export function ReasoningPanel({
                 >
                   {d.direction}
                 </p>
-                <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">
+                <p className="mt-1 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">
                   {noTrade ? "waiting is the position" : buy ? "long bias" : "short bias"}
                 </p>
               </div>
@@ -311,7 +311,7 @@ export function ReasoningPanel({
               >
                 {d.confidence}%
               </p>
-              <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">confidence</p>
+              <p className="mt-1 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">confidence</p>
             </div>
           </div>
 
@@ -341,7 +341,7 @@ export function ReasoningPanel({
                   className="rounded-lg border border-white/[0.07] bg-[#10151c] px-1.5 py-1.5"
                   style={{ borderTopColor: c as string, borderTopWidth: 2 }}
                 >
-                  <p className="font-mono text-[9px] tracking-[0.12em] text-[#7c8794] uppercase">{k}</p>
+                  <p className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">{k}</p>
                   <p className="mt-0.5 font-mono text-[11px] font-semibold tabular-nums" style={{ color: c }}>
                     {v}
                   </p>
@@ -371,7 +371,7 @@ export function ReasoningPanel({
             </span>
             <span
               className={cn(
-                "rounded-full border px-2 py-[1px] font-mono text-[10px] tracking-[0.1em] uppercase",
+                "rounded-full border px-2 py-[1px] font-mono text-[11px] tracking-[0.1em] uppercase",
                 data.confluence.passed
                   ? "border-[#0ecb81]/35 bg-[#0ecb81]/[0.08] text-[#25dca0]"
                   : "border-[#ff9f43]/35 bg-[#ff9f43]/[0.08] text-[#ff9f43]",
@@ -388,7 +388,7 @@ export function ReasoningPanel({
                   key={check.name}
                   title={check.detail}
                   className={cn(
-                    "flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10px]",
+                    "flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[11px]",
                     check.met
                       ? "border-[#0ecb81]/25 bg-[#0ecb81]/[0.06] text-[#7fe8c4]"
                       : "border-[#f6465d]/25 bg-[#f6465d]/[0.05] text-[#ffa8b0] line-through decoration-[#f6465d]/60",
@@ -461,12 +461,12 @@ export function ReasoningPanel({
           tone={data.strategy.status === "success" ? "good" : "warn"}
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] text-[#ccd3db] uppercase">
+            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[11px] tracking-[0.1em] text-[#ccd3db] uppercase">
               {data.strategy.status}
             </span>
             {data.strategy.bias ? (
               <span
-                className="rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] uppercase"
+                className="rounded-full border px-2 py-[2px] font-mono text-[11px] tracking-[0.1em] uppercase"
                 style={{
                   color: data.strategy.bias === "BUY" ? JADE : CORAL,
                   borderColor: data.strategy.bias === "BUY" ? "rgba(14,203,129,0.35)" : "rgba(246,70,93,0.35)",
@@ -525,7 +525,7 @@ export function ReasoningPanel({
               {Math.round(ai.confidence * 100)}%
             </span>
           </div>
-          <p className="font-mono text-[10px] tracking-[0.08em] text-[#667484]">
+          <p className="font-mono text-[11px] tracking-[0.08em] text-[#667484]">
             {ai.context.engines_run} engines · {ai.elapsed_ms}ms{ai.provider ? ` · ${ai.provider}` : ""}
           </p>
 
@@ -537,14 +537,14 @@ export function ReasoningPanel({
 
           {ai.context.news.items.length ? (
             <div className="mt-2">
-              <p className="font-mono text-[10px] tracking-[0.12em] text-[#667484] uppercase">Headlines it weighed</p>
+              <p className="font-mono text-[11px] tracking-[0.12em] text-[#667484] uppercase">Headlines it weighed</p>
               <ul className="mt-1 space-y-[3px]">
                 {ai.context.news.items.slice(0, 3).map((item) => (
                   <li key={item.title} className="flex items-baseline gap-1.5 font-mono text-[11px] leading-relaxed">
                     <span className="min-w-0 flex-1 truncate text-[#9aa6b5]" title={item.title}>
                       {item.title.length > 76 ? `${item.title.slice(0, 76)}…` : item.title}
                     </span>
-                    <span className="shrink-0 rounded-full bg-white/[0.05] px-1.5 py-[1px] font-mono text-[9px] tracking-[0.06em] text-[#7c8794]">
+                    <span className="shrink-0 rounded-full bg-white/[0.05] px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] text-[#7c8794]">
                       {item.source} · {item.age_minutes}m
                     </span>
                   </li>
@@ -592,7 +592,7 @@ export function ReasoningPanel({
             />
           </div>
           {data.ict.raw.swing_high ? (
-            <p className="mt-1.5 font-mono text-[10px] text-[#7c8794]">
+            <p className="mt-1.5 font-mono text-[11px] text-[#7c8794]">
               swing {fmtPrice(data.ict.raw.swing_low ?? 0, digits)} – {fmtPrice(data.ict.raw.swing_high, digits)}
             </p>
           ) : null}
@@ -613,14 +613,14 @@ export function ReasoningPanel({
                   background: up ? "rgba(14,203,129,0.06)" : down ? "rgba(246,70,93,0.06)" : "rgba(255,255,255,0.02)",
                 }}
               >
-                <p className="font-mono text-[10px] tracking-[0.1em] text-[#9aa6b5] uppercase">{m.timeframe}</p>
+                <p className="font-mono text-[11px] tracking-[0.1em] text-[#9aa6b5] uppercase">{m.timeframe}</p>
                 <p
                   className="mt-0.5 font-mono text-[12px] font-semibold"
                   style={{ color: up ? JADE : down ? CORAL : "#9aa6b5" }}
                 >
                   {up ? "▲" : down ? "▼" : "•"} {m.state === "NEUTRAL" ? "FLAT" : m.state}
                 </p>
-                <p className="mt-0.5 truncate font-mono text-[10px] text-[#7c8794]" title={m.value}>
+                <p className="mt-0.5 truncate font-mono text-[11px] text-[#7c8794]" title={m.value}>
                   {m.value}
                 </p>
               </div>

@@ -55,7 +55,7 @@ export function PlanGrid({ data }: { data: AdminOverview }) {
               </div>
               <div className="shrink-0 text-right">
                 <p className="d3-num text-[1.5rem] leading-none">${price}</p>
-                <p className="mt-1 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+                <p className="mt-1 font-mono text-[11px] text-[var(--d3-text-3)]">
                   {price > 0 ? (yearly ? `per month · or $${yearly}/yr` : "per month") : "free forever"}
                 </p>
               </div>
@@ -69,7 +69,7 @@ export function PlanGrid({ data }: { data: AdminOverview }) {
                 { label: "chat credits", value: cap(plan.chat_credits_per_day, 9999) },
               ].map((item) => (
                 <div key={item.label} className="rounded-[var(--d3-r-sm)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-2.5 py-2">
-                  <dt className="d3-label text-[10px] tracking-[0.08em] whitespace-nowrap">{item.label}</dt>
+                  <dt className="d3-label text-[11px] tracking-[0.08em] whitespace-nowrap">{item.label}</dt>
                   <dd className="mt-1 font-mono text-[13.5px] tabular-nums text-[var(--d3-text)]">{item.value}</dd>
                 </div>
               ))}

@@ -96,7 +96,7 @@ export function CreditRequestPanel({ onRequested }: { onRequested?: () => void }
                 <p className="font-mono text-[12px] tabular-nums text-[var(--d3-text)]">
                   {credits.used} / {credits.limit >= 999 ? "∞" : credits.limit} used
                 </p>
-                <p className="font-mono text-[10px] text-[var(--d3-text-3)]">
+                <p className="font-mono text-[11px] text-[var(--d3-text-3)]">
                   {credits.bonus ? `includes +${credits.bonus} granted today` : "plan allowance today"}
                 </p>
               </div>
@@ -125,14 +125,14 @@ export function CreditRequestPanel({ onRequested }: { onRequested?: () => void }
             </p>
             <p className="mt-0.5 text-[12px] leading-snug text-[var(--d3-text-2)]">{pending.reason}</p>
           </div>
-          <span className="rounded-full border border-[var(--accent)]/40 px-2 py-1 font-mono text-[10px] tracking-[0.08em] text-[var(--accent)] uppercase">
+          <span className="rounded-full border border-[var(--accent)]/40 px-2 py-1 font-mono text-[11px] tracking-[0.08em] text-[var(--accent)] uppercase">
             waiting for staff
           </span>
         </div>
       ) : (
         <div className="space-y-3 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-3.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[10.5px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+            <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
               credits needed
             </span>
             {PRESETS.map((value) => (
@@ -151,7 +151,7 @@ export function CreditRequestPanel({ onRequested }: { onRequested?: () => void }
                 +{value}
               </button>
             ))}
-            <label className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+            <label className="ml-auto flex items-center gap-1.5 font-mono text-[11px] text-[var(--d3-text-3)]">
               custom
               <input
                 type="number"
@@ -188,7 +188,7 @@ export function CreditRequestPanel({ onRequested }: { onRequested?: () => void }
 
       {data && data.requests.length > 0 ? (
         <div className="space-y-1.5">
-          <p className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">Your requests</p>
+          <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">Your requests</p>
           <ul className="space-y-1.5">
             {data.requests.slice(0, 5).map((row) => {
               const tone = statusTone(row.status);
@@ -198,7 +198,7 @@ export function CreditRequestPanel({ onRequested }: { onRequested?: () => void }
                   className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3 py-2 text-[12.5px]"
                 >
                   <span
-                    className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] font-mono text-[9.5px] tracking-[0.06em] uppercase"
+                    className="inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] uppercase"
                     style={{ color: tone, borderColor: `color-mix(in srgb, ${tone} 40%, transparent)` }}
                   >
                     {row.status === "pending" ? <Clock className="h-2.5 w-2.5" /> : row.status === "approved" ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
@@ -209,7 +209,7 @@ export function CreditRequestPanel({ onRequested }: { onRequested?: () => void }
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--d3-text-2)]">{row.reason}</span>
                   {row.admin_note ? (
-                    <span className="truncate font-mono text-[10.5px] text-[var(--d3-text-3)]" title={row.admin_note}>
+                    <span className="truncate font-mono text-[11px] text-[var(--d3-text-3)]" title={row.admin_note}>
                       note: {row.admin_note}
                     </span>
                   ) : null}

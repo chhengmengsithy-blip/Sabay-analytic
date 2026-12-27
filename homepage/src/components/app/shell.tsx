@@ -197,7 +197,7 @@ export function DeskShell({
                 <span className="font-display text-[14.5px] font-extrabold tracking-[0.005em] text-[#f2f5f9]">
                   SABAY
                 </span>
-                <span className="mt-[5px] font-mono text-[9.5px] font-medium tracking-[0.3em] text-[#f0b90b]/90 uppercase">
+                <span className="mt-[5px] font-mono text-[11px] font-medium tracking-[0.3em] text-[#f0b90b]/90 uppercase">
                   Analytics
                 </span>
               </span>
@@ -434,7 +434,7 @@ export function DeskShell({
                 )}
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                <span className="whitespace-nowrap text-[10px] leading-none font-medium">{item.label}</span>
+                <span className="whitespace-nowrap text-[11px] leading-none font-medium">{item.label}</span>
                 {active ? <span aria-hidden className="absolute top-0 h-[2px] w-5 rounded-full bg-[var(--accent)]" /> : null}
               </Link>
             );

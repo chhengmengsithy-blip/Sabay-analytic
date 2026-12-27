@@ -60,7 +60,7 @@ function Pill({
   return (
     <span
       title={title}
-      className="inline-flex items-center gap-1 rounded border px-1.5 py-[1px] font-mono text-[10px] leading-[1.5] tracking-[0.05em] uppercase"
+      className="inline-flex items-center gap-1 rounded border px-1.5 py-[1px] font-mono text-[11px] leading-[1.5] tracking-[0.05em] uppercase"
       style={{
         color: tone,
         borderColor: `color-mix(in srgb, ${tone} 38%, transparent)`,
@@ -86,7 +86,7 @@ function Sheet({
   return (
     <section className="rounded-md border border-[#f2f5f9]/[0.08] bg-[#10151c]/70 p-2.5">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.14em] text-[#7c8794] uppercase">
+        <h3 className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">
           <Icon className="h-3 w-3" />
           {title}
         </h3>
@@ -100,7 +100,7 @@ function Sheet({
 function KV({ label, value, tone, nowrap = false }: { label: string; value: ReactNode; tone?: string; nowrap?: boolean }) {
   return (
     <div className="min-w-0 rounded border border-[#f2f5f9]/[0.06] bg-[#141a26]/60 px-2 py-1.5">
-      <p className="font-mono text-[9px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
+      <p className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">{label}</p>
       <p
         className={cn("mt-0.5 font-mono text-[11.5px] leading-snug", nowrap ? "whitespace-nowrap tabular-nums" : "truncate")}
         style={{ color: tone ?? "#d5dbd1" }}
@@ -134,11 +134,11 @@ function VoteBar({ vote }: { vote: number | undefined }) {
 
 function bulletList(items: string[], max: number, tone: string): ReactNode {
   const shown = items.filter(Boolean).slice(0, max);
-  if (!shown.length) return <p className="font-mono text-[10.5px] text-[#7c8794]">—</p>;
+  if (!shown.length) return <p className="font-mono text-[11px] text-[#7c8794]">—</p>;
   return (
     <ul className="space-y-1">
       {shown.map((item) => (
-        <li key={item} className="flex gap-1.5 font-mono text-[10.5px] leading-relaxed" style={{ color: tone }}>
+        <li key={item} className="flex gap-1.5 font-mono text-[11px] leading-relaxed" style={{ color: tone }}>
           <span aria-hidden className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-current opacity-70" />
           <span className="min-w-0 text-[#c2c9d2]" title={item}>
             {item}
@@ -151,12 +151,12 @@ function bulletList(items: string[], max: number, tone: string): ReactNode {
 
 function EvidenceRows({ rows, max }: { rows: Evidence[]; max: number }) {
   const shown = rows.filter(Boolean).slice(0, max);
-  if (!shown.length) return <p className="font-mono text-[10.5px] text-[#7c8794]">—</p>;
+  if (!shown.length) return <p className="font-mono text-[11px] text-[#7c8794]">—</p>;
   return (
     <ul className="space-y-1">
       {shown.map((row) => (
         <li key={`${row.label}-${row.state}`} className="flex items-center gap-2" title={row.note ?? undefined}>
-          <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] text-[#c2c9d2]">
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#c2c9d2]">
             <span className="text-[#8d99a6]">{tidy(row.label)}</span> {tidy(row.state)}
           </span>
           <VoteBar vote={row.vote} />
@@ -219,15 +219,15 @@ export function SignalBrief({
           />
         </div>
         {setup?.trigger_note ? (
-          <p className="mt-2 line-clamp-2 font-mono text-[10.5px] leading-relaxed text-[#9aa6b5]" title={setup.trigger_note}>
+          <p className="mt-2 line-clamp-2 font-mono text-[11px] leading-relaxed text-[#9aa6b5]" title={setup.trigger_note}>
             {tidy(setup.trigger_note)}
           </p>
         ) : null}
         {d.tier_label ? (
-          <p className="mt-1 font-mono text-[10px] text-[#7c8794]">{tidy(d.tier_label)}</p>
+          <p className="mt-1 font-mono text-[11px] text-[#7c8794]">{tidy(d.tier_label)}</p>
         ) : null}
         {d.warnings && d.warnings.length > 0 ? (
-          <p className="mt-2 flex items-start gap-1.5 rounded border border-[#f0b90b]/20 bg-[#f0b90b]/[0.05] px-2 py-1.5 font-mono text-[10px] leading-relaxed text-[#e8c79a]" title={d.warnings.join(" ")}>
+          <p className="mt-2 flex items-start gap-1.5 rounded border border-[#f0b90b]/20 bg-[#f0b90b]/[0.05] px-2 py-1.5 font-mono text-[11px] leading-relaxed text-[#e8c79a]" title={d.warnings.join(" ")}>
             <AlertTriangle className="mt-[1px] h-3 w-3 shrink-0" style={{ color: WARN }} />
             <span className="line-clamp-2">{tidy(d.warnings[0])}</span>
           </p>
@@ -256,28 +256,28 @@ export function SignalBrief({
                   <X className="mt-[1px] h-3 w-3 shrink-0" style={{ color: WARN }} />
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="font-mono text-[10.5px] text-[#d5dbd1]">{tidy(check.name)}</span>
-                  <span className="ml-1 block truncate font-mono text-[9.5px] text-[#7c8794]">{tidy(check.detail)}</span>
+                  <span className="font-mono text-[11px] text-[#d5dbd1]">{tidy(check.name)}</span>
+                  <span className="ml-1 block truncate font-mono text-[11px] text-[#7c8794]">{tidy(check.detail)}</span>
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="font-mono text-[10.5px] text-[#7c8794]">No confluence checklist on this read.</p>
+          <p className="font-mono text-[11px] text-[#7c8794]">No confluence checklist on this read.</p>
         )}
 
         {audit ? (
           <div className="mt-2 border-t border-[#f2f5f9]/[0.07] pt-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#7c8794] uppercase">Level audit</span>
+              <span className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Level audit</span>
               {audit.ok === true ? <Pill tone={BULL}>levels ok</Pill> : audit.ok === false ? <Pill tone={BEAR}>levels refused</Pill> : <Pill tone="#9aa6b5">skipped</Pill>}
             </div>
             {audit.failed.length > 0 ? (
-              <p className="mt-1 font-mono text-[10px] leading-relaxed" style={{ color: BEAR }}>
+              <p className="mt-1 font-mono text-[11px] leading-relaxed" style={{ color: BEAR }}>
                 {audit.failed.join(" · ")}
               </p>
             ) : (
-              <p className="mt-1 truncate font-mono text-[10px] text-[#7c8794]" title={audit.checks.filter((c) => c.ok).map((c) => c.name).join(" · ")}>
+              <p className="mt-1 truncate font-mono text-[11px] text-[#7c8794]" title={audit.checks.filter((c) => c.ok).map((c) => c.name).join(" · ")}>
                 {audit.checks.filter((c) => c.ok).map((c) => c.name).join(" · ") || "no checks"}
               </p>
             )}
@@ -286,7 +286,7 @@ export function SignalBrief({
 
         {reasoning.conflicts.filter(Boolean).length > 0 ? (
           <div className="mt-2 border-t border-[#f2f5f9]/[0.07] pt-2">
-            <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#7c8794] uppercase">Conflicts</span>
+            <span className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Conflicts</span>
             <div className="mt-1">{bulletList(reasoning.conflicts, 2, WARN)}</div>
           </div>
         ) : null}
@@ -303,7 +303,7 @@ export function SignalBrief({
         }
       >
         {noTrade ? (
-          <p className="font-mono text-[10.5px] leading-relaxed text-[#9aa6b5]">
+          <p className="font-mono text-[11px] leading-relaxed text-[#9aa6b5]">
             No priced levels on this read — the engine refused a setup rather than quoting one.
           </p>
         ) : (
@@ -330,7 +330,7 @@ export function SignalBrief({
               />
             </div>
             <div className="mt-2 border-t border-[#f2f5f9]/[0.07] pt-2">
-              <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#7c8794] uppercase">Voided if</span>
+              <span className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Voided if</span>
               <div className="mt-1">{bulletList(reasoning.invalidation, 3, WARN)}</div>
             </div>
           </>
@@ -360,14 +360,14 @@ export function SignalBrief({
               </Pill>
               {typeof htf.rsi === "number" ? <Pill tone={GOLD}>RSI {htf.rsi.toFixed(1)}</Pill> : null}
               {htf.levels ? (
-                <span className="font-mono text-[10px] text-[#8d99a6]">
+                <span className="font-mono text-[11px] text-[#8d99a6]">
                   S <span className="text-[#c2c9d2]">{fmtPrice(htf.levels.support, digits)}</span> · R{" "}
                   <span className="text-[#c2c9d2]">{fmtPrice(htf.levels.resistance, digits)}</span>
                 </span>
               ) : null}
             </div>
             {htf.summary ? (
-              <p className="mt-1.5 line-clamp-2 font-mono text-[10.5px] leading-relaxed text-[#9aa6b5]" title={htf.summary}>
+              <p className="mt-1.5 line-clamp-2 font-mono text-[11px] leading-relaxed text-[#9aa6b5]" title={htf.summary}>
                 {tidy(htf.summary)}
               </p>
             ) : null}
@@ -376,12 +376,12 @@ export function SignalBrief({
 
         {reasoning.mtf.length > 0 ? (
           <div className="mb-2">
-            <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#7c8794] uppercase">Timeframes · {tidy(reasoning.mtf_bias) || "—"}</span>
+            <span className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Timeframes · {tidy(reasoning.mtf_bias) || "—"}</span>
             <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1">
               {reasoning.mtf.slice(0, 4).map((row) => (
                 <div key={row.timeframe} className="flex items-center gap-1.5" title={row.note ?? undefined}>
-                  <span className="w-7 shrink-0 font-mono text-[10px] text-[#8d99a6]">{row.timeframe}</span>
-                  <span className="w-8 shrink-0 font-mono text-[10px]" style={{ color: toneForSide(row.state) }}>
+                  <span className="w-7 shrink-0 font-mono text-[11px] text-[#8d99a6]">{row.timeframe}</span>
+                  <span className="w-8 shrink-0 font-mono text-[11px]" style={{ color: toneForSide(row.state) }}>
                     {row.state === "BUY" ? "BUY" : row.state === "SELL" ? "SELL" : tidy(row.state)}
                   </span>
                   <VoteBar vote={row.vote} />
@@ -393,7 +393,7 @@ export function SignalBrief({
 
         {ict ? (
           <div className="border-t border-[#f2f5f9]/[0.07] pt-2">
-            <span className="font-mono text-[9.5px] tracking-[0.12em] text-[#7c8794] uppercase">Structure</span>
+            <span className="font-mono text-[11px] tracking-[0.12em] text-[#7c8794] uppercase">Structure</span>
             <div className="mt-1 flex flex-wrap items-center gap-1">
               {ict.bos ? <Pill tone={toneForSide(ict.bos)}>{tidy(ict.bos)}</Pill> : null}
               {ict.zone ? <Pill tone={GOLD}>{tidy(ict.zone)}</Pill> : null}
@@ -406,14 +406,14 @@ export function SignalBrief({
               ) : null}
             </div>
             {ict.liquidity_sweep ? (
-              <p className="mt-1 truncate font-mono text-[10px] text-[#8d99a6]" title={ict.liquidity_sweep}>
+              <p className="mt-1 truncate font-mono text-[11px] text-[#8d99a6]" title={ict.liquidity_sweep}>
                 sweep · {tidy(ict.liquidity_sweep)}
               </p>
             ) : null}
           </div>
         ) : null}
 
-        <p className="mt-2 truncate border-t border-[#f2f5f9]/[0.07] pt-1.5 font-mono text-[9.5px] text-[#6f7a6d]" title={reasoning.sources.timeframes.join(" · ")}>
+        <p className="mt-2 truncate border-t border-[#f2f5f9]/[0.07] pt-1.5 font-mono text-[11px] text-[#6f7a6d]" title={reasoning.sources.timeframes.join(" · ")}>
           {reasoning.sources.provider} · {reasoning.sources.timeframes.join("/")} ·{" "}
           {reasoning.freshness?.age_minutes !== null && reasoning.freshness?.age_minutes !== undefined
             ? `age ${reasoning.freshness.age_minutes.toFixed(0)}m`

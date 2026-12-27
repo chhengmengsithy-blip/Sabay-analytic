@@ -106,7 +106,7 @@ export default function SubscriptionPage() {
             <GiftIcon className="h-[22px] w-[22px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className={cn(s.giftEyebrow, "font-mono text-[10.5px] tracking-[0.16em] uppercase")}>
+            <p className={cn(s.giftEyebrow, "font-mono text-[11px] tracking-[0.16em] uppercase")}>
               Seasonal offer
             </p>
             <p className="mt-0.5 text-[14px] leading-snug font-medium text-[var(--text-1)]">

@@ -123,7 +123,7 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
                     key={gain}
                     className="rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3 py-3 transition-colors hover:border-[var(--d3-line-2)]"
                   >
-                    <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.16em] text-[var(--d3-gold)] uppercase">
+                    <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.16em] text-[var(--d3-gold)] uppercase">
                       <Check className="h-3 w-3" aria-hidden />
                       0{index + 1}
                     </span>
@@ -153,7 +153,7 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
             <aside className="flex flex-col gap-4 rounded-2xl border border-[var(--d3-line)] bg-[var(--d3-surface)] p-4">
               <div className="flex flex-col items-center gap-2 text-center">
                 <Emblem icon={Lock} />
-                <p className="font-mono text-[10px] tracking-[0.18em] text-[var(--d3-text-3)] uppercase">opens with</p>
+                <p className="font-mono text-[11px] tracking-[0.18em] text-[var(--d3-text-3)] uppercase">opens with</p>
                 <p className="font-display text-[18px] leading-none font-extrabold tracking-[-0.02em] text-[var(--d3-text)]">
                   Pro <span className="text-[13px] font-semibold text-[var(--d3-gold)]">$25</span>
                   <span className="text-[11px] font-normal text-[var(--d3-text-3)]">/mo</span>
@@ -182,7 +182,7 @@ export function LockedSurface({ feature, compact = false }: { feature: PlanFeatu
                 })}
               </ol>
 
-              <p className="font-mono text-[10px] leading-relaxed tracking-[0.05em] text-[var(--d3-text-3)] uppercase">
+              <p className="font-mono text-[11px] leading-relaxed tracking-[0.05em] text-[var(--d3-text-3)] uppercase">
                 Same engines, same risk checks — a plan only opens the desk.
               </p>
             </aside>

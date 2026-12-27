@@ -585,7 +585,7 @@ function EventRow({
               {row.label}
             </span>
             <span
-              className="rounded bg-[#f6465d]/15 px-1.5 py-[1px] font-mono text-[10px] font-semibold tracking-[0.12em] text-[#f78a92] uppercase"
+              className="rounded bg-[#f6465d]/15 px-1.5 py-[1px] font-mono text-[11px] font-semibold tracking-[0.12em] text-[#f78a92] uppercase"
               title="High-impact release"
             >
               high
@@ -644,7 +644,7 @@ function EventRow({
                 className="rounded-lg border border-white/[0.07] bg-[var(--d3-surface-2)] px-2.5 py-1.5"
                 style={{ borderTopColor: edge, borderTopWidth: 2 }}
               >
-                <p className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">{label}</p>
+                <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">{label}</p>
                 <p className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums" style={{ color: edge }}>
                   {value}
                 </p>

@@ -106,9 +106,9 @@ function SessionClock({ now }: { now: Date | null }) {
         <p className="text-right leading-none">
           <span className="block font-mono text-[20px] font-semibold tracking-[0.01em] tabular-nums text-[var(--d3-text)]">
             {clockUtc(now)}
-            <span className="ml-1.5 font-mono text-[10px] font-normal tracking-[0.14em] text-[var(--d3-text-3)]">UTC</span>
+            <span className="ml-1.5 font-mono text-[11px] font-normal tracking-[0.14em] text-[var(--d3-text-3)]">UTC</span>
           </span>
-          <span className="mt-1.5 block font-mono text-[10.5px] text-[var(--d3-text-3)]">{clockLocal(now)}</span>
+          <span className="mt-1.5 block font-mono text-[11px] text-[var(--d3-text-3)]">{clockLocal(now)}</span>
         </p>
       </div>
 
@@ -130,7 +130,7 @@ function SessionClock({ now }: { now: Date | null }) {
                   <span className="block truncate text-[13px] leading-tight font-medium text-[var(--d3-text)]">
                     {venue.name}
                   </span>
-                  <span className="mt-0.5 hidden truncate font-mono text-[10px] leading-none text-[var(--d3-text-3)] sm:block">
+                  <span className="mt-0.5 hidden truncate font-mono text-[11px] leading-none text-[var(--d3-text-3)] sm:block">
                     {venue.pairs}
                   </span>
                 </span>
@@ -159,7 +159,7 @@ function SessionClock({ now }: { now: Date | null }) {
 
               <span
                 className={cn(
-                  "w-[3.4rem] shrink-0 text-right font-mono text-[10.5px] tracking-[0.08em] uppercase",
+                  "w-[3.4rem] shrink-0 text-right font-mono text-[11px] tracking-[0.08em] uppercase",
                   open ? "text-[var(--d3-text-2)]" : "text-[var(--d3-text-3)]",
                 )}
               >
@@ -172,7 +172,7 @@ function SessionClock({ now }: { now: Date | null }) {
         {/* The scale under the strips says which clock they are on. */}
         <div aria-hidden className="flex items-center gap-3 pt-0.5">
           <span className="w-[6.75rem] shrink-0 sm:w-[8.25rem]" />
-          <span className="flex flex-1 justify-between font-mono text-[9.5px] tracking-[0.08em] text-[var(--d3-text-3)]">
+          <span className="flex flex-1 justify-between font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)]">
             <span>00</span>
             <span>06</span>
             <span>12</span>
@@ -183,7 +183,7 @@ function SessionClock({ now }: { now: Date | null }) {
         </div>
       </div>
 
-      <p className="mt-auto font-mono text-[10.5px] text-[var(--d3-text-3)]">venue hours · UTC</p>
+      <p className="mt-auto font-mono text-[11px] text-[var(--d3-text-3)]">venue hours · UTC</p>
     </div>
   );
 }
@@ -226,13 +226,13 @@ function NextEvent({ board, now }: { board: HighImpactBoard | null; now: Date | 
                 {event.symbols.slice(0, 6).map((symbol) => (
                   <span
                     key={symbol}
-                    className="rounded-[4px] border border-[var(--d3-line)] px-1.5 py-[1px] font-mono text-[10px] leading-[1.5] text-[var(--d3-text-3)]"
+                    className="rounded-[4px] border border-[var(--d3-line)] px-1.5 py-[1px] font-mono text-[11px] leading-[1.5] text-[var(--d3-text-3)]"
                   >
                     {symbol}
                   </span>
                 ))}
                 {event.symbols.length > 6 ? (
-                  <span className="px-1 py-[1px] font-mono text-[10px] text-[var(--d3-text-3)]">
+                  <span className="px-1 py-[1px] font-mono text-[11px] text-[var(--d3-text-3)]">
                     +{event.symbols.length - 6}
                   </span>
                 ) : null}
@@ -296,6 +296,9 @@ function NextEvent({ board, now }: { board: HighImpactBoard | null; now: Date | 
 /* ── cell: your day ────────────────────────────────────────────────── */
 
 function QuotaRow({ label, used, limit, left }: { label: string; used: number; limit: number; left: number }) {
+  // 100000 is the column's "no ceiling" sentinel: printing it as a real quota
+  // is worse than printing an infinity sign.
+  const unlimited = limit >= 10_000;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
@@ -306,12 +309,15 @@ function QuotaRow({ label, used, limit, left }: { label: string; used: number; l
           ) : (
             <>
               {used.toLocaleString("en-US")}
-              <span className="text-[var(--d3-text-3)]"> / {limit.toLocaleString("en-US")}</span>
+              <span className="text-[var(--d3-text-3)]">
+                {" / "}
+                {unlimited ? "∞" : limit.toLocaleString("en-US")}
+              </span>
             </>
           )}
         </span>
       </div>
-      {limit > 0 ? (
+      {limit > 0 && !unlimited ? (
         <div className="mt-2">
           <Meter value={used} max={limit} tone={left === 0 ? "bear" : "gold"} />
         </div>
@@ -327,7 +333,7 @@ function YourDay({ me }: { me: Me | null }) {
       <div className="flex items-center justify-between gap-3">
         <p className="d3-label text-[11px]">Your day</p>
         {plan ? (
-          <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-[2px] font-mono text-[10px] font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">
+          <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2 py-[2px] font-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--accent)] uppercase">
             {plan}
           </span>
         ) : null}

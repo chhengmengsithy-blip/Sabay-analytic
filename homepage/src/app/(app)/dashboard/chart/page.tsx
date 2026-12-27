@@ -456,7 +456,7 @@ export default function ChartPage() {
                   {row ? fmtPrice(row.price, row.digits ?? item.digits) : "—"}
                 </span>
                 {row ? (
-                  <span className="font-mono text-[10.5px] tabular-nums" style={{ color: up ? C.up : C.down }}>
+                  <span className="font-mono text-[11px] tabular-nums" style={{ color: up ? C.up : C.down }}>
                     {fmtChange(row.change_pct)}
                   </span>
                 ) : null}
@@ -471,7 +471,7 @@ export default function ChartPage() {
         className="hidden shrink-0 flex-col md:flex"
         style={{ width: 178, backgroundColor: C.panel, borderRight: `1px solid ${C.line}` }}
       >
-        <div className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em]" style={{ color: C.faint }}>
+        <div className="px-3 py-2 font-mono text-[11px] uppercase tracking-[0.18em]" style={{ color: C.faint }}>
           markets
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -495,7 +495,7 @@ export default function ChartPage() {
                   <span className="block truncate font-mono text-[12px]" style={{ color: active ? C.text : C.body }}>
                     {item.id}
                   </span>
-                  <span className="block truncate font-mono text-[10px]" style={{ color: C.faint }}>
+                  <span className="block truncate font-mono text-[11px]" style={{ color: C.faint }}>
                     {item.label}
                   </span>
                 </span>
@@ -513,7 +513,7 @@ export default function ChartPage() {
                     </span>
                   </span>
                   <span
-                    className="block font-mono text-[10px] tabular-nums"
+                    className="block font-mono text-[11px] tabular-nums"
                     style={{ color: row ? (up ? C.up : C.down) : C.faint }}
                   >
                     {row ? fmtChange(change) : "—"}
@@ -549,7 +549,7 @@ export default function ChartPage() {
               </span>
               {currentScan?.watchlist ? (
                 <span
-                  className="font-mono text-[10px]"
+                  className="font-mono text-[11px]"
                   style={{ color: C.gold }}
                   title="Setups that passed geometry checks but sit below the publication floor — developing, never signals"
                 >
@@ -558,7 +558,7 @@ export default function ChartPage() {
               ) : null}
               {plan && plan.symbol === symbol && plan.timeframe === timeframe && trade ? (
                 <span
-                  className="font-mono text-[10px] tracking-[0.04em] uppercase"
+                  className="font-mono text-[11px] tracking-[0.04em] uppercase"
                   style={{ color: plan.trade_ready ? C.up : C.gold }}
                   title={plan.tier_label ?? plan.tier ?? "shared structural plan"}
                 >
@@ -577,7 +577,7 @@ export default function ChartPage() {
 
           <div className="ml-auto flex items-center gap-2">
             <span
-              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em]"
+              className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em]"
               style={{ color: C.faint }}
             >
               <span
@@ -597,7 +597,7 @@ export default function ChartPage() {
                   setTimeframe(elsewhere[0].timeframe);
                 }}
                 title={`Open the strongest pair the desk has a setup on${elsewhere[0].grade ? ` (grade ${elsewhere[0].grade})` : ""}`}
-                className="rounded-lg px-2 py-[3px] font-mono text-[10px] tracking-[0.06em] uppercase"
+                className="rounded-lg px-2 py-[3px] font-mono text-[11px] tracking-[0.06em] uppercase"
                 style={{ border: `1px solid rgba(217,190,134,0.45)`, color: C.gold }}
               >
                 {elsewhere.length} setup{elsewhere.length > 1 ? "s" : ""} · {elsewhere[0].symbol}{" "}

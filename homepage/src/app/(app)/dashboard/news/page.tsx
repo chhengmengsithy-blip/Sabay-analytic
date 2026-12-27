@@ -246,7 +246,7 @@ export default function NewsPage() {
                           style={{ borderLeftColor: edge }}
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.1em] text-[var(--d3-text-2)] uppercase">
+                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-2)] uppercase">
                               {item.tag}
                             </span>
                             {mode === "breaking" && breaking ? <Badge tone="bear">breaking</Badge> : null}

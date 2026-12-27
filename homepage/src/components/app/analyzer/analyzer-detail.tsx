@@ -73,7 +73,7 @@ function Chip({
   return (
     <span
       title={title}
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.06em] whitespace-nowrap uppercase"
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[11px] tracking-[0.06em] whitespace-nowrap uppercase"
       style={{
         color: solid ? "var(--ink-solid-on)" : tone,
         borderColor: solid ? "transparent" : tint(tone, 36),
@@ -107,7 +107,7 @@ function Card({
       )}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+        <h3 className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
           {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
           {title}
         </h3>
@@ -131,7 +131,7 @@ function KV({
 }) {
   return (
     <div className="min-w-0 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-2.5 py-2">
-      <p className="d3-label text-[9.5px] tracking-[0.1em]">{label}</p>
+      <p className="d3-label text-[11px] tracking-[0.1em]">{label}</p>
       <p
         className={cn("mt-1 font-mono leading-snug break-words", compact ? "text-[11px]" : "text-[12px]")}
         style={{ color: tone ?? "var(--d3-text)" }}
@@ -204,7 +204,7 @@ function AgentShell({
           <span className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--d3-line)]">
             <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: tone }} />
           </span>
-          <span className="font-mono text-[10px] tabular-nums text-[var(--d3-text-3)]">{pct}%</span>
+          <span className="font-mono text-[11px] tabular-nums text-[var(--d3-text-3)]">{pct}%</span>
         </div>
       ) : null}
 
@@ -216,7 +216,7 @@ function AgentShell({
 
       {hasDetails ? (
         <details className="group mt-2 border-t border-[var(--d3-line)] pt-1.5">
-          <summary className="cursor-pointer list-none font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase transition-colors select-none hover:text-[var(--d3-text)]">
+          <summary className="cursor-pointer list-none font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase transition-colors select-none hover:text-[var(--d3-text)]">
             <span className="group-open:hidden">+ details</span>
             <span className="hidden group-open:inline">− hide details</span>
           </summary>
@@ -226,7 +226,7 @@ function AgentShell({
 
       {missing && missing.length > 0 ? (
         <details className="mt-1.5">
-          <summary className="cursor-pointer list-none font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase select-none hover:text-[var(--d3-text)]">
+          <summary className="cursor-pointer list-none font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase select-none hover:text-[var(--d3-text)]">
             could not see · {missing.length}
           </summary>
           <ul className="mt-1.5 space-y-1">
@@ -244,7 +244,7 @@ function AgentShell({
 
 function MiniLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-2 mb-1 font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase first:mt-0">
+    <p className="mt-2 mb-1 font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase first:mt-0">
       {children}
     </p>
   );
@@ -389,7 +389,7 @@ export function AgentsBoard({ agents }: { agents: SixAgentOutcome | null }) {
                         <span className="min-w-0 truncate text-[var(--d3-text-2)]" title={event.title}>
                           {event.title}
                         </span>
-                        <span className="shrink-0 font-mono text-[10px] text-[var(--d3-text-3)]">
+                        <span className="shrink-0 font-mono text-[11px] text-[var(--d3-text-3)]">
                           {event.in_minutes <= 0 ? "now" : `${event.in_minutes}m`}
                         </span>
                       </li>
@@ -525,11 +525,11 @@ export function HtfCard({ htf }: { htf: ChartResult["htf"] }) {
           </div>
           {pct !== null ? (
             <div className="mt-2 flex items-center gap-2">
-              <span className="font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">confidence</span>
+              <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">confidence</span>
               <span className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--d3-line)]">
                 <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: tone }} />
               </span>
-              <span className="font-mono text-[10.5px] tabular-nums text-[var(--d3-text-2)]">{pct}%</span>
+              <span className="font-mono text-[11px] tabular-nums text-[var(--d3-text-2)]">{pct}%</span>
             </div>
           ) : null}
           {htf.summary ? (
@@ -611,7 +611,7 @@ export function CounterCard({ counter }: { counter: ChartResult["counter"] }) {
       <div className="space-y-2.5">
         {groups.map((group) => (
           <div key={group.label}>
-            <p className="font-mono text-[10px] tracking-[0.1em] uppercase" style={{ color: group.tone }}>
+            <p className="font-mono text-[11px] tracking-[0.1em] uppercase" style={{ color: group.tone }}>
               {group.label}
             </p>
             <ul className="mt-1 space-y-1">
@@ -714,7 +714,7 @@ export function VisionCard({
                     )}
                     <span className="truncate capitalize">{tidy(check.level)}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-[10.5px] text-[var(--d3-text-3)]" title={check.note}>
+                  <span className="shrink-0 font-mono text-[11px] text-[var(--d3-text-3)]" title={check.note}>
                     {check.quoted !== null && check.quoted !== undefined
                       ? `${fmtPrice(check.quoted, 2)} vs ${check.measured !== null && check.measured !== undefined ? fmtPrice(check.measured, 2) : "—"}`
                       : tidy(check.status)}
@@ -751,7 +751,7 @@ export function CandidatesCard({ candidates }: { candidates: ChartResult["candid
               {["Order", "Entry", "Stop", "TP 1", "TP 2", "TP 3", "TP 4", "TP 5", "R:R", "Distance", "Verdict"].map((head) => (
                 <th
                   key={head}
-                  className="px-3 py-2 font-mono text-[9.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase"
+                  className="px-3 py-2 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase"
                 >
                   {head}
                 </th>
@@ -800,7 +800,7 @@ export function CandidatesCard({ candidates }: { candidates: ChartResult["candid
                       </span>
                     ) : (
                       <span
-                        className="inline-flex max-w-[210px] items-center gap-1 font-mono text-[10.5px] text-[var(--d3-text-3)]"
+                        className="inline-flex max-w-[210px] items-center gap-1 font-mono text-[11px] text-[var(--d3-text-3)]"
                         title={row.blockers.join(" · ")}
                       >
                         <TriangleAlert className="h-3 w-3 shrink-0" style={{ color: WARN }} />
@@ -866,7 +866,7 @@ export function MarketCard({
       ) : null}
 
       {dataQuality ? (
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--d3-text-3)]">
           {typeof dataQuality.age_minutes === "number" ? <span>age {dataQuality.age_minutes}m</span> : null}
           <span>{dataQuality.closed_bars_only ? "closed bars only" : "forming bars included"}</span>
           {dataQuality.fingerprint ? <span>fingerprint {dataQuality.fingerprint}</span> : null}
@@ -895,7 +895,7 @@ export function MarketCard({
                 {kind} {count}
               </Chip>
             ))}
-            <span className="ml-auto font-mono text-[10px] text-[var(--d3-text-3)]">{evidenceSummary.total} total</span>
+            <span className="ml-auto font-mono text-[11px] text-[var(--d3-text-3)]">{evidenceSummary.total} total</span>
           </div>
         </div>
       ) : null}
@@ -910,7 +910,7 @@ export function MarketCard({
                   <Check className="h-2.5 w-2.5" />
                 </span>
                 <span className="text-[var(--d3-text-2)]">{stage.name}</span>
-                <span className="ml-auto font-mono text-[10px] tracking-[0.06em] uppercase" style={{ color: stage.status === "done" ? BULL : WARN }}>
+                <span className="ml-auto font-mono text-[11px] tracking-[0.06em] uppercase" style={{ color: stage.status === "done" ? BULL : WARN }}>
                   {index + 1}. {tidy(stage.status)}
                 </span>
               </li>
@@ -919,7 +919,7 @@ export function MarketCard({
         </div>
       ) : null}
 
-      <p className="mt-3 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+      <p className="mt-3 font-mono text-[11px] text-[var(--d3-text-3)]">
         {checked}
         {usage ? ` · analyzer reads left ${usage.analyzer.left}` : ""}
       </p>

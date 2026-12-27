@@ -77,11 +77,11 @@ function UsageLine({
   const pct = unlimited || max <= 0 ? 0 : Math.min(100, (value / max) * 100);
   return (
     <div className="flex items-center gap-1.5">
-      <span className="w-[30px] shrink-0 font-mono text-[10px] tracking-[0.06em] text-[var(--d3-text-2)]">{label}</span>
+      <span className="w-[30px] shrink-0 font-mono text-[11px] tracking-[0.06em] text-[var(--d3-text-2)]">{label}</span>
       <span className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-[var(--d3-line)]">
         <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
       </span>
-      <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-[var(--d3-text-2)]">
+      <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--d3-text-2)]">
         {value}
         <span className="text-[var(--d3-text-3)]">/{unlimited ? "∞" : max}</span>
       </span>
@@ -209,7 +209,7 @@ export default function AdminPage() {
           <div>
             <SectionTitle
               right={
-                <span className="hidden items-center gap-1.5 font-mono text-[10.5px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase sm:inline-flex">
+                <span className="hidden items-center gap-1.5 font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase sm:inline-flex">
                   <Users className="h-3.5 w-3.5 text-[var(--accent)]" />
                   {users.data ? `${users.data.total} accounts` : "…"}
                 </span>
@@ -311,7 +311,7 @@ export default function AdminPage() {
                           <th
                             key={head || "open"}
                             className={cn(
-                              "px-3 py-2.5 font-mono text-[10px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase",
+                              "px-3 py-2.5 font-mono text-[11px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase",
                               index >= 6 && "text-right",
                             )}
                           >
@@ -386,7 +386,7 @@ export default function AdminPage() {
                                           onClick={() =>
                                             void patch(row.id, { email_verified: true }, "Email verified", row.email)
                                           }
-                                          className="inline-flex items-center gap-1 rounded-full border border-[var(--warn)]/40 px-1.5 py-[1px] font-mono text-[10px] tracking-[0.06em] text-[var(--warn)] uppercase transition-colors hover:border-[var(--warn)]/70"
+                                          className="inline-flex items-center gap-1 rounded-full border border-[var(--warn)]/40 px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] text-[var(--warn)] uppercase transition-colors hover:border-[var(--warn)]/70"
                                         >
                                           unverified · verify
                                         </button>
@@ -394,7 +394,7 @@ export default function AdminPage() {
                                       {row.two_factor_enabled ? (
                                         <span
                                           title="Two-factor sign-in enabled"
-                                          className="rounded-full border border-[var(--bull)]/35 bg-[var(--bull-soft)] px-1.5 py-[1px] font-mono text-[10px] tracking-[0.06em] text-[var(--bull)] uppercase"
+                                          className="rounded-full border border-[var(--bull)]/35 bg-[var(--bull-soft)] px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] text-[var(--bull)] uppercase"
                                         >
                                           2FA
                                         </span>
@@ -402,7 +402,7 @@ export default function AdminPage() {
                                       {row.password_weak ? (
                                         <span
                                           title="Stored password fails the current registration policy"
-                                          className="rounded-full border border-[var(--bear)]/40 bg-[var(--bear-soft)] px-1.5 py-[1px] font-mono text-[10px] tracking-[0.06em] text-[var(--bear)] uppercase"
+                                          className="rounded-full border border-[var(--bear)]/40 bg-[var(--bear-soft)] px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] text-[var(--bear)] uppercase"
                                         >
                                           weak pw
                                         </span>
@@ -509,7 +509,7 @@ export default function AdminPage() {
                                         ? `${longDay(new Date(row.plan_expires_at).toISOString().slice(0, 10))} — click to change`
                                         : "No expiry — click to set one"
                                     }
-                                    className="inline-flex items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[10.5px] tabular-nums transition-colors hover:brightness-125"
+                                    className="inline-flex items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[11px] tabular-nums transition-colors hover:brightness-125"
                                     style={{
                                       color: expiry.tone,
                                       borderColor: `color-mix(in srgb, ${expiry.tone} 38%, transparent)`,
@@ -531,7 +531,7 @@ export default function AdminPage() {
                                     <span className="block font-mono text-[11.5px] tabular-nums text-[var(--d3-text-2)]">
                                       {row.last_ip ?? row.signup_ip}
                                     </span>
-                                    <span className="block font-mono text-[10px] text-[var(--d3-text-3)]">
+                                    <span className="block font-mono text-[11px] text-[var(--d3-text-3)]">
                                       {row.last_seen_at ? relativeTime(row.last_seen_at) : row.signup_ip ? "signup" : ""}
                                     </span>
                                   </div>
@@ -566,7 +566,7 @@ export default function AdminPage() {
                                   }
                                   title={row.is_admin ? "Click to revoke staff access" : "Click to grant staff access"}
                                   className={cn(
-                                    "rounded-full border px-2.5 py-[3px] font-mono text-[10.5px] tracking-[0.1em] uppercase transition-colors",
+                                    "rounded-full border px-2.5 py-[3px] font-mono text-[11px] tracking-[0.1em] uppercase transition-colors",
                                     row.is_admin
                                       ? "border-[var(--violet)]/40 bg-[var(--violet-soft)] text-[var(--violet)]"
                                       : "border-[var(--d3-line)] text-[var(--d3-text-3)] hover:border-[var(--d3-line-2)] hover:text-[var(--d3-text)]",
@@ -581,7 +581,7 @@ export default function AdminPage() {
                                 <span className="block font-mono text-[11.5px] tabular-nums text-[var(--d3-text-2)]">
                                   {joinedLabel(row.created_at)}
                                 </span>
-                                <span className="block font-mono text-[10.5px] text-[var(--d3-text-3)]">
+                                <span className="block font-mono text-[11px] text-[var(--d3-text-3)]">
                                   {relativeTime(row.created_at)}
                                 </span>
                               </td>
@@ -652,7 +652,7 @@ export default function AdminPage() {
                   right={
                     <span
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10.5px] tabular-nums",
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[11px] tabular-nums",
                         data.expiring.length > 0
                           ? "border-[var(--warn)]/40 bg-[var(--warn-soft)] text-[var(--warn)]"
                           : "border-[var(--d3-line)] text-[var(--d3-text-3)]",
@@ -697,11 +697,11 @@ export default function AdminPage() {
                             />
                             <span className="min-w-0">
                               <span className="block truncate text-[13px] font-medium text-[var(--d3-text)]">{row.name}</span>
-                              <span className="block truncate font-mono text-[10.5px] text-[var(--d3-text-3)]">{row.email}</span>
+                              <span className="block truncate font-mono text-[11px] text-[var(--d3-text-3)]">{row.email}</span>
                             </span>
                           </button>
                           <span
-                            className="shrink-0 rounded-full border px-1.5 py-[1px] font-mono text-[9.5px] tracking-[0.06em] uppercase"
+                            className="shrink-0 rounded-full border px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] uppercase"
                             style={{
                               color: meta.color,
                               borderColor: `color-mix(in srgb, ${meta.color} 40%, transparent)`,
@@ -710,7 +710,7 @@ export default function AdminPage() {
                             {meta.label}
                           </span>
                           <span
-                            className="w-[52px] shrink-0 text-right font-mono text-[10.5px] tabular-nums text-[var(--warn)]"
+                            className="w-[52px] shrink-0 text-right font-mono text-[11px] tabular-nums text-[var(--warn)]"
                             title={longDay(new Date(row.plan_expires_at).toISOString().slice(0, 10))}
                           >
                             {days === null ? "—" : days <= 0 ? "today" : `${days}d left`}
@@ -723,7 +723,7 @@ export default function AdminPage() {
                                 () => undefined,
                               )
                             }
-                            className="shrink-0 rounded-md border border-[var(--d3-line-2)] px-2 py-1 font-mono text-[10.5px] text-[var(--d3-text-2)] transition-colors hover:border-[var(--accent)]/55 hover:text-[var(--accent)]"
+                            className="shrink-0 rounded-md border border-[var(--d3-line-2)] px-2 py-1 font-mono text-[11px] text-[var(--d3-text-2)] transition-colors hover:border-[var(--accent)]/55 hover:text-[var(--accent)]"
                           >
                             +7d
                           </button>

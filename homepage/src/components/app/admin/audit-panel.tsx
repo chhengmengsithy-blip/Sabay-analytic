@@ -111,7 +111,7 @@ export function AuditPanel({
     <Panel className="flex flex-col space-y-4">
       <SectionTitle
         right={
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
             <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent)]" />
             {events.length} events
           </span>
@@ -161,7 +161,7 @@ export function AuditPanel({
               {["When (GMT+7)", "Event", "Account", "Detail"].map((head) => (
                 <th
                   key={head}
-                  className="px-3 py-2 font-mono text-[10px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase"
+                  className="px-3 py-2 font-mono text-[11px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase"
                 >
                   {head}
                 </th>
@@ -191,7 +191,7 @@ export function AuditPanel({
                       <span className="block font-mono text-[11.5px] tabular-nums text-[var(--d3-text-2)]" title={gmt7Stamp(event.created_at)}>
                         {gmt7Stamp(event.created_at)}
                       </span>
-                      <span className="block font-mono text-[10.5px] text-[var(--d3-text-3)]">
+                      <span className="block font-mono text-[11px] text-[var(--d3-text-3)]">
                         {relativeTime(event.created_at)}
                       </span>
                     </td>
@@ -235,7 +235,7 @@ export function AuditPanel({
           </tbody>
         </table>
       </div>
-      <p className="font-mono text-[10.5px] tracking-[0.04em] text-[var(--d3-text-3)]">
+      <p className="font-mono text-[11px] tracking-[0.04em] text-[var(--d3-text-3)]">
         Showing {rows.length} of {events.length} events · newest first — scroll the list for older ones.
       </p>
     </Panel>

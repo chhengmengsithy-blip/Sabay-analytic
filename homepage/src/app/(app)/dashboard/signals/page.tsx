@@ -157,12 +157,12 @@ export default function SignalsPage() {
                             <span className="font-mono text-[15px] font-semibold text-[var(--d3-text)]">{row.symbol}</span>
                             <span className="font-mono text-[13px] text-[var(--d3-text-3)]">{row.timeframe}</span>
                             <Badge tone={buy ? "bull" : "bear"}>{row.direction}</Badge>
-                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
+                            <span className="rounded-full border border-white/[0.09] bg-white/[0.03] px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
                               {row.playbook}
                             </span>
                             {row.conviction === "High" ? (
                               <span
-                                className="rounded-full border px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] uppercase"
+                                className="rounded-full border px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] uppercase"
                                 style={{ color: "#fbd34d", borderColor: "rgba(251,211,77,0.35)" }}
                               >
                                 high conviction
@@ -173,17 +173,17 @@ export default function SignalsPage() {
                             {row.kind === "PLAN" ? <Badge tone="neutral">Plan</Badge> : null}
                             {row.kind === "RESTING" ? <Badge tone="info">Waiting</Badge> : null}
                             {row.grade ? (
-                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
+                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
                                 grade {row.grade}
                               </span>
                             ) : null}
                             {typeof row.strength === "number" ? (
-                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
+                              <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
                                 strength {Math.min(100, Math.round(row.strength <= 1 ? row.strength * 100 : row.strength))}%
                               </span>
                             ) : null}
                             {row.trade_ready === false ? (
-                              <span className="rounded-full border border-[#ff9f43]/35 px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[#e8c79a] uppercase">
+                              <span className="rounded-full border border-[#ff9f43]/35 px-2 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[#e8c79a] uppercase">
                                 plan only
                               </span>
                             ) : null}
@@ -199,7 +199,7 @@ export default function SignalsPage() {
                               background: outcome.color + "14",
                             }}
                           >
-                            <span className="font-mono text-[10px] tracking-[0.14em] uppercase" style={{ opacity: 0.85 }}>
+                            <span className="font-mono text-[11px] tracking-[0.14em] uppercase" style={{ opacity: 0.85 }}>
                               {outcome.label}
                             </span>
                             {outcome.r !== null && outcome.r !== undefined ? (
@@ -230,14 +230,16 @@ export default function SignalsPage() {
                                 : "—",
                               "text-[var(--d3-text-2)]",
                             ],
-                            ["State", row.state, "text-[var(--accent)]"],
+                            // The engine's enum is snake_case; printing it raw read
+                            // as a bug ("not_filled") rather than a plain word.
+                            ["State", String(row.state).replace(/_/g, " "), "text-[var(--accent)]"],
                           ].map(([label, value, tone]) => (
                             <div
                               key={label as string}
                               className="rounded-lg border border-white/[0.07] bg-[var(--d3-surface-2)] px-2.5 py-1.5"
                               style={{ borderTopWidth: 2, borderTopColor: "rgba(255,255,255,0.18)" }}
                             >
-                              <p className="font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">{label}</p>
+                              <p className="font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">{label}</p>
                               <p className={cn("mt-0.5 truncate font-mono text-[13px] font-semibold tabular-nums", tone as string)}>
                                 {value}
                               </p>

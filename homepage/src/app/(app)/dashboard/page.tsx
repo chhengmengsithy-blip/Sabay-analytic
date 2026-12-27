@@ -66,7 +66,7 @@ function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone 
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-[5px] border px-1.5 py-[2px] font-mono text-[10.5px] leading-none font-medium tracking-[0.06em] uppercase",
+        "inline-flex shrink-0 items-center rounded-[5px] border px-1.5 py-[2px] font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase",
         styles[tone],
       )}
     >
@@ -127,11 +127,11 @@ function QuoteCell({ quote, isMover }: { quote: LiveQuote; isMover: boolean }) {
           {quote.symbol}
         </span>
         {isMover ? (
-          <span className="ml-auto inline-flex items-center gap-1 font-mono text-[9.5px] tracking-[0.1em] text-[var(--accent)] uppercase">
+          <span className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] tracking-[0.1em] text-[var(--accent)] uppercase">
             <Flame aria-hidden className="h-2.5 w-2.5" /> top
           </span>
         ) : delayed ? (
-          <span className="ml-auto font-mono text-[9.5px] tracking-[0.1em] text-[var(--warn)] uppercase">{delayed}</span>
+          <span className="ml-auto font-mono text-[11px] tracking-[0.1em] text-[var(--warn)] uppercase">{delayed}</span>
         ) : null}
       </div>
 
@@ -188,7 +188,7 @@ function MarketBoard() {
             ) : null}
             <span
               className={cn(
-                "flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] font-mono text-[10.5px] tracking-[0.12em] uppercase",
+                "flex items-center gap-1.5 rounded-full border px-2.5 py-[3px] font-mono text-[11px] tracking-[0.12em] uppercase",
                 market.live
                   ? "border-[var(--bull)]/30 bg-[var(--bull-soft)] text-[var(--bull)]"
                   : "border-[var(--warn)]/30 bg-[var(--warn-soft)] text-[var(--warn)]",
@@ -238,7 +238,7 @@ function MarketBoard() {
               <span className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--accent)]/35 bg-[var(--accent-soft)] text-[var(--accent)]">
                 <ScanLine className="h-3.5 w-3.5" />
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase transition-colors group-hover:border-[var(--accent)]/40 group-hover:text-[var(--accent)]">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase transition-colors group-hover:border-[var(--accent)]/40 group-hover:text-[var(--accent)]">
                 terminal
                 <ArrowRight className="h-2.5 w-2.5 transition-transform group-hover:translate-x-0.5" />
               </span>
@@ -392,7 +392,7 @@ function RecordBody({ data }: { data: RecordDetail }) {
             empty state teaches it instead of printing three zeros. */}
         <div className="mt-5 rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-4 py-3.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="d3-label text-[10.5px]">Break-even at R:R {data.break_even_at_rr.rr}</span>
+            <span className="d3-label text-[11px]">Break-even at R:R {data.break_even_at_rr.rr}</span>
             <span className="font-mono text-[12px] tabular-nums text-[var(--d3-text-2)]">
               {needed}% wins needed
             </span>
@@ -410,7 +410,7 @@ function RecordBody({ data }: { data: RecordDetail }) {
               style={{ left: `calc(${needed}% - 1px)` }}
             />
           </div>
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[var(--d3-text-3)]">
+          <div className="mt-1.5 flex justify-between font-mono text-[11px] text-[var(--d3-text-3)]">
             <span>0%</span>
             <span>50%</span>
             <span>100%</span>
@@ -461,7 +461,7 @@ function RecordBody({ data }: { data: RecordDetail }) {
           { k: "Expectancy", v: `${data.expectancy_r} R`, tone: "var(--accent)" },
         ].map((cell) => (
           <div key={cell.k} className="bg-[var(--d3-surface-2)] px-2 py-3 text-center">
-            <p className="d3-label text-[10.5px] tracking-[0.08em]">{cell.k}</p>
+            <p className="d3-label text-[11px] tracking-[0.08em]">{cell.k}</p>
             <p className="d3-num mt-1 text-[1.3rem] font-bold" style={{ color: cell.tone }}>
               {cell.v}
             </p>
@@ -486,14 +486,14 @@ function RecordBody({ data }: { data: RecordDetail }) {
         return (
           <div className="mt-3 rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-4 pt-3 pb-2">
             <div className="flex items-center justify-between text-[12px] text-[var(--d3-text-3)]">
-              <span className="d3-label text-[10.5px]">Equity · R</span>
+              <span className="d3-label text-[11px]">Equity · R</span>
               <span className="font-mono tabular-nums text-[var(--d3-text-2)]">
                 {lastR >= 0 ? "+" : ""}
                 {lastR.toFixed(2)} R
               </span>
             </div>
             <EquityArea equity={equity} />
-            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--d3-line)] py-2.5 font-mono text-[10.5px] text-[var(--d3-text-3)] tabular-nums">
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--d3-line)] py-2.5 font-mono text-[11px] text-[var(--d3-text-3)] tabular-nums">
               <span>
                 max drawdown <span className="text-[var(--d3-text-2)]">{drawdown === 0 ? "0.00" : drawdown.toFixed(2)} R</span>
               </span>
@@ -522,7 +522,7 @@ function RecordBody({ data }: { data: RecordDetail }) {
 
       {bySymbol.length > 0 ? (
         <div className="mt-4 border-t border-[var(--d3-line)] pt-4">
-          <p className="d3-label text-[10.5px]">Where the R came from</p>
+          <p className="d3-label text-[11px]">Where the R came from</p>
           <div className="mt-2.5 flex flex-col gap-2">
             {bySymbol
               .slice()

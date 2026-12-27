@@ -43,7 +43,7 @@ function StatPill({
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0">
-        <span className="block truncate font-mono text-[10px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+        <span className="block truncate font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
           {label}
         </span>
         <span className="block font-display text-[18px] leading-tight font-bold tabular-nums text-[var(--d3-text)]">

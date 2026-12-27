@@ -126,7 +126,7 @@ function Point({ index, text }: { index: number; text: string }) {
   return (
     <li className="flex items-start gap-2.5">
       <span
-        className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-md border font-mono text-[10px] font-bold tabular-nums"
+        className="mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-md border font-mono text-[11px] font-bold tabular-nums"
         style={{ color: GOLD, borderColor: tint(GOLD, 35), background: tint(GOLD, 10) }}
       >
         {index}
@@ -184,7 +184,7 @@ function Chip({
   return (
     <span
       title={title}
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-[3px] font-mono text-[10.5px] tracking-[0.06em] uppercase"
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-[3px] font-mono text-[11px] tracking-[0.06em] uppercase"
       style={{
         color: solid ? "var(--ink-solid-on)" : tone,
         borderColor: solid ? "transparent" : tint(tone, 38),
@@ -216,14 +216,14 @@ function LevelCell({
       style={{ borderTopColor: tone, borderTopWidth: 2 }}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="d3-label text-[10.5px] tracking-[0.14em]">{label}</p>
+        <p className="d3-label text-[11px] tracking-[0.14em]">{label}</p>
         <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: tone }} />
       </div>
       <p className="d3-num mt-1.5 text-[1.15rem] leading-none tabular-nums text-[var(--d3-text)]">
         {value === null || value === undefined ? "—" : fmtPrice(value, digits)}
       </p>
       {note ? (
-        <p className="mt-1.5 truncate font-mono text-[10.5px] tabular-nums" style={{ color: tone }} title={note}>
+        <p className="mt-1.5 truncate font-mono text-[11px] tabular-nums" style={{ color: tone }} title={note}>
           {note}
         </p>
       ) : null}
@@ -268,7 +268,7 @@ function PriceLadder({ signal }: { signal: Levels }) {
 
   return (
     <div className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--d3-text)_2%,transparent)] px-4 pt-3 pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
         <span>trade geometry</span>
         <span className="inline-flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
@@ -324,7 +324,7 @@ function PriceLadder({ signal }: { signal: Levels }) {
                 mark.above ? "bottom-full mb-1.5" : "top-full mt-1.5",
               )}
             >
-              <span className="block font-mono text-[9.5px] tracking-[0.12em]" style={{ color: mark.color }}>
+              <span className="block font-mono text-[11px] tracking-[0.12em]" style={{ color: mark.color }}>
                 {mark.label}
               </span>
               <span
@@ -363,7 +363,7 @@ function ConfidenceDial({ pct, label, tone }: { pct: number; label: string; tone
         </svg>
         <span className="absolute font-mono text-[11.5px] font-semibold tabular-nums text-[var(--d3-text)]">{pct}%</span>
       </span>
-      <span className="font-mono text-[10px] leading-tight tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+      <span className="font-mono text-[11px] leading-tight tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
         {label.split(" ").map((word) => (
           <span key={word} className="block">
             {word}
@@ -377,11 +377,11 @@ function ConfidenceDial({ pct, label, tone }: { pct: number; label: string; tone
 function RrStat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2 text-right">
-      <p className="d3-label text-[10px] tracking-[0.12em]">{label}</p>
+      <p className="d3-label text-[11px] tracking-[0.12em]">{label}</p>
       <p className="d3-num mt-0.5 text-[1.05rem] leading-none tabular-nums" style={{ color: BULL }}>
         {value}
       </p>
-      <p className="mt-1 font-mono text-[9.5px] text-[var(--d3-text-3)]">{sub}</p>
+      <p className="mt-1 font-mono text-[11px] text-[var(--d3-text-3)]">{sub}</p>
     </div>
   );
 }
@@ -574,7 +574,7 @@ export function VerdictCard({
             {/* ── strength strip ── */}
             {strengthPct !== null ? (
               <div className="mx-4 mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2 sm:mx-5">
-                <span className="d3-label text-[10.5px] tracking-[0.12em]">Setup strength</span>
+                <span className="d3-label text-[11px] tracking-[0.12em]">Setup strength</span>
                 <span className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-[var(--d3-line)]">
                   <span
                     className="block h-full rounded-full"
@@ -590,7 +590,7 @@ export function VerdictCard({
                 </span>
                 {signal.grade ? <Chip tone={GOLD}>{signal.grade}</Chip> : null}
                 {signal.tier_label ? (
-                  <span className="w-full font-mono text-[10.5px] text-[var(--d3-text-3)] sm:w-auto" title={signal.tier_label}>
+                  <span className="w-full font-mono text-[11px] text-[var(--d3-text-3)] sm:w-auto" title={signal.tier_label}>
                     {tidy(signal.tier_label)}
                   </span>
                 ) : null}
@@ -669,7 +669,7 @@ export function VerdictCard({
                   className="rounded-[var(--d3-r)] border border-[var(--d3-line)] border-l-2 px-3 py-2.5"
                   style={{ borderLeftColor: GOLD, background: tint(GOLD, 5) }}
                 >
-                  <p className="font-mono text-[10.5px] tracking-[0.12em] uppercase" style={{ color: GOLD }}>
+                  <p className="font-mono text-[11px] tracking-[0.12em] uppercase" style={{ color: GOLD }}>
                     {signal.quality === "high" ? "Setup strength" : signal.quality === "medium" ? "Partial gate" : "Weak gate"}
                     {signal.tier_label ? ` · ${tidy(signal.tier_label)}` : ""}
                   </p>
@@ -695,7 +695,7 @@ export function VerdictCard({
                   className="rounded-[var(--d3-r)] border border-[var(--d3-line)] border-l-2 px-3 py-2.5"
                   style={{ borderLeftColor: WARN, background: tint(WARN, 6) }}
                 >
-                  <p className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.12em] uppercase" style={{ color: WARN }}>
+                  <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.12em] uppercase" style={{ color: WARN }}>
                     <TriangleAlert className="h-3 w-3" /> Agent panel would wait
                   </p>
                   <p className="mt-1 text-[13px] leading-relaxed text-[var(--d3-text-2)]">
@@ -704,7 +704,7 @@ export function VerdictCard({
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--d3-text-3)]">
                 <span>
                   R:R 1:{signal.rr_tp1 ?? "—"} / 1:{signal.rr_tp2 ?? "—"} / 1:{signal.rr_tp3 ?? "—"} / 1:{signal.rr_tp4 ?? "—"} / 1:{signal.rr_tp5 ?? "—"}
                 </span>
@@ -730,7 +730,7 @@ export function VerdictCard({
                 <p className="font-display text-[26px] leading-none font-extrabold tracking-[-0.02em]" style={{ color: WARN }}>
                   NO SETUP
                 </p>
-                <p className="mt-1.5 font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                <p className="mt-1.5 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
                   {tidy(decision ?? "no setup")} · waiting is a decision
                 </p>
               </div>
@@ -756,7 +756,7 @@ export function WhyThisTrade({ reasoning, extra }: { reasoning?: string | null; 
   if (!points.length && !rest.length) return null;
   return (
     <div className="mt-3 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--d3-text)_2%,transparent)] px-4 py-3">
-      <p className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">Why this read</p>
+      <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">Why this read</p>
       <ul className="mt-2.5 space-y-2">
         {points.map((point, index) => (
           <Point key={point} index={index + 1} text={point} />

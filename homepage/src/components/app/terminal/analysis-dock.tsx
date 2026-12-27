@@ -200,7 +200,7 @@ export function AnalysisDock({
             {decision?.quality ? (
               <span
                 className={cn(
-                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[10.5px] tracking-[0.06em] uppercase",
+                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] uppercase",
                   decision.quality === "high"
                     ? "border-[#0ecb81]/35 text-[#0ecb81]"
                     : decision.quality === "medium"
@@ -214,7 +214,7 @@ export function AnalysisDock({
             ) : null}
             {decision?.grade || typeof decision?.strength === "number" ? (
               <span
-                className="shrink-0 rounded border border-[#f2f5f9]/[0.14] px-1.5 py-[2px] font-mono text-[10.5px] text-[#c2c9d2]"
+                className="shrink-0 rounded border border-[#f2f5f9]/[0.14] px-1.5 py-[2px] font-mono text-[11px] text-[#c2c9d2]"
                 title={decision?.tier_label ?? undefined}
               >
                 {decision?.grade ? `grade ${decision.grade}` : ""}
@@ -226,7 +226,7 @@ export function AnalysisDock({
             {reasoning?.htf?.available ? (
               <span
                 className={cn(
-                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[10.5px] tracking-[0.06em] uppercase",
+                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] uppercase",
                   reasoning.htf.agreement === "confirms"
                     ? "border-[#0ecb81]/30 text-[#0ecb81]"
                     : reasoning.htf.agreement === "conflicts"
@@ -239,7 +239,7 @@ export function AnalysisDock({
               </span>
             ) : null}
             {decision?.trade_ready === true ? (
-              <span className="shrink-0 rounded border border-[#0ecb81]/35 bg-[#0ecb81]/[0.08] px-1.5 py-[2px] font-mono text-[10.5px] tracking-[0.06em] text-[#0ecb81] uppercase">
+              <span className="shrink-0 rounded border border-[#0ecb81]/35 bg-[#0ecb81]/[0.08] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] text-[#0ecb81] uppercase">
                 trade ready
               </span>
             ) : null}
@@ -314,7 +314,7 @@ export function AnalysisDock({
             aria-expanded={open}
             title={open ? "Hide the signal brief" : "Signal brief: setup, checks, levels and market read"}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] border px-2 font-mono text-[10.5px] tracking-[0.08em] uppercase transition-colors",
+              "inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] border px-2 font-mono text-[11px] tracking-[0.08em] uppercase transition-colors",
               open
                 ? "border-[#f0b90b]/45 bg-[#f0b90b]/[0.08] text-[#f0b90b]"
                 : "border-[#f2f5f9]/[0.14] text-[#8d99a6] hover:border-[#f2f5f9]/[0.28] hover:text-[#f2f5f9]",
@@ -353,7 +353,7 @@ export function AnalysisDock({
           />
           <span
             className={cn(
-              "mt-[2px] shrink-0 rounded px-1.5 py-[2px] font-mono text-[9px] font-semibold tracking-[0.12em] uppercase",
+              "mt-[2px] shrink-0 rounded px-1.5 py-[2px] font-mono text-[11px] font-semibold tracking-[0.12em] uppercase",
               why.ok
                 ? plan?.direction === "SELL"
                   ? "bg-[#f6465d]/[0.16] text-[#ff8ea0]"
@@ -366,7 +366,7 @@ export function AnalysisDock({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             {why.facts.map((fact) => (
               <span key={fact.label} className="flex min-w-0 items-baseline gap-1.5">
-                <span className="shrink-0 font-mono text-[9px] tracking-[0.14em] text-[#7c8794] uppercase">
+                <span className="shrink-0 font-mono text-[11px] tracking-[0.14em] text-[#7c8794] uppercase">
                   {fact.label}
                 </span>
                 <span className="min-w-0 truncate font-mono text-[11px] leading-snug text-[#d5dbd1]" title={fact.value}>

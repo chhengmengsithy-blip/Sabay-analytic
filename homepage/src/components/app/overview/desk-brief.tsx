@@ -37,7 +37,7 @@ const TONE = {
 function TileHead({ label, icon }: { label: string; icon?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <p className="d3-label text-[10.5px] tracking-[0.1em]">{label}</p>
+      <p className="d3-label text-[11px] tracking-[0.1em]">{label}</p>
       {icon ? <span className="text-[var(--d3-text-3)]">{icon}</span> : null}
     </div>
   );
@@ -116,7 +116,7 @@ export function DeskBrief() {
                   as of {asOf}
                 </span>
               ) : null}
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
                 <Scale aria-hidden className="h-3 w-3" /> board summary
               </span>
             </span>
@@ -262,7 +262,7 @@ export function DeskBrief() {
                   <span
                     key={row.symbol}
                     title={`${row.symbol} · ${row.bias} · key ${fmtPrice(row.key_level, row.key_level < 10 ? 4 : 2)}`}
-                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[10px] text-[var(--d3-text-3)]"
+                    className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[11px] text-[var(--d3-text-3)]"
                   >
                     <i
                       aria-hidden
@@ -273,7 +273,7 @@ export function DeskBrief() {
                   </span>
                 ))}
                 {rows.length > 4 ? (
-                  <span className="px-1 py-[2px] font-mono text-[10px] text-[var(--d3-text-3)]">
+                  <span className="px-1 py-[2px] font-mono text-[11px] text-[var(--d3-text-3)]">
                     +{rows.length - 4} more
                   </span>
                 ) : null}

@@ -93,7 +93,7 @@ export function AnalyzerSummary({
           <Minus className="h-5 w-5" strokeWidth={1.9} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-[10px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">Verdict</p>
+          <p className="font-mono text-[11px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">Verdict</p>
           <h2 className="mt-1.5 text-[22px] leading-tight font-semibold tracking-[-0.025em] text-[var(--d3-text)]">
             No trade-ready setup
           </h2>
@@ -151,7 +151,7 @@ export function AnalyzerSummary({
                 </span>
                 <span
                   className={cn(
-                    "rounded-md border px-2 py-1 font-mono text-[10px] tracking-[0.08em] uppercase",
+                    "rounded-md border px-2 py-1 font-mono text-[11px] tracking-[0.08em] uppercase",
                     ready
                       ? "border-[color-mix(in_srgb,var(--d3-jade)_30%,transparent)] text-[var(--d3-jade)]"
                       : "border-[var(--d3-line-2)] text-[var(--d3-text-2)]",
@@ -161,7 +161,7 @@ export function AnalyzerSummary({
                 </span>
                 {precision ? (
                   <span
-                    className="rounded-md border border-[var(--d3-line)] px-2 py-1 font-mono text-[10px] tracking-[0.06em] text-[var(--d3-text-2)]"
+                    className="rounded-md border border-[var(--d3-line)] px-2 py-1 font-mono text-[11px] tracking-[0.06em] text-[var(--d3-text-2)]"
                     title={precision.reason ?? precision.label}
                   >
                     {precision.label}
@@ -182,7 +182,7 @@ export function AnalyzerSummary({
           <div className="flex shrink-0 flex-wrap items-center gap-4 sm:gap-5">
             {confidencePct != null ? (
               <div className="min-w-[64px]">
-                <p className="font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+                <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
                   Confidence
                 </p>
                 <p className="mt-1 font-mono text-[18px] leading-none font-semibold tabular-nums text-[var(--d3-text)]">
@@ -198,7 +198,7 @@ export function AnalyzerSummary({
             ) : null}
             {signal.grade ? (
               <div>
-                <p className="font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Grade</p>
+                <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Grade</p>
                 <p className="mt-1 font-mono text-[18px] leading-none font-semibold text-[var(--d3-text)]">
                   {signal.grade}
                 </p>
@@ -206,7 +206,7 @@ export function AnalyzerSummary({
             ) : null}
             {score !== null ? (
               <div>
-                <p className="font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Strength</p>
+                <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Strength</p>
                 <p className="mt-1 font-mono text-[18px] leading-none font-semibold tabular-nums text-[var(--d3-text)]">
                   {score}
                   <span className="text-[11px] font-normal text-[var(--d3-text-3)]">/100</span>
@@ -220,7 +220,7 @@ export function AnalyzerSummary({
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-line)] sm:grid-cols-4 xl:grid-cols-7">
         {cells.map((cell) => (
           <div key={cell.label} className="min-w-0 bg-[var(--d3-surface)] px-3 py-2.5">
-            <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+            <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
               <span
                 aria-hidden
                 className="h-1.5 w-1.5 rounded-full"
@@ -247,7 +247,7 @@ export function AnalyzerSummary({
             >
               {price(cell.value)}
             </p>
-            {cell.note ? <p className="mt-0.5 font-mono text-[10px] text-[var(--d3-text-3)]">{cell.note}</p> : null}
+            {cell.note ? <p className="mt-0.5 font-mono text-[11px] text-[var(--d3-text-3)]">{cell.note}</p> : null}
           </div>
         ))}
       </div>

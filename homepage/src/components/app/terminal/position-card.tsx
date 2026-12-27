@@ -62,7 +62,7 @@ function Row({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <span className="shrink-0 font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+      <span className="shrink-0 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
         {label}
       </span>
       <span className="min-w-0 text-right leading-none">
@@ -79,7 +79,7 @@ function Row({
           {value}
         </span>
         {note ? (
-          <span className="mt-1 block font-mono text-[10px] tabular-nums text-[var(--d3-text-3)]">{note}</span>
+          <span className="mt-1 block font-mono text-[11px] tabular-nums text-[var(--d3-text-3)]">{note}</span>
         ) : null}
       </span>
     </div>
@@ -176,7 +176,7 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
             </span>
             <span
               className={cn(
-                "rounded border px-1 py-[1px] font-mono text-[9px] font-semibold tracking-[0.1em] uppercase",
+                "rounded border px-1 py-[1px] font-mono text-[11px] font-semibold tracking-[0.1em] uppercase",
                 isLimit
                   ? "border-[var(--accent)]/45 bg-[var(--accent-soft)] text-[var(--accent)]"
                   : "border-[var(--d3-line-2)] text-[var(--d3-text-3)]",
@@ -190,12 +190,12 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
               {isLimit ? "limit" : "market"}
             </span>
           </span>
-          <span className="mt-1 block font-mono text-[10.5px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+          <span className="mt-1 block font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
             {plan.symbol} · {plan.timeframe}
           </span>
         </span>
         <span className="ml-auto shrink-0 text-right leading-none">
-          <span className="block font-mono text-[10px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">r:r</span>
+          <span className="block font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">r:r</span>
           <span className="mt-1 block font-mono text-[13px] font-semibold tabular-nums text-[var(--d3-text)]">
             1:{plan.rr}
           </span>
@@ -234,7 +234,7 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
       </div>
 
       {plan.grade || typeof plan.strength === "number" || plan.tradeReady !== undefined ? (
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-[var(--d3-line)] px-2.5 py-1.5 font-mono text-[9.5px] tracking-[0.06em] uppercase">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 border-t border-[var(--d3-line)] px-2.5 py-1.5 font-mono text-[11px] tracking-[0.06em] uppercase">
           <span className="text-[var(--accent)]">{plan.engineLabel ?? "SABAY Engine v23.0"}</span>
           {plan.grade ? <span className="text-[var(--d3-text-2)]">grade {plan.grade}</span> : null}
           {typeof plan.strength === "number" ? (
@@ -250,7 +250,7 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
 
       {warning ? (
         <p
-          className="line-clamp-2 border-t border-[var(--d3-line)] px-2.5 py-1.5 text-[10.5px] leading-relaxed text-[var(--warn)]"
+          className="line-clamp-2 border-t border-[var(--d3-line)] px-2.5 py-1.5 text-[11px] leading-relaxed text-[var(--warn)]"
           title={warning}
         >
           {warning}
@@ -261,7 +261,7 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
       {position ? (
         <div className="flex items-center gap-1.5 border-t border-[var(--d3-line)] px-2.5 py-1.5">
           <TrendingUp className="h-3 w-3 shrink-0 text-[var(--d3-text-3)]" />
-          <span className={cn("font-mono text-[10.5px] tracking-[0.06em] uppercase", positionTone)}>{position}</span>
+          <span className={cn("font-mono text-[11px] tracking-[0.06em] uppercase", positionTone)}>{position}</span>
           <span className="ml-auto font-mono text-[11px] tabular-nums text-[var(--d3-text-2)]">
             {spot !== null ? fmtPrice(spot, plan.digits) : "—"}
           </span>
@@ -321,24 +321,24 @@ export function PlanOnlyCard({
           <Crosshair className="h-3.5 w-3.5" />
         </span>
         <span className="min-w-0 leading-tight">
-          <span className="block font-mono text-[10.5px] tracking-[0.12em] text-[var(--accent)] uppercase">
+          <span className="block font-mono text-[11px] tracking-[0.12em] text-[var(--accent)] uppercase">
             no trade-ready signal
           </span>
-          <span className="mt-0.5 block font-mono text-[10px] leading-snug text-[var(--d3-text-3)]">
+          <span className="mt-0.5 block font-mono text-[11px] leading-snug text-[var(--d3-text-3)]">
             {plan.symbol} · {plan.timeframe} · {qualityLabel}
             {grade ? ` · grade ${grade}` : ""}
             {typeof strength === "number" ? ` · ${Math.round(strength * 100)}/100` : ""}
           </span>
         </span>
       </div>
-      <p className="line-clamp-3 px-2.5 py-2 text-[10.5px] leading-relaxed text-[var(--warn)]" title={reason}>
+      <p className="line-clamp-3 px-2.5 py-2 text-[11px] leading-relaxed text-[var(--warn)]" title={reason}>
         {reason}
       </p>
       <div className="border-t border-[var(--d3-line)] px-2.5 py-1.5">
-        <span className="block font-mono text-[9px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+        <span className="block font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
           Reference plan — not an entry
         </span>
-        <span className="mt-0.5 block font-mono text-[10.5px] leading-relaxed tabular-nums text-[var(--d3-text-2)]">
+        <span className="mt-0.5 block font-mono text-[11px] leading-relaxed tabular-nums text-[var(--d3-text-2)]">
           {plan.side} {fmtPrice(plan.entry, plan.digits)} · SL {fmtPrice(plan.stop, plan.digits)}
           <br />
           TP1 {fmtPrice(plan.tp1, plan.digits)} · TP2 {fmtPrice(plan.tp2, plan.digits)}
@@ -367,10 +367,10 @@ export function NoPositionCard({ className, busy = false }: { className?: string
         {busy ? <Radar className="h-3.5 w-3.5" /> : <Crosshair className="h-3.5 w-3.5" />}
       </span>
       <span className="leading-tight">
-        <span className="block font-mono text-[10.5px] tracking-[0.14em] text-[var(--d3-text-2)] uppercase">
+        <span className="block font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-2)] uppercase">
           {busy ? "reading the chart" : "no position"}
         </span>
-        <span className="block font-mono text-[10.5px] text-[var(--d3-text-3)]">
+        <span className="block font-mono text-[11px] text-[var(--d3-text-3)]">
           {busy ? "engines + one model call" : "press analyze for a read"}
         </span>
       </span>

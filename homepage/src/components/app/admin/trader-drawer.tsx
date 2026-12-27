@@ -50,7 +50,7 @@ function Chip({
 }) {
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[10.5px] tracking-[0.04em] whitespace-nowrap"
+      className="inline-flex items-center gap-1 rounded-full border px-2 py-[2px] font-mono text-[11px] tracking-[0.04em] whitespace-nowrap"
       style={{
         color: solid ? "var(--ink-solid-on)" : tone,
         borderColor: solid ? "transparent" : `color-mix(in srgb, ${tone} 40%, transparent)`,
@@ -273,7 +273,7 @@ export function TraderDrawer({
               {/* plan & expiry */}
               <section className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="d3-label text-[10.5px]">Plan &amp; expiry</p>
+                  <p className="d3-label text-[11px]">Plan &amp; expiry</p>
                   <CalendarClock className="h-3.5 w-3.5" style={{ color: meta.color }} />
                 </div>
                 <div className="mt-2 flex items-baseline justify-between gap-2">
@@ -365,31 +365,31 @@ export function TraderDrawer({
               {/* network identity */}
               <section className="rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="d3-label flex items-center gap-1.5 text-[10.5px]">
+                  <p className="d3-label flex items-center gap-1.5 text-[11px]">
                     <Globe className="h-3 w-3" /> Sign-in network
                   </p>
-                  <span className="font-mono text-[10px] text-[var(--d3-text-3)]">
+                  <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
                     {user.last_seen_at ? relativeTime(user.last_seen_at) : "no sign-in recorded"}
                   </span>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div className="rounded-lg border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2">
-                    <p className="font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Last IP</p>
+                    <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Last IP</p>
                     <p className="mt-0.5 truncate font-mono text-[12.5px] tabular-nums text-[var(--d3-text)]">
                       {user.last_ip ?? "—"}
                     </p>
                     {user.last_seen_at ? (
-                      <p className="mt-0.5 font-mono text-[10px] text-[var(--d3-text-3)]">
+                      <p className="mt-0.5 font-mono text-[11px] text-[var(--d3-text-3)]">
                         {gmt7Stamp(user.last_seen_at)}
                       </p>
                     ) : null}
                   </div>
                   <div className="rounded-lg border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2">
-                    <p className="font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Signup IP</p>
+                    <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">Signup IP</p>
                     <p className="mt-0.5 truncate font-mono text-[12.5px] tabular-nums text-[var(--d3-text)]">
                       {user.signup_ip ?? "—"}
                     </p>
-                    <p className="mt-0.5 font-mono text-[10px] text-[var(--d3-text-3)]">recorded at registration</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-[var(--d3-text-3)]">recorded at registration</p>
                   </div>
                 </div>
               </section>
@@ -403,7 +403,7 @@ export function TraderDrawer({
                   { label: "Joined on", value: joinedLabel(user.created_at) },
                 ].map((item) => (
                   <div key={item.label} className="d3-card-quiet px-3 py-2.5">
-                    <p className="d3-label text-[10px] tracking-[0.12em]">{item.label}</p>
+                    <p className="d3-label text-[11px] tracking-[0.12em]">{item.label}</p>
                     <p className="mt-1 font-mono text-[14px] tabular-nums text-[var(--d3-text)]">{item.value}</p>
                   </div>
                 ))}
@@ -412,8 +412,8 @@ export function TraderDrawer({
               {/* usage last 7 days */}
               <section>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="d3-label text-[10.5px]">Usage · last 7 days</p>
-                  <p className="font-mono text-[10.5px] text-[var(--d3-text-3)]">
+                  <p className="d3-label text-[11px]">Usage · last 7 days</p>
+                  <p className="font-mono text-[11px] text-[var(--d3-text-3)]">
                     last active {stats?.last_active_day ? shortDay(stats.last_active_day) : "—"}
                   </p>
                 </div>
@@ -448,7 +448,7 @@ export function TraderDrawer({
                       })}
                     </div>
                   )}
-                  <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[var(--d3-text-3)]">
+                  <div className="mt-1.5 flex justify-between font-mono text-[11px] text-[var(--d3-text-3)]">
                     {usage.map((day) => (
                       <span key={day.day} className="flex-1 text-center">
                         {shortDay(day.day).split(" ")[0]}
@@ -477,7 +477,7 @@ export function TraderDrawer({
 
               {/* today's allowance */}
               <section>
-                <p className="d3-label mb-2 text-[10.5px]">Today&apos;s allowance</p>
+                <p className="d3-label mb-2 text-[11px]">Today&apos;s allowance</p>
                 <div className="space-y-2.5 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-3.5">
                   <div>
                     <div className="mb-1 flex justify-between text-[12px]">
@@ -506,7 +506,7 @@ export function TraderDrawer({
 
               {/* AI credit requests */}
               <section>
-                <p className="d3-label mb-2 flex items-center gap-1.5 text-[10.5px]">
+                <p className="d3-label mb-2 flex items-center gap-1.5 text-[11px]">
                   <Sparkles className="h-3 w-3" /> AI credit requests
                 </p>
                 {detail.credit_requests.length === 0 ? (
@@ -532,18 +532,18 @@ export function TraderDrawer({
                               +{req.granted_amount ?? req.amount}
                             </span>
                             <span
-                              className="rounded-full border px-1.5 py-[1px] font-mono text-[9.5px] tracking-[0.06em] uppercase"
+                              className="rounded-full border px-1.5 py-[1px] font-mono text-[11px] tracking-[0.06em] uppercase"
                               style={{ color: tone, borderColor: `color-mix(in srgb, ${tone} 40%, transparent)` }}
                             >
                               {req.status}
                             </span>
-                            <span className="ml-auto font-mono text-[10px] text-[var(--d3-text-3)]">
+                            <span className="ml-auto font-mono text-[11px] text-[var(--d3-text-3)]">
                               {relativeTime(req.created_at)}
                             </span>
                           </div>
                           <p className="mt-1.5 text-[12px] leading-snug text-[var(--d3-text-2)]">{req.reason}</p>
                           {req.admin_note ? (
-                            <p className="mt-1 font-mono text-[10.5px] text-[var(--d3-text-3)]">note: {req.admin_note}</p>
+                            <p className="mt-1 font-mono text-[11px] text-[var(--d3-text-3)]">note: {req.admin_note}</p>
                           ) : null}
                         </li>
                       );
@@ -554,7 +554,7 @@ export function TraderDrawer({
 
               {/* subscriptions */}
               <section>
-                <p className="d3-label mb-2 flex items-center gap-1.5 text-[10.5px]">
+                <p className="d3-label mb-2 flex items-center gap-1.5 text-[11px]">
                   <CreditCard className="h-3 w-3" /> Paid orders
                 </p>
                 {detail.subscriptions.length === 0 ? (
@@ -575,13 +575,13 @@ export function TraderDrawer({
                             style={{ background: planMeta(sub.plan).color }}
                           />
                           <span className="text-[var(--d3-text)] capitalize">{sub.plan}</span>
-                          <span className="font-mono text-[10.5px] text-[var(--d3-text-3)]">
+                          <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
                             {sub.cycle} · {sub.state}
                           </span>
                         </span>
                         <span className="font-mono tabular-nums text-[var(--d3-text-2)]">
                           ${sub.amount}
-                          <span className="ml-2 text-[10.5px] text-[var(--d3-text-3)]">{joinedLabel(sub.created_at)}</span>
+                          <span className="ml-2 text-[11px] text-[var(--d3-text-3)]">{joinedLabel(sub.created_at)}</span>
                         </span>
                       </li>
                     ))}
@@ -593,7 +593,7 @@ export function TraderDrawer({
               {detail.referral ? (
                 <section className="flex items-center justify-between gap-3 rounded-[var(--d3-r)] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3.5 py-3">
                   <div>
-                    <p className="d3-label flex items-center gap-1.5 text-[10px]">
+                    <p className="d3-label flex items-center gap-1.5 text-[11px]">
                       <Gift className="h-3 w-3" /> Referral code
                     </p>
                     <p className="mt-1 font-mono text-[13px] text-[var(--d3-text)]">{detail.referral.code}</p>
@@ -609,7 +609,7 @@ export function TraderDrawer({
 
               {/* recent events */}
               <section>
-                <p className="d3-label mb-2 flex items-center gap-1.5 text-[10.5px]">
+                <p className="d3-label mb-2 flex items-center gap-1.5 text-[11px]">
                   <KeyRound className="h-3 w-3" /> Recent events
                 </p>
                 {detail.events.length === 0 ? (
@@ -635,12 +635,12 @@ export function TraderDrawer({
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-mono text-[12px] text-[var(--d3-text)]">{event.action}</p>
-                          <p className="truncate font-mono text-[10.5px] text-[var(--d3-text-3)]" title={formatDetail(event.detail)}>
+                          <p className="truncate font-mono text-[11px] text-[var(--d3-text-3)]" title={formatDetail(event.detail)}>
                             {formatDetail(event.detail)}
                           </p>
                         </div>
                         <span
-                          className="shrink-0 font-mono text-[10.5px] text-[var(--d3-text-3)]"
+                          className="shrink-0 font-mono text-[11px] text-[var(--d3-text-3)]"
                           title={gmt7Stamp(event.created_at)}
                         >
                           {relativeTime(event.created_at)}
@@ -665,7 +665,7 @@ export function TraderDrawer({
                     <button
                       type="button"
                       onClick={() => setConfirmDelete(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--bear)]/45 px-2.5 py-1.5 font-mono text-[10.5px] tracking-[0.06em] text-[var(--bear)] uppercase transition-colors hover:bg-[var(--bear-soft)]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--bear)]/45 px-2.5 py-1.5 font-mono text-[11px] tracking-[0.06em] text-[var(--bear)] uppercase transition-colors hover:bg-[var(--bear-soft)]"
                     >
                       <Trash2 className="h-3 w-3" /> delete account
                     </button>
@@ -689,7 +689,7 @@ export function TraderDrawer({
                         type="button"
                         disabled={deleting || deleteText.trim().toLowerCase() !== user.email.toLowerCase()}
                         onClick={() => void removeAccount()}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--bear)]/55 bg-[var(--bear)]/15 px-3 font-mono text-[10.5px] font-medium tracking-[0.06em] text-[var(--bear)] uppercase transition-colors hover:bg-[var(--bear)]/25 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--bear)]/55 bg-[var(--bear)]/15 px-3 font-mono text-[11px] font-medium tracking-[0.06em] text-[var(--bear)] uppercase transition-colors hover:bg-[var(--bear)]/25 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {deleting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                         disable account
@@ -702,7 +702,7 @@ export function TraderDrawer({
                           setDeleteText("");
                           setDeleteError(null);
                         }}
-                        className="h-8 rounded-md border border-[var(--d3-line-2)] px-3 font-mono text-[10.5px] text-[var(--d3-text-2)] uppercase transition-colors hover:text-[var(--d3-text)]"
+                        className="h-8 rounded-md border border-[var(--d3-line-2)] px-3 font-mono text-[11px] text-[var(--d3-text-2)] uppercase transition-colors hover:text-[var(--d3-text)]"
                       >
                         cancel
                       </button>
@@ -716,7 +716,7 @@ export function TraderDrawer({
         </div>
 
         {user ? (
-          <div className="flex items-center justify-between gap-2 border-t border-[var(--d3-line)] px-5 py-3 font-mono text-[10.5px] text-[var(--d3-text-3)]">
+          <div className="flex items-center justify-between gap-2 border-t border-[var(--d3-line)] px-5 py-3 font-mono text-[11px] text-[var(--d3-text-3)]">
             <span className="truncate">{user.id}</span>
             <span className="shrink-0">
               <ShieldCheck className="mr-1 inline h-3 w-3" />

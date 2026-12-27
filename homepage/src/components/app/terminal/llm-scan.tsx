@@ -531,7 +531,7 @@ export function LlmReasoning({
         {running || asking || scanFailed || settled ? (
           <span
             className={cn(
-              "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[9.5px] tracking-[0.08em] whitespace-nowrap uppercase",
+              "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[11px] tracking-[0.08em] whitespace-nowrap uppercase",
               running || asking
                 ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                 : scanFailed
@@ -585,7 +585,7 @@ export function LlmReasoning({
                 <Target className="h-[14px] w-[14px]" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[9px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
                   engine read
                 </p>
                 <p className="mt-0.5 font-mono text-[11.5px] leading-snug text-[var(--d3-text)]">
@@ -687,7 +687,7 @@ export function LlmReasoning({
                       {report ? (
                         <span
                           className={cn(
-                            "shrink-0 font-mono text-[10px] tabular-nums",
+                            "shrink-0 font-mono text-[11px] tabular-nums",
                             ok
                               ? report.direction === "BULLISH"
                                 ? "text-[var(--bull)]"
@@ -702,9 +702,9 @@ export function LlmReasoning({
                             : report.status}
                         </span>
                       ) : active ? (
-                        <span className="shrink-0 font-mono text-[10px] text-[var(--accent)]">working</span>
+                        <span className="shrink-0 font-mono text-[11px] text-[var(--accent)]">working</span>
                       ) : (
-                        <span className="shrink-0 font-mono text-[10px] text-[var(--d3-text-3)]">queued</span>
+                        <span className="shrink-0 font-mono text-[11px] text-[var(--d3-text-3)]">queued</span>
                       )}
                     </div>
                     <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--d3-text-3)]">
@@ -968,7 +968,7 @@ export function LlmReasoning({
         <footer className="mt-auto shrink-0 border-t border-[var(--d3-line)] px-3.5 pt-2 pb-2.5">
           {memory ? (
             <p
-              className="mb-1 truncate font-mono text-[10px] text-[var(--d3-text-3)]"
+              className="mb-1 truncate font-mono text-[11px] text-[var(--d3-text-3)]"
               title={
                 memory.lessons.length
                   ? memory.lessons.map((lesson) => `• ${lesson.statement} [n=${lesson.sample_size}]`).join("\n")
@@ -981,7 +981,7 @@ export function LlmReasoning({
               {memory.demo.closed ? ` · ${memory.demo.closed} demo excluded` : ""}
             </p>
           ) : null}
-          <p className="truncate font-mono text-[10px] text-[var(--d3-text-3)]">
+          <p className="truncate font-mono text-[11px] text-[var(--d3-text-3)]">
             {reasoning
               ? `${reasoning.sources.engine} · ${reasoning.bars} closed bars · analysis, not advice`
               : "No read on this chart yet"}

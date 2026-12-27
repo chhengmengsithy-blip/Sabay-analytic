@@ -1223,7 +1223,7 @@ export default function TerminalPage() {
                       : `${planUsage.usage.signals.left} of ${planUsage.usage.signals.limit} signals left today · ${planUsage.usage.credits.left} of ${planUsage.usage.credits.limit} credits`
                   }
                   className={cn(
-                    "mr-1 max-lg:hidden flex items-center gap-1.5 rounded-lg border px-2 py-[5px] font-mono text-[11px] tracking-[0.06em] transition-colors",
+                    "mr-1 flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-[5px] font-mono text-[11px] tracking-[0.06em] whitespace-nowrap transition-colors max-lg:hidden",
                     planUsage.unlimited
                       ? "border-[#f0b90b]/30 bg-[#f0b90b]/[0.07] text-[#f0b90b]"
                       : planUsage.usage.signals.left === 0
@@ -1249,7 +1249,7 @@ export default function TerminalPage() {
                 onChange={(event) => setProfile(event.target.value as typeof profile)}
                 aria-label="Risk profile"
                 title="Risk profile: position size, evidence bar, stop ceiling"
-                className="h-[30px] shrink-0 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#232a35] px-1.5 font-mono text-[10px] text-[#c8d1c4]"
+                className="h-[30px] shrink-0 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#232a35] px-1.5 font-mono text-[11px] text-[#c8d1c4]"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -1260,7 +1260,7 @@ export default function TerminalPage() {
                 onChange={(event) => setStyle(event.target.value as typeof style)}
                 aria-label="Trading style"
                 title="Trading style: timeframes, target scale, expiry"
-                className="h-[30px] shrink-0 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#232a35] px-1.5 font-mono text-[10px] text-[#c8d1c4]"
+                className="h-[30px] shrink-0 rounded-lg border border-[#f2f5f9]/[0.12] bg-[#232a35] px-1.5 font-mono text-[11px] text-[#c8d1c4]"
               >
                 <option value="scalper">Scalper</option>
                 <option value="intraday">Intraday</option>
@@ -1273,7 +1273,7 @@ export default function TerminalPage() {
                 aria-controls="terminal-sizing"
                 title="Account and contract specs for position sizing (optional; never invented)"
                 className={cn(
-                  "h-[30px] shrink-0 rounded-lg border px-2 font-mono text-[10px] tracking-[0.08em] uppercase transition-colors",
+                  "h-[30px] shrink-0 rounded-lg border px-2 font-mono text-[11px] tracking-[0.08em] uppercase transition-colors",
                   sizingRequest.ready
                     ? "border-[#0ecb81]/45 bg-[#0ecb81]/10 text-[#0ecb81]"
                     : sizingOpen
@@ -1305,7 +1305,7 @@ export default function TerminalPage() {
                 aria-label={showIct ? "Hide ICT/SMC zones" : "Show ICT/SMC zones"}
                 title={showIct ? "Hide order blocks, FVGs and liquidity" : "Show order blocks, FVGs and liquidity"}
                 className={cn(
-                  "h-[30px] rounded-lg border px-2 font-mono text-[10px] tracking-[0.12em] uppercase transition-colors",
+                  "h-[30px] rounded-lg border px-2 font-mono text-[11px] tracking-[0.12em] uppercase transition-colors",
                   showIct
                     ? "border-[#f0b90b]/45 bg-[#f0b90b]/10 text-[#f0b90b]"
                     : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]",
@@ -1414,7 +1414,7 @@ export default function TerminalPage() {
             {sizingOpen ? (
               <div
                 id="terminal-sizing"
-                className="absolute top-2 right-2 z-30 w-[17.5rem] rounded-xl border border-[#f2f5f9]/[0.14] bg-[#151a22]/[0.97] p-3 font-mono text-[10px] text-[#c8d1c4] backdrop-blur-sm"
+                className="absolute top-2 right-2 z-30 w-[17.5rem] rounded-xl border border-[#f2f5f9]/[0.14] bg-[#151a22]/[0.97] p-3 font-mono text-[11px] text-[#c8d1c4] backdrop-blur-sm"
               >
                 <div className="flex items-center justify-between">
                   <span className="tracking-[0.14em] text-[#f0b90b] uppercase">position sizing</span>
@@ -1427,7 +1427,7 @@ export default function TerminalPage() {
                     ✕
                   </button>
                 </div>
-                <p className="mt-1 text-[9.5px] leading-relaxed text-[#8d99a6]">
+                <p className="mt-1 text-[11px] leading-relaxed text-[#8d99a6]">
                   Optional. Fill your own balance and broker contract specs; nothing is sent until you run a scan.
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -1443,7 +1443,7 @@ export default function TerminalPage() {
                     ] as const
                   ).map(([key, label, placeholder]) => (
                     <label key={key} className="flex flex-col gap-0.5">
-                      <span className="text-[9px] tracking-[0.08em] text-[#8d99a6] uppercase">{label}</span>
+                      <span className="text-[11px] tracking-[0.08em] text-[#8d99a6] uppercase">{label}</span>
                       <input
                         type="number"
                         inputMode="decimal"
@@ -1454,12 +1454,12 @@ export default function TerminalPage() {
                         onChange={(event) =>
                           setSizingFields((prev) => ({ ...prev, [key]: event.target.value }))
                         }
-                        className="h-6 w-full rounded border border-[#f2f5f9]/[0.14] bg-[#10151c] px-1.5 text-[10px] tabular-nums text-[#f2f5f9] outline-none focus:border-[#f0b90b]/50"
+                        className="h-6 w-full rounded border border-[#f2f5f9]/[0.14] bg-[#10151c] px-1.5 text-[11px] tabular-nums text-[#f2f5f9] outline-none focus:border-[#f0b90b]/50"
                       />
                     </label>
                   ))}
                 </div>
-                <p className="mt-2 border-t border-[#f2f5f9]/[0.08] pt-1.5 text-[9.5px] text-[#8d99a6]">
+                <p className="mt-2 border-t border-[#f2f5f9]/[0.08] pt-1.5 text-[11px] text-[#8d99a6]">
                   {sizingRequest.ready
                     ? "Sizing will be computed from these inputs on the next scan."
                     : "Balance + risk % + contract size, tick size and tick value are required for a lot size."}
@@ -1504,7 +1504,7 @@ export default function TerminalPage() {
                     ].map((item) => (
                       <span
                         key={item.label}
-                        className="inline-flex items-center gap-1.5 rounded border border-[var(--line-1)] bg-[var(--surface-2)]/85 px-1.5 py-[2px] font-mono text-[10px] tracking-[0.08em] uppercase text-[var(--text-4)] backdrop-blur-sm"
+                        className="inline-flex items-center gap-1.5 rounded border border-[var(--line-1)] bg-[var(--surface-2)]/85 px-1.5 py-[2px] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--text-4)] backdrop-blur-sm"
                       >
                         <span
                           aria-hidden
@@ -1529,10 +1529,10 @@ export default function TerminalPage() {
             {ict.explanation ? (
               <div className="absolute right-20 bottom-10 z-20 max-h-[46%] w-[290px] overflow-auto rounded-lg border border-[#f0b90b]/30 bg-[#232a35]/95 p-3 shadow-lg backdrop-blur">
                 <div className="mb-1.5 flex items-center gap-2">
-                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#f0b90b] uppercase">Zone read</span>
+                  <span className="font-mono text-[11px] tracking-[0.14em] text-[#f0b90b] uppercase">Zone read</span>
                   <span
                     className={cn(
-                      "rounded px-1 py-0.5 font-mono text-[9px] tracking-[0.1em] uppercase",
+                      "rounded px-1 py-0.5 font-mono text-[11px] tracking-[0.1em] uppercase",
                       ict.explanation.grounded
                         ? "bg-[#0ecb81]/15 text-[#0ecb81]"
                         : "bg-[#f6465d]/15 text-[#f6465d]",
@@ -1559,12 +1559,12 @@ export default function TerminalPage() {
                   </p>
                 )}
                 {ict.explanation.unsupported_citations?.length ? (
-                  <p className="mt-1.5 font-mono text-[10px] text-[#f6465d]">
+                  <p className="mt-1.5 font-mono text-[11px] text-[#f6465d]">
                     ignored invented ids: {ict.explanation.unsupported_citations.join(", ")}
                   </p>
                 ) : null}
                 {ict.summary ? (
-                  <p className="mt-1.5 font-mono text-[10px] text-[#7c8794]">
+                  <p className="mt-1.5 font-mono text-[11px] text-[#7c8794]">
                     {ict.summary.zones} zones / {ict.summary.lines} lines
                   </p>
                 ) : null}
@@ -1621,7 +1621,7 @@ export default function TerminalPage() {
 
           {/* the only chrome at the bottom: source of the bars, then the clock. */}
           <div className="flex items-center gap-2 border-t border-[#f2f5f9]/[0.06] bg-[#12161d] px-3 py-[3px]">
-            <span className="truncate font-mono text-[10.5px] text-[#5f685c]">
+            <span className="truncate font-mono text-[11px] text-[#5f685c]">
               {symbol} · {timeframe} · {payload?.source?.provider ?? "feed"} · {candles.length} bars
               {payload?.source?.note ? ` · ${payload.source.note}` : ""}
             </span>

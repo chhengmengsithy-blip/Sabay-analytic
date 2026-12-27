@@ -68,7 +68,7 @@ export function BreakingBanner({ items }: { items: NewsRow[] }) {
         {items.map((item) => (
           <li key={item.id} className="px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-[#f6465d]/15 px-1.5 py-[1px] font-mono text-[10px] font-semibold tracking-[0.1em] text-[var(--bear)] uppercase">
+              <span className="rounded bg-[#f6465d]/15 px-1.5 py-[1px] font-mono text-[11px] font-semibold tracking-[0.1em] text-[var(--bear)] uppercase">
                 {item.tag}
               </span>
               <span className="font-mono text-[11px] text-[var(--text-4)]">{item.source}</span>
@@ -117,7 +117,7 @@ export function HotNews({
         {ranked.map((item) => (
           <li key={item.id} className="rounded-xl border border-[var(--line-1)] bg-[var(--surface-1)] p-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded bg-[var(--warn)]/12 px-1.5 py-[1px] font-mono text-[10px] tracking-[0.1em] text-[var(--warn)] uppercase">
+              <span className="rounded bg-[var(--warn)]/12 px-1.5 py-[1px] font-mono text-[11px] tracking-[0.1em] text-[var(--warn)] uppercase">
                 {item.tag}
               </span>
               <span className="font-mono text-[11px] text-[var(--text-4)]">{item.source}</span>
@@ -159,7 +159,7 @@ export function LiveNewswire({
       <div className="mb-2 flex items-center gap-1.5">
         <Radio className="h-3.5 w-3.5 animate-pulse text-[var(--bull)]" />
         <h2 className="font-mono text-[12px] tracking-[0.16em] text-[var(--text-3)] uppercase">live newswire</h2>
-        <span className="rounded-full border border-[var(--bull)]/35 bg-[color-mix(in_srgb,var(--bull)_10%,transparent)] px-1.5 py-[1px] font-mono text-[10px] tracking-[0.1em] text-[var(--bull)] uppercase">
+        <span className="rounded-full border border-[var(--bull)]/35 bg-[color-mix(in_srgb,var(--bull)_10%,transparent)] px-1.5 py-[1px] font-mono text-[11px] tracking-[0.1em] text-[var(--bull)] uppercase">
           streaming
         </span>
         <span className="h-px flex-1 bg-[var(--line-1)]" aria-hidden />
@@ -194,12 +194,12 @@ export function LiveNewswire({
                     {khmer(item.headline_en)}
                   </span>
                 ) : null}
-                <span className="mt-0.5 block font-mono text-[10.5px] tracking-[0.06em] text-[var(--text-4)] uppercase">
+                <span className="mt-0.5 block font-mono text-[11px] tracking-[0.06em] text-[var(--text-4)] uppercase">
                   {item.source} · {item.tag}
                 </span>
               </span>
               {isNew ? (
-                <span className="mt-[2px] shrink-0 rounded bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-1 py-[1px] font-mono text-[9px] tracking-[0.12em] text-[var(--accent)] uppercase">
+                <span className="mt-[2px] shrink-0 rounded bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] px-1 py-[1px] font-mono text-[11px] tracking-[0.12em] text-[var(--accent)] uppercase">
                   new
                 </span>
               ) : null}
