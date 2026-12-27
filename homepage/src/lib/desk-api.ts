@@ -169,6 +169,12 @@ export type Card = {
 
 export type TrackRecord = {
   window: string;
+  /** Instrument this record is scoped to, or "all" for the desk-wide record. */
+  symbol?: string;
+  /** Live published trades in this scope. */
+  published?: number;
+  /** Filled trades still running. */
+  open?: number;
   closed_results: number;
   wins: number;
   losses: number;
@@ -679,11 +685,14 @@ export const deskApi = {
   cards: (limit = 20) => request<{ cards: Card[]; count: number }>(`/cards?limit=${limit}`),
   recheck: (id: string) => request<{ outcome: string; message: string; card: Card; rechecks_left?: number }>(`/cards/${id}/recheck`, { method: "POST" }),
   dismiss: (id: string) => request<{ card: Card }>(`/cards/${id}/dismiss`, { method: "POST" }),
-  signals: (limit = 30) =>
+  signals: (limit = 30, symbol?: string) =>
     request<{ signals: SignalRow[]; count: number; total: number; live_total: number }>(
-      `/signals?limit=${limit}`,
+      `/signals?limit=${limit}${symbol ? `&symbol=${encodeURIComponent(symbol)}` : ""}`,
     ),
-  trackRecord: (window: "7d" | "30d" | "all" = "all") => request<TrackRecord>(`/track-record?window=${window}`),
+  trackRecord: (window: "7d" | "30d" | "all" = "all", symbol?: string) =>
+    request<TrackRecord>(
+      `/track-record?window=${window}${symbol ? `&symbol=${encodeURIComponent(symbol)}` : ""}`,
+    ),
   alerts: () => request<{ alerts: Array<{ id: string; symbol: string; kind: string; level: number; state: string }>; used: number; limit: number }>("/alerts"),
   createAlert: (symbol: string, kind: string, level: number) =>
     request<{ alert: { id: string } }>("/alerts", { method: "POST", body: JSON.stringify({ symbol, kind, level }) }),

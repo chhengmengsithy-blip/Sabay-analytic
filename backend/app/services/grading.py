@@ -475,7 +475,7 @@ def _summary(rows: list[Any]) -> dict[str, Any]:
     }
 
 
-def track_record(db: DBSession, window: str = "all") -> dict[str, Any]:
+def track_record(db: DBSession, window: str = "all", symbol: str | None = None) -> dict[str, Any]:
     from app.services.lanes import is_demo
 
     now = now_ms()
@@ -484,6 +484,12 @@ def track_record(db: DBSession, window: str = "all") -> dict[str, Any]:
     # are counts *of* the things that are not results, so filtering them out first
     # would make them impossible to report.
     all_rows = db.scalars(select(Signal)).all()
+    symbol_filter = (symbol or "").strip().upper() or None
+    if symbol_filter:
+        # A symbol-scoped record: every number below counts only this instrument,
+        # so picking XAUUSD shows XAUUSD's win rate, closed, open and published
+        # counts instead of the desk-wide totals.
+        all_rows = [s for s in all_rows if (s.symbol or "").upper() == symbol_filter]
     if window in spans:
         all_rows = [s for s in all_rows if (s.closed_at or s.opened_at) >= now - spans[window]]
     # Demo/seed history is a fixture, not a record. Leaving it in the headline let
@@ -541,6 +547,11 @@ def track_record(db: DBSession, window: str = "all") -> dict[str, Any]:
 
     return {
         "window": window,
+        "symbol": symbol_filter or "all",
+        # How many live published trades this scope has, and how many are still
+        # running (filled, not yet in a result state).
+        "published": len(rows),
+        "open": len([s for s in filled_rows if s.state in ("open", "tp1")]),
         "closed_results": n,
         "wins": len(wins),
         "losses": len(losses),

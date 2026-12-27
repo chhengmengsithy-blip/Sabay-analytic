@@ -12,13 +12,17 @@ import { useApi } from "@/lib/use-api";
 import { cn, formatPrice } from "@/lib/utils";
 
 const OUTCOME_TABS = ["All", "Wins", "Losses", "Open", "Unfilled"];
-const SYMBOL_TABS = ["All", "XAUUSD", "BTCUSDT", "EURUSD", "NAS100"];
+const SYMBOL_TABS = ["All", "XAUUSD", "BTCUSDT", "ETHUSDT", "EURUSD", "GBPUSD", "NAS100", "USO"];
 
 export default function SignalsPage() {
   const [symbol, setSymbol] = useState("All");
   const [outcome, setOutcome] = useState("All");
-  const query = useApi(() => deskApi.signals(100), []);
-  const record = useApi(() => deskApi.trackRecord("all"), []);
+  const scope = symbol === "All" ? undefined : symbol;
+  // Both the feed and the record follow the selected symbol: choosing XAUUSD
+  // shows XAUUSD's signals, win rate, closed, open and published counts instead
+  // of the desk-wide totals, while All keeps every instrument together.
+  const query = useApi(() => deskApi.signals(100, scope), [symbol]);
+  const record = useApi(() => deskApi.trackRecord("all", scope), [symbol]);
 
   const rows = useMemo(() => {
     const list = query.data?.signals ?? [];
@@ -38,8 +42,12 @@ export default function SignalsPage() {
     <div className="space-y-5">
       <PageHead
         eyebrow="Signals"
-        title="The desk feed"
-        sub="SABAY Engine v23.0 · Every published setup with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
+        title={symbol === "All" ? "The desk feed · all symbols" : `The desk feed · ${symbol}`}
+        sub={
+          symbol === "All"
+            ? "SABAY Engine v23.0 · Every published setup across every symbol, with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
+            : `SABAY Engine v23.0 · Published setups, win rate, closed, open and unfilled results for ${symbol} only.`
+        }
         right={
           <Badge tone="jade">
             <Radio className="h-2.5 w-2.5" /> live
@@ -50,20 +58,21 @@ export default function SignalsPage() {
       <Reveal>
       <Async query={record}>
         {(data) => (
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Stat
               label="Published"
-              value={query.data?.live_total ?? query.data?.count ?? 0}
-              hint={`live signals, all time · ${query.data?.total ?? 0} rows incl. demo`}
+              value={data.published ?? query.data?.live_total ?? query.data?.count ?? 0}
+              hint={`${symbol === "All" ? "all symbols" : symbol} · live signals, all time · ${query.data?.total ?? 0} rows incl. demo`}
             />
-            <Stat label="Closed results" value={data.closed_results} hint={`${data.wins} wins · ${data.losses} losses`} tone="bull" />
+            <Stat label="Closed results" value={data.closed_results} hint={`${symbol === "All" ? "all symbols" : symbol} · ${data.wins} wins · ${data.losses} losses`} tone="bull" />
+            <Stat label="Open" value={data.open ?? 0} hint={`${symbol === "All" ? "all symbols" : symbol} · filled trades still running`} />
             <Stat
               label="Win rate"
               value={data.closed_results ? `${data.win_rate}%` : "—"}
-              hint={`break-even ${data.break_even_actual.needed_win_rate}% · n=${data.closed_results}`}
+              hint={`${symbol === "All" ? "all symbols" : symbol} · break-even ${data.break_even_actual.needed_win_rate}% · n=${data.closed_results}`}
               tone={data.above_break_even ? "bull" : "bear"}
             />
-            <Stat label="Total R" value={`${data.total_r > 0 ? "+" : ""}${data.total_r}R`} hint="Sum of closed results" />
+            <Stat label="Total R" value={`${data.total_r > 0 ? "+" : ""}${data.total_r}R`} hint={`${symbol === "All" ? "all symbols" : symbol} · sum of closed results`} />
           </div>
         )}
       </Async>

@@ -408,20 +408,22 @@ _track_lock = threading.Lock()
 
 
 @router.get("/track-record")
-def track_record(db: DB, window: str = "all"):
+def track_record(db: DB, window: str = "all", symbol: str | None = None):
     # Read-only: the background grader owns writes; a GET must not grade.
     if window not in ("7d", "30d", "all"):
         raise ApiError("bad_request", "window must be one of 7d, 30d, all")
+    scope = (symbol or "").strip().upper() or None
     if settings.env == "test":
-        return {"ok": True, "data": grading.track_record(db, window)}
+        return {"ok": True, "data": grading.track_record(db, window, scope)}
     now = now_ms()
-    cached = _track_cache.get(window)
+    cache_key = f"{window}:{scope or 'all'}"
+    cached = _track_cache.get(cache_key)
     if cached is not None and now - cached[0] < _TRACK_TTL_MS:
         return {"ok": True, "data": cached[1]}
     with _track_lock:
-        cached = _track_cache.get(window)
+        cached = _track_cache.get(cache_key)
         if cached is not None and now - cached[0] < _TRACK_TTL_MS:
             return {"ok": True, "data": cached[1]}
-        data = grading.track_record(db, window)
-        _track_cache[window] = (now, data)
+        data = grading.track_record(db, window, scope)
+        _track_cache[cache_key] = (now, data)
     return {"ok": True, "data": data}
