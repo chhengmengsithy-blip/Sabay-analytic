@@ -449,7 +449,7 @@ textarea:focus {
 
 /* ── mobile: comfortable spacing, no clipped cards, no overlap ────────── */
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .reason-rail {
     border-top: 1px solid var(--line-1);
   }

@@ -182,6 +182,10 @@ export function LlmReasoning({
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [ai, setAi] = useState<AiRead | null>(null);
   const [asking, setAsking] = useState(false);
+  // Once the read has settled the panel is the verdict and its reason — the five
+  // desk reports are evidence, so they sit behind a toggle instead of pushing the
+  // reason off the screen.
+  const [reportsOpen, setReportsOpen] = useState(false);
   // Off by default: the six-agent panel takes 12-30 s on free-tier models, the
   // single synthesis takes ~2 s. The trader chooses which wait to pay for.
   const [deep] = useState(false);
@@ -503,7 +507,7 @@ export function LlmReasoning({
   };
 
   return (
-    <aside className="reason-rail app-enter deck-scroll relative flex min-h-0 w-full flex-col overflow-y-auto border-t border-[var(--d3-line)] bg-[var(--d3-surface)] pb-1.5 lg:h-full lg:w-[352px] lg:shrink-0 lg:border-t-0 lg:border-l xl:w-[388px] 2xl:w-[416px]">
+    <aside className="reason-rail app-enter deck-scroll relative flex min-h-0 w-full flex-col overflow-y-auto border-t border-[var(--d3-line)] bg-[var(--d3-surface)] pb-1.5 md:h-full md:w-[330px] md:shrink-0 md:border-t-0 md:border-l lg:w-[352px] xl:w-[388px] 2xl:w-[416px]">
       {/* ── header ─────────────────────────────────────────────── */}
       <header className="flex items-center gap-2.5 border-b border-[var(--d3-line)] px-3.5 py-3">
         <span
@@ -846,15 +850,20 @@ export function LlmReasoning({
 
           {reasoning || agents ? (
             <section className="mt-4">
-              <div className="mb-2 flex items-baseline justify-between">
-                <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+              <button
+                type="button"
+                onClick={() => setReportsOpen((open) => !open)}
+                aria-expanded={reportsOpen}
+                className="flex w-full items-baseline justify-between rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--d3-surface-2)]"
+              >
+                <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-2)] uppercase">
                   Desk reports
-                </p>
-                <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
-                  {BOARD_DESKS.length} sources
                 </span>
-              </div>
-              <div className="space-y-2">
+                <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
+                  {reportsOpen ? "hide" : `${BOARD_DESKS.length} sources`}
+                </span>
+              </button>
+              <div className={cn("mt-2 space-y-2", reportsOpen ? "block" : "hidden")}>
                 {BOARD_DESKS.map((desk) => {
                   const dir = deskDirections[desk.key];
                   const Icon = desk.icon;

@@ -1072,8 +1072,8 @@ export default function TerminalPage() {
   }, [symbol]);
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden max-lg:h-auto max-lg:overflow-visible bg-[#12161d] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
-      <div className="flex min-h-0 flex-1 max-lg:flex-col">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden max-md:h-auto max-md:overflow-visible bg-[#12161d] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
         {focus ? null : (
         <MarketWatch
           items={watchItems}
@@ -1100,7 +1100,7 @@ export default function TerminalPage() {
 
             <TradingViewLogo symbol={symbol} size={30} className="shrink-0" />
 
-            <div className="min-w-0 flex-1 overflow-hidden max-lg:min-w-[170px]">
+            <div className="min-w-0 flex-1 overflow-hidden max-md:min-w-[170px]">
               <div className="flex items-center gap-1.5">
                 <h1 className="font-display text-[16px] leading-none font-extrabold tracking-[-0.02em] text-[#d5dbd1]">{symbol}</h1>
                 <span className="font-mono text-[12px] tracking-[0.12em] text-[#8d99a6] uppercase">{meta.label}</span>
@@ -1364,7 +1364,7 @@ export default function TerminalPage() {
 
           {/* chart stage — the chart is the page, so it takes every pixel the
               dock and the header do not need */}
-          <div className="relative min-h-[300px] flex-1 max-lg:h-[62vh] max-lg:min-h-[420px] max-lg:flex-none bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
+          <div className="relative min-h-[300px] flex-1 max-md:h-[62vh] max-md:min-h-[420px] max-md:flex-none bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
             <div className="absolute top-2 left-2 z-20">
               {quotaHit ? (
                 <div className="w-[16.5rem] rounded-xl border border-[#f6465d]/35 bg-[#12100f]/95 px-3 py-2.5 backdrop-blur-sm">
