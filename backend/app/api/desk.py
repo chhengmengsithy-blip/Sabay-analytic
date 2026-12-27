@@ -428,7 +428,8 @@ def analyzer_feedback(job_id: str, body: AnalyzerFeedbackIn, user: CurrentUser, 
     if row is None or row.user_id != user.id:
         raise ApiError("not_found", "That analysis is no longer here.")
     job = _ANALYZER_JOBS.get(job_id) or _job_from_record(row)
-    data = job.get("data") if isinstance(job.get("data"), dict) else {}
+    raw_data = job.get("data")
+    data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
     symbol = str(data.get("symbol") or "").upper()[:32]
     timeframe = str(data.get("timeframe") or "")[:16]
     note = (body.note or "").strip()[:400]
