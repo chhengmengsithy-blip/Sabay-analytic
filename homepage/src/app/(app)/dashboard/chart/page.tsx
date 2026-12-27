@@ -413,16 +413,62 @@ export default function ChartPage() {
 
   return (
     <div
-      className={full ? "flex overflow-hidden" : "flex h-full min-h-0 w-full flex-1 overflow-hidden"}
+      className={
+        full
+          ? "flex flex-col overflow-hidden md:flex-row"
+          : "flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden md:flex-row"
+      }
       style={
         full
           ? { position: "fixed", inset: 0, zIndex: 60, backgroundColor: C.bg, color: C.text }
           : { backgroundColor: C.bg, color: C.text }
       }
     >
+      {/* ── instruments, on a phone ───────────────────────────────
+          On a narrow screen the vertical rail ate half the glass and left the
+          chart too thin to read. It becomes one swipeable row of chips that
+          sits above the chart, so the candles keep the full width. */}
+      <div
+        className="flex shrink-0 items-stretch gap-1 overflow-x-auto px-2.5 py-2 md:hidden"
+        style={{ backgroundColor: C.panel, borderBottom: `1px solid ${C.line}` }}
+      >
+        {SYMBOLS.map((item) => {
+          const row = market.quotes[item.id];
+          const active = symbol === item.id;
+          const up = (row?.change_pct ?? 0) >= 0;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSymbol(item.id)}
+              aria-pressed={active}
+              className="flex shrink-0 flex-col items-start rounded-lg px-2.5 py-1.5 text-left"
+              style={{
+                backgroundColor: active ? "rgba(240,185,11,0.12)" : "rgba(238,241,234,0.03)",
+                boxShadow: active ? `inset 0 0 0 1px rgba(240,185,11,0.35)` : `inset 0 0 0 1px ${C.line}`,
+              }}
+            >
+              <span className="font-mono text-[11px] tracking-[0.04em]" style={{ color: active ? C.gold : C.body }}>
+                {item.id}
+              </span>
+              <span className="flex items-baseline gap-1.5">
+                <span className="font-mono text-[11.5px] tabular-nums" style={{ color: C.dim }}>
+                  {row ? fmtPrice(row.price, row.digits ?? item.digits) : "—"}
+                </span>
+                {row ? (
+                  <span className="font-mono text-[10.5px] tabular-nums" style={{ color: up ? C.up : C.down }}>
+                    {fmtChange(row.change_pct)}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* ── instruments ─────────────────────────────────────────── */}
       <aside
-        className="flex shrink-0 flex-col"
+        className="hidden shrink-0 flex-col md:flex"
         style={{ width: 178, backgroundColor: C.panel, borderRight: `1px solid ${C.line}` }}
       >
         <div className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em]" style={{ color: C.faint }}>
@@ -519,9 +565,11 @@ export default function ChartPage() {
                   {plan.engine_label ?? "SABAY Engine v23.0"}
                   {" · "}
                   {plan.grade ? `grade ${plan.grade} · ` : ""}
-                  {typeof plan.strength === "number" ? `${Math.round(plan.strength * 100)}% · ` : ""}
+                  {typeof plan.strength === "number"
+                    ? `${Math.min(100, Math.round(plan.strength <= 1 ? plan.strength * 100 : plan.strength))}% · `
+                    : ""}
                   {plan.trade_ready ? "trade ready" : "plan only"}
-                  {" · targets TP1-TP5"}
+                  <span className="hidden sm:inline">{" · targets TP1-TP5"}</span>
                 </span>
               ) : null}
             </div>

@@ -9,6 +9,7 @@
 import { Activity, Download, RefreshCw, ShieldCheck, Sparkles, UserCheck, Users } from "lucide-react";
 
 import type { AdminOverview } from "./meta";
+import { PageHead } from "@/components/app/ui";
 import { cn } from "@/lib/utils";
 
 function StatPill({
@@ -68,47 +69,21 @@ export function AdminHero({
   const fmt = (value: number | undefined) => (data ? String(value ?? 0) : "—");
 
   return (
-    <section className="relative overflow-hidden rounded-[var(--d3-r-lg)] border border-[var(--d3-line-2)] bg-[var(--d3-surface)] shadow-[var(--shadow-card)]">
-      {/* ambient brand wash + faint grid; purely decorative and theme-token based */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(70% 120% at 8% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%), radial-gradient(50% 100% at 96% 10%, color-mix(in srgb, var(--violet) 12%, transparent), transparent 65%)",
-        }}
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, var(--d3-line) 1px, transparent 1px), linear-gradient(to bottom, var(--d3-line) 1px, transparent 1px)",
-          backgroundSize: "44px 44px",
-          maskImage: "radial-gradient(ellipse 70% 80% at 50% 0%, #000 10%, transparent 75%)",
-          WebkitMaskImage: "radial-gradient(ellipse 70% 80% at 50% 0%, #000 10%, transparent 75%)",
-        }}
-      />
-
-      <div className="relative px-5 pt-5 pb-5 sm:px-7 sm:pt-6 sm:pb-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/35 bg-[var(--accent-soft)] px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] text-[var(--accent)] uppercase">
-              <ShieldCheck className="h-3 w-3" /> Staff workspace
-            </span>
-            <h1 className="mt-3 font-display text-[26px] leading-[1.05] font-extrabold tracking-[-0.03em] text-[var(--d3-text)] sm:text-[31px]">
-              Admin control room
-            </h1>
-            <p className="mt-2 max-w-[62ch] text-[13.5px] leading-relaxed text-[var(--d3-text-2)]">
-              Traders, plan entitlements, AI credit requests, sign-in addresses and the audit trail — one live view of the desk.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
+    <section className="space-y-5">
+      {/* The same header every other desk page wears: gold rule, serif title,
+          description, actions on the title baseline. The old hero carried a
+          gradient wash, a grid lattice and its own sans heading, which is what
+          made the console look like a different product. */}
+      <PageHead
+        eyebrow="Staff workspace"
+        title="Admin control room"
+        sub="Traders, plan entitlements, AI credit requests, sign-in addresses and the audit trail — one live view of the desk."
+        right={
+          <>
             <button
               type="button"
               onClick={onRefresh}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--d3-line-2)] bg-[var(--d3-surface-2)]/80 px-3 py-2 text-[13px] text-[var(--d3-text-2)] backdrop-blur-sm transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--d3-text)]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--d3-line-2)] px-3 py-2 text-[13px] text-[var(--d3-text-2)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--d3-text)]"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
               Refresh
@@ -116,14 +91,15 @@ export function AdminHero({
             <button
               type="button"
               onClick={onExport}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-3 py-2 text-[13px] font-medium text-[var(--accent)] backdrop-blur-sm transition-colors hover:border-[var(--accent)]/80"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-3 py-2 text-[13px] font-medium text-[var(--accent)] transition-colors hover:border-[var(--accent)]/80"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        <div className="mt-5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
           <StatPill
             icon={Users}
             label="Traders"
@@ -140,7 +116,7 @@ export function AdminHero({
           />
           <StatPill
             icon={Sparkles}
-            label="AI credit requests"
+            label="Credit asks"
             value={data ? `${pending} pending` : "—"}
             hint={data ? `${data.credit_requests_today} asked today · ${data.credits_granted_today} credits granted` : "loading"}
             tone={pending > 0 ? "var(--accent)" : "var(--d3-text-2)"}
@@ -153,7 +129,6 @@ export function AdminHero({
             hint={data ? `${data.paid_subscriptions} paid orders · $${data.revenue_total.toLocaleString("en-US")} revenue` : "loading"}
             tone="var(--violet)"
           />
-        </div>
       </div>
     </section>
   );

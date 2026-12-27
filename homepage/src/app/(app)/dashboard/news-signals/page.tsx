@@ -374,59 +374,29 @@ export default function NewsSignalsPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* ── the release list ─────────────────────────────────────── */}
         <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[12px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
-              <Timer className="h-3 w-3" /> lens
-            </span>
-            {(
-              [
-                ["gold", "gold only"],
-                ["all", "all instruments"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setLens(id)}
-                aria-pressed={lens === id}
-                className={cn(
-                  "rounded-md border px-2 py-[3px] font-mono text-[12px] tracking-[0.08em] uppercase transition",
-                  lens === id
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[var(--accent)]"
-                    : "border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] text-[var(--d3-text-3)] hover:text-[var(--d3-text-2)]",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-            <span className="mx-1 h-4 w-px bg-[color-mix(in_srgb,var(--d3-text)_0.1%,transparent)]" aria-hidden />
-            <span className="mr-1 inline-flex items-center gap-1 font-mono text-[12px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
-              <Timer className="h-3 w-3" /> window
-            </span>
-            {(
-              [
-                ["upcoming", "next up"],
-                ["all", "with released"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setScope(id)}
-                className={cn(
-                  "rounded-md border px-2 py-[3px] font-mono text-[12px] tracking-[0.08em] uppercase transition",
-                  scope === id
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/12 text-[var(--accent)]"
-                    : "border-[color-mix(in_srgb,var(--d3-text)_0.12%,transparent)] text-[var(--d3-text-3)] hover:text-[var(--d3-text-2)]",
-                )}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <Seg
+              label="Lens"
+              value={lens}
+              onChange={setLens}
+              options={[
+                ["gold", "Gold only"],
+                ["all", "All instruments"],
+              ]}
+            />
+            <Seg
+              label="Window"
+              value={scope}
+              onChange={setScope}
+              options={[
+                ["upcoming", "Next up"],
+                ["all", "With released"],
+              ]}
+            />
             <LangToggle lang={lang} onChange={setLang} busy={busy} provider={provider} error={trError} />
             <Async query={board}>
               {(data: HighImpactBoard) => (
-                <span className="ml-auto font-mono text-[12px] text-[var(--d3-text-3)]">
+                <span className="ml-auto hidden font-mono text-[12px] text-[var(--d3-text-3)] sm:inline">
                   {data.total_curated} curated of the week · {data.timezone}
                 </span>
               )}
@@ -724,5 +694,48 @@ function EventRow({
         </div>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * One segmented filter. The old toolbar laid four loose button clusters, two
+ * captions and a language switch in a single wrapping row: on a phone the
+ * captions detached from their buttons and the row turned into four ragged
+ * lines. Each pair is now a single control that wraps as a unit.
+ */
+function Seg<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: ReadonlyArray<readonly [T, string]>;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="inline-flex max-w-full items-center gap-0.5 rounded-[10px] border border-[var(--d3-line)] bg-[var(--d3-surface-2)] p-1">
+      <span className="flex shrink-0 items-center gap-1 px-1.5 font-mono text-[11px] tracking-[0.13em] text-[var(--d3-text-3)] uppercase">
+        <Timer className="h-3 w-3" />
+        {label}
+      </span>
+      {options.map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-pressed={value === id}
+          className={cn(
+            "d3-focus rounded-[7px] px-2.5 py-1.5 font-mono text-[11.5px] tracking-[0.04em] whitespace-nowrap transition-colors",
+            value === id
+              ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_30%,transparent)]"
+              : "text-[var(--d3-text-3)] hover:text-[var(--d3-text)]",
+          )}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
   );
 }

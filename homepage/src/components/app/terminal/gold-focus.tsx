@@ -46,7 +46,7 @@ export function GoldFocus({
   return (
     <section
       aria-label="Gold focus"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#f2f5f9]/[0.08] bg-[#101621] px-3.5 py-2 font-mono text-[11px] text-[#9aa6b5]"
+      className="flex flex-nowrap items-center gap-x-3 gap-y-1.5 border-b border-[var(--line-1)] bg-[var(--deck-0)] px-3.5 py-2 font-mono text-[11px] text-[var(--text-3)]"
     >
       <span className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#f0b90b]/[0.12] px-2 py-[2px] tracking-[0.14em] text-[#f0b90b] uppercase">
         <span className="h-1.5 w-1.5 rounded-full bg-[#f0b90b]" aria-hidden />
@@ -72,12 +72,15 @@ export function GoldFocus({
           </span>
         </span>
       ) : (
-        <span className="min-w-0 truncate text-[#8d99a6]">
+        <span className="min-w-0 truncate text-[var(--text-3)]">
           No B+ trade-ready gold setup — waiting for a clean XAUUSD read.
         </span>
       )}
 
-      <span className="ml-auto flex shrink-0 items-center gap-1">
+      {/* Every timeframe here is also a button in the header, so on a phone the
+          chips were a second row of the same five options. They only show once
+          there is room for both. */}
+      <span className="ml-auto hidden shrink-0 items-center gap-1 lg:flex">
         {data.rows.map((row) => {
           const active = row.timeframe === timeframe;
           const ready = row.trade_ready;

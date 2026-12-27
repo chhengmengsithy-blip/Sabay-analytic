@@ -1104,7 +1104,6 @@ export default function TerminalPage() {
               <div className="flex items-center gap-1.5">
                 <h1 className="font-display text-[16px] leading-none font-extrabold tracking-[-0.02em] text-[#d5dbd1]">{symbol}</h1>
                 <span className="font-mono text-[12px] tracking-[0.12em] text-[#8d99a6] uppercase">{meta.label}</span>
-                <ChevronDown className="h-3 w-3 text-[#8d99a6]" />
               </div>
               <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
                 <span className="font-display text-[26px] leading-none font-extrabold tracking-[-0.03em] tabular-nums text-[#d5dbd1]">

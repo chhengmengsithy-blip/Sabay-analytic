@@ -320,59 +320,45 @@ export function TickerTape({
 }: {
   items: { id: string; price: string; change: number | null; tone?: "fx" | "crypto" | "metal" }[];
 }) {
-  const track = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  // Two copies is the minimum for a seamless -50% loop; a narrow strip needs more
-  // so the first copy alone already covers the visible width.
-  const [copies, setCopies] = useState(2);
-  const duration = useTapeLoop(track, copies);
-
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    const fit = () => {
-      const trackEl = track.current;
-      if (!trackEl) return;
-      const copyWidth = trackEl.scrollWidth / copies;
-      if (!copyWidth) return;
-      const needed = Math.max(2, Math.ceil((el.clientWidth * 2) / copyWidth));
-      if (needed !== copies) setCopies(needed);
-    };
-    fit();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
-    observer?.observe(el);
-    return () => observer?.disconnect();
-  }, [copies, items.length]);
-
-  const row = Array.from({ length: copies }, () => items).flat();
+  // A quiet quote rail, not a marquee. A permanently sliding tape is the single
+  // loudest thing a desk can put above every page, and the reader never gets to
+  // read a number twice from the same place. The rail sits still, scrolls
+  // sideways if the viewport is too narrow, and stays off phones entirely — the
+  // pages that carry prices already show them at a readable size.
   return (
-    <div className="flex items-stretch border-y border-[#f2f5f9]/[0.07] bg-[#141a26]">
+    <div className="hidden border-t border-[var(--line-1)] bg-[var(--deck-0)] md:block">
       <div
-        ref={strip}
-        className="deck-tape min-w-0 flex-1 py-2.5"
+        className="deck-scroll mx-auto flex max-w-[1440px] items-stretch overflow-x-auto px-4 sm:px-6"
         style={{
-          maskImage: "linear-gradient(to right, #000 calc(100% - 56px), transparent)",
-          WebkitMaskImage: "linear-gradient(to right, #000 calc(100% - 56px), transparent)",
+          maskImage: "linear-gradient(to right, #000 0, #000 calc(100% - 44px), transparent)",
+          WebkitMaskImage: "linear-gradient(to right, #000 0, #000 calc(100% - 44px), transparent)",
         }}
       >
-        <div ref={track} className="deck-tape-track" style={{ ["--tape-duration" as string]: `${duration}s` }}>
-          {row.map((it, i) => {
-            const up = (it.change ?? 0) >= 0;
-            return (
-              <span key={`${it.id}-${i}`} className="flex items-center gap-2 border-r border-[#f2f5f9]/[0.07] px-3.5">
-                <span className="font-mono text-[12px] tracking-[0.06em] text-[#9aa6b5]">{it.id}</span>
-                <span className="deck-num text-[13px] text-[#d5dbd1]">{it.price}</span>
-                {it.change === null ? (
-                  <span className="font-mono text-[12px] text-[#7c8794]">—</span>
-                ) : (
-                  <span className={cn("font-mono text-[12px]", up ? "text-[#0ecb81]" : "text-[#f6465d]")}>
-                    {up ? "▲" : "▼"} {Math.abs(it.change).toFixed(2)}%
-                  </span>
-                )}
-              </span>
-            );
-          })}
-        </div>
+        <span className="deck-tape-label shrink-0 py-2.5">LIVE</span>
+        {items.map((it) => {
+          const up = (it.change ?? 0) >= 0;
+          return (
+            <span
+              key={it.id}
+              className="flex shrink-0 items-baseline gap-2 border-l border-[var(--line-1)] px-3.5 py-2.5"
+            >
+              <span className="font-mono text-[11.5px] tracking-[0.06em] text-[var(--text-4)]">{it.id}</span>
+              <span className="deck-num text-[13px] tabular-nums text-[var(--text-1)]">{it.price}</span>
+              {it.change === null ? (
+                <span className="font-mono text-[11.5px] text-[var(--text-4)]">—</span>
+              ) : (
+                <span
+                  className={cn(
+                    "font-mono text-[11.5px] tabular-nums",
+                    up ? "text-[var(--bull)]" : "text-[var(--bear)]",
+                  )}
+                >
+                  {up ? "▲" : "▼"} {Math.abs(it.change).toFixed(2)}%
+                </span>
+              )}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

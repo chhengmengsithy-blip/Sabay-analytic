@@ -58,21 +58,28 @@ export default function SignalsPage() {
       <Reveal>
       <Async query={record}>
         {(data) => (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Stat
               label="Published"
               value={data.published ?? query.data?.live_total ?? query.data?.count ?? 0}
-              hint={`${symbol === "All" ? "all symbols" : symbol} · live signals, all time · ${query.data?.total ?? 0} rows incl. demo`}
+              hint={`live, all time · ${query.data?.total ?? 0} rows incl. demo`}
             />
-            <Stat label="Closed results" value={data.closed_results} hint={`${symbol === "All" ? "all symbols" : symbol} · ${data.wins} wins · ${data.losses} losses`} tone="bull" />
-            <Stat label="Open" value={data.open ?? 0} hint={`${symbol === "All" ? "all symbols" : symbol} · filled trades still running`} />
+            <Stat label="Closed results" value={data.closed_results} hint={`${data.wins} wins · ${data.losses} losses`} tone="bull" />
+            <Stat label="Open" value={data.open ?? 0} hint="filled trades still running" />
             <Stat
               label="Win rate"
               value={data.closed_results ? `${data.win_rate}%` : "—"}
-              hint={`${symbol === "All" ? "all symbols" : symbol} · break-even ${data.break_even_actual.needed_win_rate}% · n=${data.closed_results}`}
+              hint={`break-even ${data.break_even_actual.needed_win_rate}% · n=${data.closed_results}`}
               tone={data.above_break_even ? "bull" : "bear"}
             />
-            <Stat label="Total R" value={`${data.total_r > 0 ? "+" : ""}${data.total_r}R`} hint={`${symbol === "All" ? "all symbols" : symbol} · sum of closed results`} />
+            <div className="col-span-2 lg:col-span-1">
+              <Stat
+                label="Total R"
+                value={`${data.total_r > 0 ? "+" : ""}${data.total_r}R`}
+                hint="sum of closed results"
+                tone="gold"
+              />
+            </div>
           </div>
         )}
       </Async>
@@ -172,7 +179,7 @@ export default function SignalsPage() {
                             ) : null}
                             {typeof row.strength === "number" ? (
                               <span className="rounded-full border border-white/[0.09] px-2 py-[2px] font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-2)] uppercase">
-                                strength {Math.round(row.strength * 100)}%
+                                strength {Math.min(100, Math.round(row.strength <= 1 ? row.strength * 100 : row.strength))}%
                               </span>
                             ) : null}
                             {row.trade_ready === false ? (

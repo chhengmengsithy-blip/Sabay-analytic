@@ -98,11 +98,11 @@ function Cell({
     <div
       title={title}
       className={cn(
-        "flex shrink-0 items-center gap-1.5 border-r border-[#f2f5f9]/[0.07] px-2 py-[4px] font-mono text-[10.5px] whitespace-nowrap last:border-r-0",
+        "flex shrink-0 items-center gap-1.5 border-r border-[var(--line-1)] px-3 py-1.5 font-mono text-[11px] whitespace-nowrap last:border-r-0",
         className,
       )}
     >
-      <span className="text-[9.5px] tracking-[0.14em] text-[#7c8794] uppercase">{label}</span>
+      <span className="text-[11px] tracking-[0.12em] text-[var(--text-4)] uppercase">{label}</span>
       {children}
     </div>
   );
@@ -162,8 +162,11 @@ export function MarketStrip({
   const fear = sentiment?.fear_greed?.available ? sentiment.fear_greed : null;
 
   return (
+    // One reading line, not three. On a phone the wrapped version stacked into
+    // a block of mono text that read like a debug dump and pushed the chart
+    // below the fold; the row now scrolls sideways so it stays one line tall.
     <div
-      className="flex shrink-0 flex-wrap items-stretch border-b border-[#f2f5f9]/[0.08] bg-[#12161d] text-[#c2c9d2]"
+      className="deck-scroll flex shrink-0 flex-nowrap items-stretch overflow-x-auto border-b border-[var(--line-1)] bg-[var(--deck-1)] text-[var(--text-2)]"
       aria-label="Market context"
     >
       <Cell label="Session" title="Current trading session (UTC hour buckets)">

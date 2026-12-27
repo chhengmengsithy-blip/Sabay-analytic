@@ -88,10 +88,14 @@ function sectionLabel(pathname: string): string {
   return key ? SECTION_LABELS[key] : "Desk";
 }
 
+// The bar a phone actually gets. Signals and Chart were the two pages a reader
+// reaches for most often and both were two taps deep inside the drawer, so the
+// bar carries every top-level destination and the drawer keeps the rest.
 const MOBILE_NAV = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
   { href: "/dashboard/terminal", label: "Terminal", icon: Crosshair },
-  { href: "/dashboard/chart-analyzer", label: "Analyzer", icon: ScanLine },
+  { href: "/dashboard/chart", label: "Chart", icon: CandlestickChart },
+  { href: "/dashboard/signals", label: "Signals", icon: Radio },
   { href: "/dashboard/news", label: "News", icon: Newspaper },
   { href: "/dashboard/profile", label: "Profile", icon: CircleUserRound },
 ] as const;
