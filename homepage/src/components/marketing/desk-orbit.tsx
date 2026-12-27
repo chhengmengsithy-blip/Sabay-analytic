@@ -17,7 +17,7 @@ const DESKS = [
   { name: "Signal", tone: "#f0b90b", angle: 90 },
 ] as const;
 
-export function DeskOrbit({ className, hat = false }: { className?: string; hat?: boolean }) {
+export function DeskOrbit({ className }: { className?: string }) {
   return (
     <div className={cn(s.stage, className)} aria-hidden>
       <div className={s.glow} />
@@ -26,7 +26,7 @@ export function DeskOrbit({ className, hat = false }: { className?: string; hat?
       <div className={cn(s.ring, s.ringC)} />
 
       <div className={s.core}>
-        <LogoMark size={54} glow={false} hat={hat} />
+        <LogoMark size={54} glow={false} />
         <span className={s.coreTag}>Six desks</span>
         <span className={s.coreSub}>One verdict</span>
       </div>

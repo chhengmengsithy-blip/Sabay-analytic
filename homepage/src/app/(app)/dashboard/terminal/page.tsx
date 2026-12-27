@@ -597,10 +597,14 @@ export default function TerminalPage() {
   );
 
   const analyze = useCallback(
-    async (tf = timeframe) => {
+    async (tf = timeframe, keepBestNote = false) => {
       setAnalyzing(true);
       setScanToken((value) => value + 1);
       setError(null);
+      // A manual Analyze is a fresh read: the previous Best setup banner must not
+      // outlive it and contradict the verdict on screen. The Best setup flow owns
+      // the banner it just set, so it passes keepBestNote.
+      if (!keepBestNote) setBestNote(null);
       const started = Date.now();
       setScanPhase("reading");
       setScanStartedAt(Date.now());
@@ -706,7 +710,7 @@ export default function TerminalPage() {
         provider: data.llm && "provider" in data.llm ? (data.llm.provider as string) : null,
         elapsed: data.elapsed_ms,
       });
-      await analyze(known ? (chosen as (typeof TIMEFRAMES)[number]) : timeframe);
+      await analyze(known ? (chosen as (typeof TIMEFRAMES)[number]) : timeframe, true);
     } catch (cause) {
       setScanPhase("idle");
       setError(cause instanceof Error ? cause.message : "best setup unavailable");
@@ -851,6 +855,11 @@ export default function TerminalPage() {
   // a "wait for the pullback" plan shown with the signal card is how a weak read
   // gets read as an entry.
   const signalReady = planReady && decision?.trade_ready === true;
+  // A read has landed for this exact symbol + timeframe and the scan has finished.
+  // From that point the chart belongs to the verdict: a NO SETUP read must leave
+  // no BUY/SELL plate on the bars, and the fallback indicator boxes must not
+  // contradict the card that says the desk is waiting.
+  const readSettled = Boolean(reasoning && readMatchesChart && scanSettled);
   // One flag for "work is happening", whatever half of it: the engines, the six
   // agents, or the written read the dock runs afterwards.
   const scanActive =
@@ -1006,13 +1015,19 @@ export default function TerminalPage() {
       const anchor = times[Math.max(0, times.length - 3)];
       priority.push({ t: anchor, side: decision.direction === "BUY" ? "BUY" : "SELL", label: side });
     }
-    // Session scans, newest first (history state is prepended).
-    for (const scan of history) {
-      if (isNoSetup(scan.direction) || scan.symbol !== symbol) continue;
-      priority.push({ t: nearest(scan.at), side: scan.direction === "BUY" ? "BUY" : "SELL", label: "" });
+    // Session scans and the EMA20/50 trend boxes exist only while no read has
+    // settled on this chart (the chart is never silent while waiting for a scan).
+    // Once a read lands — and especially when it says NO SETUP — they are dropped,
+    // so the bars never show a signal the verdict does not publish.
+    if (!readSettled) {
+      // Session scans, newest first (history state is prepended).
+      for (const scan of history) {
+        if (isNoSetup(scan.direction) || scan.symbol !== symbol) continue;
+        priority.push({ t: nearest(scan.at), side: scan.direction === "BUY" ? "BUY" : "SELL", label: "" });
+      }
+      // EMA20/50 trend boxes, newest first.
+      for (const mark of [...chartSignals(candles)].reverse()) priority.push(mark);
     }
-    // EMA20/50 trend boxes, newest first.
-    for (const mark of [...chartSignals(candles)].reverse()) priority.push(mark);
 
     const kept: ChartMarker[] = [];
     for (const mark of priority) {
@@ -1022,7 +1037,7 @@ export default function TerminalPage() {
       kept.push(mark);
     }
     return kept.sort((a, b) => a.t - b.t).slice(-8);
-  }, [candles, history, decision, side, signalReady, symbol]);
+  }, [candles, history, decision, side, signalReady, symbol, readSettled]);
 
   const chartEvents: ChartEvent[] = useMemo(() => {
     if (!candles.length) return [];

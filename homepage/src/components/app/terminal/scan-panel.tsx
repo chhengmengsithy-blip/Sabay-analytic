@@ -3,28 +3,23 @@
 /**
  * The scan, made visible where the trader is already looking.
  *
- * Pressing Analyze used to give nothing but a small header chip: the chart sat
- * still for twenty seconds and the only clue that work was happening lived in the
- * dock. This panel sits on the left of the chart while the desk reads, with a
- * sweeping beam over the price area, the three real stages, and a clock that
- * counts the seconds the scan has actually taken.
- *
- * Nothing here is invented: the stages come from the same phase the page already
- * tracks (engines → six agents → written read), and the clock stops when the scan
- * stops.
+ * A calm, three-stage instrument readout on the chart while the desk reads.
+ * Every value comes from the page's real phase and clock: no invented progress.
+ * The stage that is running is named, the finished stages are checked, and the
+ * remaining stages stay quiet until they actually start.
  */
 
 import { useEffect, useState } from "react";
-import { Radio } from "lucide-react";
+import { Check, Radio } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 export type ScanStage = "reading" | "scanning" | "writing";
 
 const STEPS: { key: ScanStage; label: string; note: string }[] = [
-  { key: "reading", label: "Engines", note: "structure, zones, 18 desks" },
-  { key: "scanning", label: "Six agents", note: "technical · macro · news" },
-  { key: "writing", label: "Written read", note: "one model call" },
+  { key: "reading", label: "Reading the market", note: "structure, zones, 18 engines" },
+  { key: "scanning", label: "Six desks review", note: "technical · macro · news · risk" },
+  { key: "writing", label: "Writing the read", note: "one verdict, with its levels" },
 ];
 
 function seconds(ms: number): string {
@@ -47,8 +42,6 @@ export function ScanPanel({
 }) {
   const [now, setNow] = useState(() => Date.now());
 
-  // 100ms is fast enough for a tenth-of-a-second readout and cheap enough to run
-  // while three model calls are in flight.
   useEffect(() => {
     if (!startedAt) return;
     const id = window.setInterval(() => setNow(Date.now()), 100);
@@ -61,23 +54,29 @@ export function ScanPanel({
   return (
     <div
       className={cn(
-        "pointer-events-none w-[15.5rem] overflow-hidden rounded-xl border border-[#f0b90b]/35 bg-[#151a22]/[0.92] backdrop-blur-[6px]",
+        "pointer-events-none w-[16.5rem] overflow-hidden rounded-2xl border border-[#f0b90b]/25 bg-[#111720]/[0.96] shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md",
         className,
       )}
     >
-      {/* Announced once per stage, not once per tenth of a second: a live region
-          around the clock would read out "4.7… 4.8… 4.9" to a screen reader. */}
+      {/* Announced once per stage, never once per tick. */}
       <span role="status" className="sr-only">
         Scanning {symbol} {timeframe} — {STEPS[activeIndex]?.label ?? "working"}
       </span>
-      <div className="px-3 pt-2.5 pb-2.5">
-        <div className="flex items-center gap-1.5">
-          <Radio className="h-3 w-3 shrink-0 text-[#f0b90b]" />
-          <span className="font-mono text-[11px] tracking-[0.16em] text-[#f0b90b] uppercase">
-            scanning
+
+      <div className="px-3.5 pt-3 pb-3">
+        <div className="flex items-center gap-2">
+          <span className="relative grid h-7 w-7 place-items-center rounded-lg bg-[#f0b90b]/[0.12] text-[#f0b90b]">
+            <Radio className="h-3.5 w-3.5" aria-hidden />
+            <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[#f0b90b]" />
           </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[10px] tracking-[0.16em] text-[#f0b90b] uppercase">Analysis in progress</p>
+            <p className="mt-0.5 truncate font-mono text-[11px] text-[#8d99a6]">
+              {symbol} · {timeframe}
+            </p>
+          </div>
           <span
-            className="ml-auto font-mono text-[12px] tabular-nums text-[#f2f5f9]"
+            className="rounded-lg border border-white/[0.1] bg-white/[0.03] px-2 py-1 font-mono text-[12px] tabular-nums text-[#d5dbd1]"
             title="Elapsed scan time"
             aria-hidden
           >
@@ -85,55 +84,55 @@ export function ScanPanel({
           </span>
         </div>
 
-        <p className="mt-0.5 font-mono text-[11px] text-[#8d99a6]">
-          {symbol} · {timeframe}
-        </p>
-
-        <ol className="mt-2 space-y-1.5">
+        <div className="relative mt-3.5 space-y-2.5">
+          <span aria-hidden className="absolute bottom-4 left-[9px] top-4 w-px bg-white/[0.08]" />
           {STEPS.map((step, index) => {
             const done = index < activeIndex;
             const running = index === activeIndex;
             return (
-              <li key={step.key} className="flex items-start gap-1.5">
+              <div key={step.key} className="relative flex items-start gap-2.5">
                 <span
-                  className={cn(
-                    "mt-[3px] grid h-3 w-3 shrink-0 place-items-center rounded-[4px] border",
-                    done
-                      ? "border-[#0ecb81]/50 bg-[#0ecb81]/15 text-[#0ecb81]"
-                      : running
-                        ? "border-[#f0b90b]/60 bg-[#f0b90b]/15 text-[#f0b90b]"
-                        : "border-[#f2f5f9]/[0.12] text-[#6f7a6c]",
-                  )}
                   aria-hidden
+                  className={cn(
+                    "relative z-10 mt-0.5 grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full border",
+                    done
+                      ? "border-[#0ecb81]/45 bg-[#0ecb81]/15 text-[#25dca0]"
+                      : running
+                        ? "border-[#f0b90b]/55 bg-[#f0b90b]/15 text-[#fbd34d]"
+                        : "border-white/[0.12] bg-[#141a26] text-[#6f7a8d]",
+                  )}
                 >
                   {done ? (
-                    <span className="text-[8px] leading-none">✓</span>
-                  ) : running ? (
-                    <span className="h-1 w-1 rounded-full bg-[#f0b90b]" />
+                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
                   ) : (
-                    <span className="text-[8px] leading-none">{index + 1}</span>
+                    <span className={cn("h-1.5 w-1.5 rounded-full", running ? "animate-pulse bg-[#fbd34d]" : "bg-white/25")} />
                   )}
                 </span>
-                <span className="min-w-0 leading-tight">
-                  <span
+                <div className="min-w-0 flex-1">
+                  <p
                     className={cn(
-                      "block font-mono text-[11px]",
-                      done ? "text-[#a5b1bd]" : running ? "text-[#f2f5f9]" : "text-[#6f7a6c]",
+                      "text-[12px] font-medium leading-tight",
+                      done ? "text-[#a9b4bd]" : running ? "text-[#f2f5f9]" : "text-[#7c8794]",
                     )}
                   >
                     {step.label}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] leading-snug text-[#6f7a8d]">{step.note}</p>
+                </div>
+                {running ? (
+                  <span className="mt-0.5 shrink-0 rounded-full bg-[#f0b90b]/10 px-1.5 py-[1px] font-mono text-[9px] tracking-[0.1em] text-[#fbd34d] uppercase">
+                    now
                   </span>
-                  <span className="block font-mono text-[10px] text-[#6f7a6c]">{step.note}</span>
-                </span>
-              </li>
+                ) : null}
+              </div>
             );
           })}
-        </ol>
-
-        <p className="mt-2 border-t border-[#f2f5f9]/[0.08] pt-1.5 font-mono text-[10px] leading-relaxed text-[#7c8794]">
-          the signal is published when the scan finishes
-        </p>
+        </div>
       </div>
+
+      <p className="border-t border-white/[0.07] bg-white/[0.015] px-3.5 py-2 font-mono text-[10px] leading-relaxed text-[#7c8794]">
+        The signal is published when every stage finishes.
+      </p>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   Check,
   Globe2,
   LineChart,
+  Loader2,
   Minus,
   Newspaper,
   Radar,
@@ -27,7 +28,6 @@ import {
 import { cn } from "@/lib/utils";
 import s from "./llm-scan.module.css";
 import { fmtPrice } from "@/lib/market";
-import { WinterGlobe } from "@/components/festive/winter-globe";
 import { isNoSetup } from "@/lib/analysis-types";
 import type { AgentReport, AiRead, EconEvent, Reasoning, SixAgentOutcome } from "@/lib/analysis-types";
 
@@ -487,19 +487,22 @@ export function LlmReasoning({
   };
 
   return (
-    <aside className="app-enter deck-scroll relative flex min-h-0 w-full flex-col overflow-y-auto border-t border-[#f2f5f9]/[0.10] bg-[#141a26] pb-1.5 lg:h-full lg:w-[340px] lg:shrink-0 lg:border-t-0 lg:border-l xl:w-[392px] 2xl:w-[430px]">
-      <header className="flex items-center gap-2.5 border-b border-[#f2f5f9]/[0.08] px-3 py-3">
+    <aside className="reason-rail app-enter deck-scroll relative flex min-h-0 w-full flex-col overflow-y-auto border-t border-[var(--d3-line)] bg-[var(--d3-surface)] pb-1.5 lg:h-full lg:w-[352px] lg:shrink-0 lg:border-t-0 lg:border-l xl:w-[388px] 2xl:w-[416px]">
+      {/* ── header ─────────────────────────────────────────────── */}
+      <header className="flex items-center gap-2.5 border-b border-[var(--d3-line)] px-3.5 py-3">
         <span
           className={cn(
-            "relative grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border border-[#f0b90b]/25 bg-gradient-to-b from-[#f0b90b]/[0.20] to-[#f0b90b]/[0.04] text-[#ffd75e]",
+            "relative grid h-8 w-8 shrink-0 place-items-center rounded-[10px] border border-[color-mix(in_srgb,var(--accent)_28%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]",
             (running || asking) && s.brainLive,
           )}
         >
-          <Brain className="h-[17px] w-[17px]" />
+          <Brain className="h-[16px] w-[16px]" strokeWidth={1.9} />
         </span>
-        <div className="min-w-0">
-          <h2 className="font-mono text-[11px] font-semibold tracking-[0.16em] text-[#ffd75e] uppercase">LLM reasoning</h2>
-          <p className="mt-0.5 truncate font-mono text-[9px] tracking-[0.14em] text-[#9aa6b5] uppercase">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-[13.5px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
+            Desk reasoning
+          </h2>
+          <p className="mt-1.5 truncate font-mono text-[9.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
             {running || asking
               ? "six desks · live"
               : scanFailed
@@ -509,73 +512,74 @@ export function LlmReasoning({
                   : "press analyze to start"}
           </p>
         </div>
-        {running || asking || reasoning ? (
+        {running || asking || scanFailed || settled ? (
           <span
             className={cn(
-              "ml-auto flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[10px] tracking-[0.10em] whitespace-nowrap uppercase",
+              "flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-[3px] font-mono text-[9.5px] tracking-[0.08em] whitespace-nowrap uppercase",
               running || asking
-                ? "border-[#f0b90b]/40 bg-[#f0b90b]/10 text-[#fbd34d]"
+                ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                 : scanFailed
-                  ? "border-[#f6465d]/40 bg-[#f6465d]/10 text-[#ff6b7d]"
+                  ? "border-[color-mix(in_srgb,var(--bear)_40%,transparent)] bg-[var(--bear-soft)] text-[var(--bear)]"
                   : settled
-                    ? "border-[#0ecb81]/30 bg-[#0ecb81]/10 text-[#0ecb81]"
-                    : "border-[#f2f5f9]/20 text-[#8d99a6]",
+                    ? "border-[color-mix(in_srgb,var(--bull)_32%,transparent)] bg-[var(--bull-soft)] text-[var(--bull)]"
+                    : "border-[var(--d3-line-2)] text-[var(--d3-text-3)]",
             )}
           >
             <span className={cn("h-1.5 w-1.5 rounded-full bg-current", (running || asking) && s.pulseDot)} />
-            {running ? "agents running" : asking ? "writing verdict" : scanFailed ? "model failed" : "ready"}
+            {running ? "reading" : asking ? "writing" : scanFailed ? "failed" : "ready"}
           </span>
         ) : null}
       </header>
 
-      <div className={cn(s.track, "relative h-[4px] w-full overflow-hidden")}>
+      {/* ── progress hairline ──────────────────────────────────── */}
+      <div className={cn(s.track, "relative h-[3px] w-full shrink-0 overflow-hidden")}>
         <div
           className={cn(
             s.trackFill,
             "relative h-full transition-[width] duration-500 ease-out",
-            scanFailed ? "bg-[#f6465d]" : "bg-gradient-to-r from-[#f0b90b] via-[#f0b90b] to-[#C9A96B]",
+            scanFailed ? "bg-[var(--bear)]" : "bg-[var(--accent)]",
           )}
-          style={{
-            width: `${barPercent}%`,
-          }}
+          style={{ width: `${barPercent}%` }}
         >
           {(running || asking) && !scanFailed ? <span aria-hidden className={s.progressSheen} /> : null}
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 border-b border-[#f2f5f9]/[0.07] px-3 py-2">
-        <span className="font-mono text-[9px] tracking-[0.18em] text-[#9aa6b5] uppercase">context</span>
-        <span className="rounded-md border border-[#f2f5f9]/[0.09] bg-[#f2f5f9]/[0.05] px-1.5 py-[1px] font-mono text-[10px] tracking-[0.03em] text-[#e4e9ef]">
+      {/* ── context strip ──────────────────────────────────────── */}
+      <div className="flex items-center gap-1.5 border-b border-[var(--d3-line)] px-3.5 py-2">
+        <span className="font-mono text-[9px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">reading</span>
+        <span className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 py-[1px] font-mono text-[10px] text-[var(--d3-text)]">
           {symbol}
         </span>
-        <span className="rounded-md border border-[#f2f5f9]/[0.09] bg-[#f2f5f9]/[0.05] px-1.5 py-[1px] font-mono text-[10px] tracking-[0.03em] text-[#e4e9ef]">
+        <span className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 py-[1px] font-mono text-[10px] text-[var(--d3-text)]">
           {timeframe}
         </span>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#f2f5f9]/[0.14] px-2 py-[2px] font-mono text-[9px] tracking-[0.12em] text-[#c2c9d2] uppercase">
-          <span className="h-1 w-1 rounded-full bg-current opacity-60" />
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-[var(--d3-line)] px-2 py-[2px] font-mono text-[9px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+          <span className="h-1 w-1 rounded-full bg-current opacity-70" />
           {risk} risk
         </span>
       </div>
 
       {scanning ? (
-        <div className="pt-4 pb-5">
+        /* ── analyzing: a calm, ordered desk timeline ─────────── */
+        <div className="px-3.5 pt-4 pb-5" role="status" aria-live="polite">
           {reasoning?.decision ? (
-            <div className={cn(s.liveSignal, "mx-3.5 mb-4 flex items-center gap-2.5")}>
-              <span className={s.liveSignalLogo} aria-hidden>
-                <Target className="h-[15px] w-[15px]" />
+            <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3 py-2.5">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]" aria-hidden>
+                <Target className="h-[14px] w-[14px]" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-[9px] tracking-[0.16em] text-[#9aa6b5] uppercase">
-                  signal · engine read {noTrade ? "" : "· live"}
+                <p className="font-mono text-[9px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                  engine read
                 </p>
-                <p className="mt-0.5 font-mono text-[11.5px] leading-snug text-[#f2f5f9]">
+                <p className="mt-0.5 font-mono text-[11.5px] leading-snug text-[var(--d3-text)]">
                   <span
                     className={
                       reasoning.decision.direction === "BUY"
-                        ? "text-[#25dca0]"
+                        ? "text-[var(--bull)]"
                         : reasoning.decision.direction === "SELL"
-                          ? "text-[#ff6b7d]"
-                          : "text-[#e4e9ef]"
+                          ? "text-[var(--bear)]"
+                          : "text-[var(--d3-text-2)]"
                     }
                   >
                     {reasoning.decision.direction === "BUY"
@@ -586,55 +590,28 @@ export function LlmReasoning({
                   </span>{" "}
                   · {reasoning.decision.confidence}% confidence
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] leading-snug text-[#9aa6b5]">
-                  {noTrade
-                    ? "no card · waiting for a clean setup"
-                    : `entry ${fmtPrice(reasoning.decision.entry, digits)} · stop ${fmtPrice(reasoning.decision.stop, digits)}`}
-                </p>
               </div>
             </div>
           ) : null}
-          <div className="flex flex-col items-center px-3.5 text-center">
-            <span className={cn(s.orbit, "grid h-[78px] w-[78px] place-items-center")} aria-hidden>
-              <span className={s.orbitGlow} />
-              <span className={s.orbitRing} />
-              <span className={s.orbitRing2} />
-              <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-b from-[#ffd75e] to-[#d29606] text-[#191c22] shadow-[0_12px_26px_-12px_rgba(240,185,11,0.85)]">
-                <Brain className="h-[18px] w-[18px]" />
-              </span>
+
+          <div className="flex items-center gap-3">
+            <span className={cn(s.scanPulse, "relative grid h-11 w-11 shrink-0 place-items-center")} aria-hidden>
+              <span className="absolute inset-0 rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,transparent)]" />
+              <span className="absolute inset-[5px] rounded-full border border-[color-mix(in_srgb,var(--accent)_18%,transparent)]" />
+              <Loader2 className="relative h-4 w-4 animate-spin text-[var(--accent)]" strokeWidth={2} />
             </span>
-            <p className="mt-3 font-display text-[16px] font-bold tracking-[-0.01em] text-[#f2f5f9]">
-              LLMs are analyzing
-            </p>
-            <p className="mt-1 font-mono text-[11px] leading-relaxed text-[#9aa6b5]">
-              {agents
-                ? "six agents answered · writing the verdict"
-                : running
-                  ? `running the six desks on ${symbol} ${timeframe}`
-                  : asking
-                    ? "writing the verdict from the desk reads"
-                    : `running the six desks on ${symbol} ${timeframe}`}
-            </p>
-            <p className={cn(s.scanChip, "mt-2.5 inline-flex items-center gap-1.5")} aria-live="polite">
-              <span className={s.pulseDot}>
-                <span className={cn(s.scanChipDot, "block h-1.5 w-1.5 rounded-full")} />
-              </span>
-              {reportsLanded} of {REAL_AGENTS.length} desks answered ·{" "}
-              {agents
-                ? "synthesizing"
-                : running
-                  ? analystsAnswered
-                    ? riskAnswered
-                      ? "final decision"
-                      : "risk check"
-                    : "live results"
-                  : asking
-                    ? "writing the verdict"
-                    : "reading"}
-            </p>
+            <div className="min-w-0">
+              <p className="font-display text-[16px] leading-tight font-semibold tracking-[-0.01em] text-[var(--d3-text)]">
+                Analyzing {symbol}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-[var(--d3-text-3)]">
+                {reportsLanded} of {REAL_AGENTS.length} desks reported ·{" "}
+                {agents ? "writing the verdict" : asking ? "synthesizing" : "live results"}
+              </p>
+            </div>
           </div>
 
-          <ul className={cn(s.scanGrid, "mt-5 px-3.5")}>
+          <ol className="mt-4 space-y-1">
             {REAL_AGENTS.map((step) => {
               const key = step.key as "technical" | "fundamental" | "sentiment" | "news" | "risk" | "final";
               const report = (liveAgents[key] ?? agents?.[key]?.agent) ?? null;
@@ -647,307 +624,334 @@ export function LlmReasoning({
               const state = report ? (ok ? "done" : "failed") : active ? "active" : "queued";
               const Icon = step.icon;
               return (
-                <li key={step.key} data-agent={step.key} data-state={state} className={s.scanCard}>
-                  <div className="flex items-center gap-2">
-                    <span className={s.scanLogo}>
-                      <Icon className="h-4 w-4" />
-                      {report ? (
-                        <span className={s.scanBadge} data-bad={ok ? undefined : "true"}>
-                          {ok ? <Check className="h-2.5 w-2.5" /> : "!"}
-                        </span>
-                      ) : null}
-                    </span>
-                    {report ? (
-                      <span
-                        className={s.scanPct}
-                        data-dir={ok ? report.direction : undefined}
-                        data-bad={ok ? undefined : "true"}
-                      >
-                        {ok
-                          ? `${report.direction === "BULLISH" ? "▲" : report.direction === "BEARISH" ? "▼" : "•"} ${Math.round(report.confidence * 100)}%`
-                          : report.status}
-                      </span>
-                    ) : active ? (
-                      <span className={s.scanWorking}>working</span>
-                    ) : (
-                      <span className={s.scanQueued}>queued</span>
+                <li
+                  key={step.key}
+                  data-agent={step.key}
+                  data-state={state}
+                  className={cn(
+                    "flex items-start gap-2.5 rounded-xl border px-2.5 py-2 transition-colors",
+                    state === "active"
+                      ? "border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)]"
+                      : "border-transparent",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "mt-[1px] grid h-6 w-6 shrink-0 place-items-center rounded-lg border",
+                      state === "done"
+                        ? "border-[color-mix(in_srgb,var(--bull)_30%,transparent)] bg-[var(--bull-soft)] text-[var(--bull)]"
+                        : state === "failed"
+                          ? "border-[color-mix(in_srgb,var(--bear)_30%,transparent)] bg-[var(--bear-soft)] text-[var(--bear)]"
+                          : state === "active"
+                            ? "border-[color-mix(in_srgb,var(--accent)_35%,transparent)] bg-[var(--d3-surface)] text-[var(--accent)]"
+                            : "border-[var(--d3-line)] text-[var(--d3-text-3)]",
                     )}
+                    aria-hidden
+                  >
+                    {state === "done" ? (
+                      <Check className="h-3 w-3" strokeWidth={2.6} />
+                    ) : state === "active" ? (
+                      <Loader2 className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                    ) : state === "failed" ? (
+                      <XIcon />
+                    ) : (
+                      <Icon className="h-3 w-3" strokeWidth={1.9} />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p
+                        className={cn(
+                          "min-w-0 flex-1 truncate text-[12.5px] font-medium",
+                          state === "queued" ? "text-[var(--d3-text-3)]" : "text-[var(--d3-text)]",
+                        )}
+                      >
+                        {step.label}
+                      </p>
+                      {report ? (
+                        <span
+                          className={cn(
+                            "shrink-0 font-mono text-[10px] tabular-nums",
+                            ok
+                              ? report.direction === "BULLISH"
+                                ? "text-[var(--bull)]"
+                                : report.direction === "BEARISH"
+                                  ? "text-[var(--bear)]"
+                                  : "text-[var(--d3-text-3)]"
+                              : "text-[var(--bear)]",
+                          )}
+                        >
+                          {ok
+                            ? `${report.direction === "BULLISH" ? "▲" : report.direction === "BEARISH" ? "▼" : "•"} ${Math.round(report.confidence * 100)}%`
+                            : report.status}
+                        </span>
+                      ) : active ? (
+                        <span className="shrink-0 font-mono text-[10px] text-[var(--accent)]">working</span>
+                      ) : (
+                        <span className="shrink-0 font-mono text-[10px] text-[var(--d3-text-3)]">queued</span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--d3-text-3)]">
+                      {report?.summary ? shortSummary(report.summary, 120) : step.note}
+                    </p>
+                    {active ? <span aria-hidden className={cn(s.skel, "mt-2 block")} /> : null}
                   </div>
-                  <p className={s.scanTitle}>{step.short}</p>
-                  <p className={s.scanNote}>
-                    {report?.summary ? shortSummary(report.summary) : tidyLine(step.note)}
-                  </p>
-                  {active ? <span aria-hidden className={cn(s.skel, "mt-2 block")} /> : null}
                 </li>
               );
             })}
-          </ul>
+          </ol>
+          <p className="mt-3 text-[11px] leading-relaxed text-[var(--d3-text-3)]">
+            The desk waits for every read before it publishes a verdict.
+          </p>
         </div>
       ) : (
-      <div className="shrink-0 px-3.5 pt-3 pb-4">
-        {settled && verdictSide ? (
-          <div
-            className={cn(
-              "relative overflow-hidden rounded-2xl border bg-gradient-to-b p-3.5",
-              weakVerdict
-                ? "border-[#f5c542]/25 from-[#1e1b10] to-[#1a2129]"
-                : verdictIsBuy
-                  ? "border-[#0ecb81]/25 from-[#131c19] to-[#1a2129]"
-                  : verdictIsSell
-                    ? "border-[#f6465d]/25 from-[#1d1618] to-[#1a2129]"
-                    : "border-[#f2f5f9]/[0.10] from-[#191d22] to-[#1c222c]",
-            )}
-          >
+        <div className="shrink-0 px-3.5 pt-3 pb-4">
+          {settled && verdictSide ? (
             <div
-              aria-hidden
               className={cn(
-                "pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r",
+                "relative overflow-hidden rounded-2xl border bg-[var(--d3-surface-2)] p-3.5",
                 weakVerdict
-                  ? "from-transparent via-[#f5c542]/60 to-transparent"
+                  ? "border-[color-mix(in_srgb,var(--accent)_30%,var(--d3-line))]"
                   : verdictIsBuy
-                    ? "from-transparent via-[#0ecb81]/70 to-transparent"
+                    ? "border-[color-mix(in_srgb,var(--bull)_30%,var(--d3-line))]"
                     : verdictIsSell
-                      ? "from-transparent via-[#f6465d]/70 to-transparent"
-                      : "from-transparent via-[#f0b90b]/40 to-transparent",
+                      ? "border-[color-mix(in_srgb,var(--bear)_30%,var(--d3-line))]"
+                      : "border-[var(--d3-line)]",
               )}
-            />
-            <div
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute -top-12 -right-10 h-32 w-32 rounded-full blur-3xl",
-                weakVerdict
-                  ? "bg-[#f5c542]/[0.10]"
-                  : verdictIsBuy
-                    ? "bg-[#0ecb81]/[0.16]"
-                    : verdictIsSell
-                      ? "bg-[#f6465d]/[0.16]"
-                      : "bg-[#f0b90b]/[0.10]",
-              )}
-            />
-            <div className="relative flex items-center gap-3">
-              <span className="relative grid h-[58px] w-[58px] shrink-0 place-items-center">
-                <svg viewBox="0 0 44 44" aria-hidden className="absolute inset-0 h-full w-full -rotate-90">
-                  <circle cx="22" cy="22" r="19" fill="none" stroke="rgba(242,245,249,0.09)" strokeWidth="3" />
-                  {verdictConfidence != null ? (
-                    <circle
-                      cx="22"
-                      cy="22"
-                      r="19"
-                      fill="none"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      stroke={weakVerdict ? "#f5c542" : verdictIsBuy ? "#0ecb81" : verdictIsSell ? "#f6465d" : "#98a3b0"}
-                      strokeDasharray={`${Math.max(3, Math.min(100, Math.round(verdictConfidence * 100))) * 1.194} 119.4`}
-                      className={s.ringArc}
-                    />
-                  ) : null}
-                </svg>
-                <span
-                  className={cn(
-                    "grid h-8 w-8 place-items-center rounded-full",
-                    weakVerdict
-                      ? "bg-[#f5c542]/[0.14] text-[#f5c542]"
-                      : verdictIsBuy
-                        ? "bg-[#0ecb81]/[0.16] text-[#25dca0]"
-                        : verdictIsSell
-                          ? "bg-[#f6465d]/[0.16] text-[#ff6b7d]"
-                          : "bg-[#f2f5f9]/[0.08] text-[#ccd3db]",
-                  )}
-                >
-                  {verdictIsBuy ? (
-                    <TrendingUp className="h-4 w-4" />
-                  ) : verdictIsSell ? (
-                    <TrendingDown className="h-4 w-4" />
-                  ) : (
-                    <Minus className="h-4 w-4" />
-                  )}
-                </span>
-              </span>
-              <div className="min-w-0">
-                <p className="font-mono text-[9px] tracking-[0.18em] text-[#9aa6b5] uppercase">
-                  {ai?.available ? "model read" : "engine read"}
-                </p>
-                <p
-                  className={cn(
-                    "mt-1 font-display text-[24px] leading-none font-extrabold tracking-[-0.025em]",
-                    weakVerdict
-                      ? "text-[#f5c542]"
-                      : verdictIsBuy
-                        ? "text-[#25dca0]"
-                        : verdictIsSell
-                          ? "text-[#ff6b7d]"
-                          : "text-[#e4e9ef]",
-                  )}
-                >
-                  {verdictSide}
-                </p>
-                {weakVerdict ? (
-                  <span className="mt-1.5 inline-flex items-center rounded-full border border-[#f5c542]/35 bg-[#f5c542]/[0.08] px-1.5 py-[1px] font-mono text-[9px] tracking-[0.1em] text-[#f5c542] uppercase">
-                    low conviction
-                  </span>
-                ) : null}
-              </div>
-              {verdictConfidence != null ? (
-                <div className="ml-auto text-right">
-                  <p
-                    className="font-display text-[24px] leading-none font-extrabold tabular-nums text-[#f2f5f9]"
+            >
+              <div className="flex items-center gap-3">
+                <span className="relative grid h-[54px] w-[54px] shrink-0 place-items-center">
+                  <svg viewBox="0 0 44 44" aria-hidden className="absolute inset-0 h-full w-full -rotate-90">
+                    <circle cx="22" cy="22" r="19" fill="none" stroke="var(--d3-line)" strokeWidth="3" />
+                    {verdictConfidence != null ? (
+                      <circle
+                        cx="22"
+                        cy="22"
+                        r="19"
+                        fill="none"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        stroke={
+                          weakVerdict
+                            ? "var(--accent)"
+                            : verdictIsBuy
+                              ? "var(--bull)"
+                              : verdictIsSell
+                                ? "var(--bear)"
+                                : "var(--d3-text-3)"
+                        }
+                        strokeDasharray={`${Math.max(3, Math.min(100, Math.round(verdictConfidence * 100))) * 1.194} 119.4`}
+                        className={s.ringArc}
+                      />
+                    ) : null}
+                  </svg>
+                  <span
+                    className={cn(
+                      "grid h-8 w-8 place-items-center rounded-full",
+                      weakVerdict
+                        ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                        : verdictIsBuy
+                          ? "bg-[var(--bull-soft)] text-[var(--bull)]"
+                          : verdictIsSell
+                            ? "bg-[var(--bear-soft)] text-[var(--bear)]"
+                            : "bg-[var(--d3-surface)] text-[var(--d3-text-2)]",
+                    )}
                   >
-                    {Math.round(verdictConfidence * 100)}
-                    <span className="ml-[1px] text-[13px] font-semibold">%</span>
-                  </p>
-                  <p className="mt-1 font-mono text-[9px] tracking-[0.14em] text-[#9aa6b5] uppercase">confidence</p>
-                </div>
-              ) : null}
-            </div>
-            {decision && !ai?.available && !noTrade ? (
-              // Levels only mean something when a card exists: on NO TRADE the
-              // engine fills them with the current price, which read as a bug.
-              <div className="relative mt-3.5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[#f2f5f9]/[0.08] bg-[#f2f5f9]/[0.06]">
-                {([
-                  ["entry", decision.entry],
-                  ["stop", decision.stop],
-                  ["tp1", decision.tp1],
-                  ["tp2", decision.tp2],
-                  ...(decision.tp3 != null ? [["tp3", decision.tp3] as const] : []),
-                  ...(decision.tp4 != null ? [["tp4", decision.tp4] as const] : []),
-                  ...(decision.tp5 != null ? [["tp5", decision.tp5] as const] : []),
-                ] as const).map(([label, value]) => (
-                  <div key={label} className="bg-[#1b212b] px-1.5 py-2 text-center">
-                    <p className="font-mono text-[9px] tracking-[0.14em] text-[#7c8794] uppercase">{label}</p>
-                    <p className="mt-1 font-mono text-[11px] tabular-nums text-[#e4e9ef]">
-                      {value ? fmtPrice(value, digits) : "—"}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {/* WHY — the model's written reason, directly under the verdict. This is
-            the answer to "why", and it deserves the second slot, not the seventh.
-            When the model failed, the card says so instead of dressing a failure
-            up as a read. */}
-        {settled && verdict && !asking ? (
-          <div
-            className={cn(
-              "mx-3 mt-2.5 rounded-xl border border-l-2 bg-[#f2f5f9]/[0.02] px-2.5 py-2",
-              scanFailed ? "border-[#f6465d]/25 border-l-[#f6465d]" : "border-[#f2f5f9]/[0.09] border-l-[#fbd34d]",
-            )}
-          >
-            <p className="font-mono text-[10px] tracking-[0.16em] text-[#7c8794] uppercase">
-              {scanFailed ? "Model unavailable" : "Why · the model's read"}
-            </p>
-            <p className="mt-1.5 text-[12.5px] leading-[1.65] text-[#d3d8ce]">{verdict.text}</p>
-          </div>
-        ) : null}
-
-        {reasoning || agents ? (
-        <div className={cn(s.deskGrid, "mt-2.5")}>
-          {BOARD_DESKS.map((desk) => {
-            const dir = deskDirections[desk.key];
-            const Icon = desk.icon;
-            const lines = settled ? deskLines[desk.key] : [];
-            return (
-              <article
-                key={desk.key}
-                data-desk={desk.key}
-                data-dir={dir ?? "NEUTRAL"}
-                className={cn(s.deskCard, desk.key === "signal" && s.deskWide)}
-              >
-                <div className={s.deskHead}>
-                  <span className={s.logo} aria-hidden>
-                    <Icon className="h-[18px] w-[18px]" strokeWidth={2.1} />
+                    {verdictIsBuy ? (
+                      <TrendingUp className="h-4 w-4" />
+                    ) : verdictIsSell ? (
+                      <TrendingDown className="h-4 w-4" />
+                    ) : (
+                      <Minus className="h-4 w-4" />
+                    )}
                   </span>
-                  {dir ? (
-                    <span className={s.deskChip}>
-                      <span className={s.deskArrow} aria-hidden>
-                        {dir === "BULLISH" ? "▲" : dir === "BEARISH" ? "▼" : "•"}
-                      </span>
-                      {dir === "NEUTRAL" ? "flat" : dir.toLowerCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[9px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">
+                    {ai?.available ? "model verdict" : "engine verdict"}
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 font-display text-[24px] leading-none font-extrabold tracking-[-0.025em]",
+                      weakVerdict
+                        ? "text-[var(--accent)]"
+                        : verdictIsBuy
+                          ? "text-[var(--bull)]"
+                          : verdictIsSell
+                            ? "text-[var(--bear)]"
+                            : "text-[var(--d3-text)]",
+                    )}
+                  >
+                    {verdictSide}
+                  </p>
+                  {weakVerdict ? (
+                    <span className="mt-1.5 inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_35%,transparent)] bg-[var(--accent-soft)] px-1.5 py-[1px] font-mono text-[9px] tracking-[0.1em] text-[var(--accent)] uppercase">
+                      low conviction
                     </span>
                   ) : null}
                 </div>
-                {/* Each box is signed by its desk: the coloured mark, the desk's
-                    name, then the reasoning it wrote on this chart. */}
-                <h3 className={s.deskTitle}>{desk.short}</h3>
-                {lines.length ? (
-                  <ul className={s.deskLines}>
-                    {lines.map((line, lineIndex) => (
-                      <li key={line} data-first={lineIndex === 0 ? "true" : undefined}>
-                        <span className={s.deskBullet} aria-hidden>
-                          ›
+                {verdictConfidence != null ? (
+                  <div className="ml-auto text-right">
+                    <p className="font-display text-[24px] leading-none font-extrabold tabular-nums text-[var(--d3-text)]">
+                      {Math.round(verdictConfidence * 100)}
+                      <span className="ml-[1px] text-[13px] font-semibold">%</span>
+                    </p>
+                    <p className="mt-1 font-mono text-[9px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+                      confidence
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+              {decision && !ai?.available && !noTrade ? (
+                <div className="mt-3.5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-line)]">
+                  {([
+                    ["entry", decision.entry],
+                    ["stop", decision.stop],
+                    ["tp1", decision.tp1],
+                    ["tp2", decision.tp2],
+                    ...(decision.tp3 != null ? [["tp3", decision.tp3] as const] : []),
+                    ...(decision.tp4 != null ? [["tp4", decision.tp4] as const] : []),
+                    ...(decision.tp5 != null ? [["tp5", decision.tp5] as const] : []),
+                  ] as const).map(([label, value]) => (
+                    <div key={label} className="bg-[var(--d3-surface)] px-1.5 py-2 text-center">
+                      <p className="font-mono text-[9px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+                        {label}
+                      </p>
+                      <p className="mt-1 font-mono text-[11px] tabular-nums text-[var(--d3-text)]">
+                        {value ? fmtPrice(value, digits) : "—"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {settled && verdict && !asking ? (
+            <div
+              className={cn(
+                "mt-2.5 rounded-xl border border-l-2 bg-[var(--d3-surface-2)] px-3 py-2.5",
+                scanFailed
+                  ? "border-[color-mix(in_srgb,var(--bear)_22%,transparent)] border-l-[var(--bear)]"
+                  : "border-[var(--d3-line)] border-l-[var(--accent)]",
+              )}
+            >
+              <p className="font-mono text-[9.5px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                {scanFailed ? "Model unavailable" : "Why · the model's read"}
+              </p>
+              <p className="mt-1.5 text-[12.5px] leading-[1.65] text-[var(--d3-text-2)]">{verdict.text}</p>
+            </div>
+          ) : null}
+
+          {reasoning || agents ? (
+            <section className="mt-3.5">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="font-mono text-[9.5px] tracking-[0.16em] text-[var(--d3-text-3)] uppercase">
+                  Desk reports
+                </p>
+                <span className="font-mono text-[9.5px] tracking-[0.06em] text-[var(--d3-text-3)]">
+                  {BOARD_DESKS.length} sources
+                </span>
+              </div>
+              <div className="overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)]">
+                {BOARD_DESKS.map((desk, index) => {
+                  const dir = deskDirections[desk.key];
+                  const Icon = desk.icon;
+                  const lines = settled ? deskLines[desk.key] : [];
+                  return (
+                    <article
+                      key={desk.key}
+                      data-desk={desk.key}
+                      data-dir={dir ?? "NEUTRAL"}
+                      className={cn("px-3 py-2.5", index > 0 && "border-t border-[var(--d3-line)]")}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface)] text-[var(--d3-text-2)]"
+                          aria-hidden
+                        >
+                          <Icon className="h-[13px] w-[13px]" strokeWidth={1.9} />
                         </span>
-                        <span>{tidyLine(line)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className={s.deskBlurb}>no read from this desk</p>
-                )}
-              </article>
-            );
-          })}
+                        <h3 className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-[var(--d3-text)]">
+                          {desk.label}
+                        </h3>
+                        {dir ? (
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full px-1.5 py-[1px] font-mono text-[9px] tracking-[0.06em] uppercase",
+                              dir === "BULLISH"
+                                ? "bg-[var(--bull-soft)] text-[var(--bull)]"
+                                : dir === "BEARISH"
+                                  ? "bg-[var(--bear-soft)] text-[var(--bear)]"
+                                  : "bg-[var(--d3-surface)] text-[var(--d3-text-3)]",
+                            )}
+                          >
+                            {dir === "BULLISH" ? "▲ bull" : dir === "BEARISH" ? "▼ bear" : "• flat"}
+                          </span>
+                        ) : null}
+                      </div>
+                      {lines.length ? (
+                        <ul className="mt-1.5 space-y-1 pl-8">
+                          {lines.slice(0, 4).map((line, lineIndex) => (
+                            <li
+                              key={lineIndex}
+                              className="relative text-[11.5px] leading-[1.55] text-[var(--d3-text-2)] before:absolute before:top-[0.55em] before:-left-3 before:h-[3px] before:w-[3px] before:rounded-full before:bg-[var(--d3-text-3)] before:opacity-60"
+                            >
+                              {tidyLine(line)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-1.5 pl-8 text-[11.5px] leading-snug text-[var(--d3-text-3)]">
+                          No read from this desk for this window.
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
         </div>
-        ) : null}
-      </div>
       )}
 
       {!reasoning && !running && !asking ? (
-        <div className="relative mx-3.5 mb-3 shrink-0 overflow-hidden rounded-2xl border border-[#f2f5f9]/[0.09] bg-gradient-to-b from-[#2b3440] to-[#1e242e] p-4">
-          <div aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/40 to-transparent" />
-          <p className="font-mono text-[10px] tracking-[0.18em] text-[var(--text-2)] uppercase">awaiting a read</p>
-          <p className="mt-1.5 font-display text-[17px] leading-tight font-bold tracking-[-0.01em] text-[var(--text-1)]">
-            No read on this chart yet.
-          </p>
-          {/* Tokens, not hexes: this card sits in the desk shell, which has a
-              light theme, and a near-white literal measured 1.2:1 there. */}
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-2)]">
-            Five desks read the same closed candles — technical, fundamentals, sentiment, news — then one verdict
-            comes out with its levels attached.
-          </p>
-          <div className={cn(s.miniRow, "mt-3.5")} aria-hidden>
-            {DESKS.map((desk) => {
-              const Icon = desk.icon;
-              return (
-                <span key={desk.key} data-desk={desk.key} className={s.miniLogo}>
-                  <Icon className="h-[15px] w-[15px]" strokeWidth={2.2} />
-                </span>
-              );
-            })}
+        <div className="px-3.5 pb-4">
+          <div className="relative overflow-hidden rounded-2xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-4 py-4">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[color-mix(in_srgb,var(--accent)_55%,transparent)] to-transparent"
+            />
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]">
+              <Sparkles className="h-[18px] w-[18px]" strokeWidth={1.9} />
+            </span>
+            <p className="mt-3 font-display text-[17px] leading-tight font-semibold tracking-[-0.01em] text-[var(--d3-text)]">
+              No read on this chart yet
+            </p>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">
+              Six desks read the same closed candles, then one verdict comes out with its levels attached.
+            </p>
+            <ul className="mt-3.5 space-y-1.5 border-t border-[var(--d3-line)] pt-3">
+              {REAL_AGENTS.slice(0, 4).map((agent) => (
+                <li key={agent.key} className="flex items-center gap-2 text-[11.5px] text-[var(--d3-text-2)]">
+                  <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-[var(--accent)]" />
+                  <span className="font-medium text-[var(--d3-text)]">{agent.short}</span>
+                  <span className="truncate text-[var(--d3-text-3)]">{agent.note}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--d3-text-3)]">
+              Press <span className="font-medium text-[var(--accent)]">Analyze</span> under the chart to start.
+            </p>
           </div>
-          <p className="mt-3 font-mono text-[11px] tracking-[0.04em] text-[var(--text-3)]">
-            Press <span className="text-[#f0b90b]">Analyze</span> or <span className="text-[#f0b90b]">Best setup</span>{" "}
-            under the chart.
-          </p>
         </div>
       ) : null}
-
-      {/* the winter quiet: shown only while no read is running, so it never
-          competes with the live board or a verdict */}
-      {!reasoning && !running && !asking ? (
-        <div
-          data-winter-item
-          className="flex min-h-[170px] flex-1 flex-col items-center justify-center px-5 pt-1 pb-3 text-center"
-        >
-          <WinterGlobe className="w-[188px] max-w-full" />
-          <p className="mt-1 font-mono text-[10px] tracking-[0.18em] text-[#8d99a6] uppercase">
-            Happy holidays from the desk
-          </p>
-          <p className="mt-1.5 max-w-[27ch] text-[12.5px] leading-relaxed text-[#9aa6b5]">
-            Snow on the sill, six desks standing by.
-          </p>
-        </div>
-      ) : null}
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-[#141a26] to-transparent" />
 
       {reasoning || memory ? (
-        <footer className="mt-auto shrink-0 border-t border-[#f2f5f9]/[0.09] px-3.5 pt-2 pb-2.5">
-          {/* Self-learning, stated plainly: the same numbers the model is handed.
-              Demo rows are named and excluded — they never teach. */}
+        <footer className="mt-auto shrink-0 border-t border-[var(--d3-line)] px-3.5 pt-2 pb-2.5">
           {memory ? (
             <p
-              className="mb-1 truncate font-mono text-[11px] text-[#9aa6b5]"
+              className="mb-1 truncate font-mono text-[10px] text-[var(--d3-text-3)]"
               title={
                 memory.lessons.length
                   ? memory.lessons.map((lesson) => `• ${lesson.statement} [n=${lesson.sample_size}]`).join("\n")
@@ -960,11 +964,22 @@ export function LlmReasoning({
               {memory.demo.closed ? ` · ${memory.demo.closed} demo excluded` : ""}
             </p>
           ) : null}
-          <p className="truncate font-mono text-[11px] text-[#9aa6b5]">
-            {reasoning ? `${reasoning.sources.engine} · ${reasoning.bars} closed bars · no advice` : "no read on this chart yet"}
+          <p className="truncate font-mono text-[10px] text-[var(--d3-text-3)]">
+            {reasoning
+              ? `${reasoning.sources.engine} · ${reasoning.bars} closed bars · analysis, not advice`
+              : "No read on this chart yet"}
           </p>
         </footer>
       ) : null}
     </aside>
+  );
+}
+
+/** Small failure mark used in the analyzing timeline. */
+function XIcon() {
+  return (
+    <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M3 3l6 6M9 3L3 9" strokeLinecap="round" />
+    </svg>
   );
 }

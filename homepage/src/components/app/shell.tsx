@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Activity,
   BellRing,
   CandlestickChart,
   ChevronRight,
@@ -12,21 +11,17 @@ import {
   CreditCard,
   Crosshair,
   FlaskConical,
-  Gift,
   LayoutDashboard,
-  MessageSquare,
   Newspaper,
   Radio,
   ScanLine,
-  Send,
   Settings,
   ShieldAlert,
   ShieldCheck,
-  Trophy,
-  Zap,
 } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
+import { Menu } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AccountMenu } from "@/components/app/account-menu";
 import { signOut } from "@/lib/sign-out";
@@ -35,7 +30,6 @@ import { deskApi, type Me } from "@/lib/desk-api";
 import { fmtChange, fmtPrice, useLiveMarket } from "@/lib/market";
 import { TickerTape } from "@/components/app/deck";
 import { Avatar } from "@/components/app/avatar";
-import { Holly } from "@/components/festive/holly";
 import { WinterToggle } from "@/components/festive/winter-toggle";
 
 const GROUPS = [
@@ -193,13 +187,13 @@ export function DeskShell({
           )}
         >
           <div className="flex items-center justify-between px-1.5">
-            <Link href="/" className="group flex items-center gap-2.5">
-              <Logo className="h-6 w-auto transition-transform group-hover:scale-[1.04]" />
+            <Link href="/" className="group flex items-center gap-2.5" aria-label="SABAY Analytics home">
+              <Logo className="transition-transform duration-300 group-hover:scale-[1.04]" />
               <span className="flex flex-col leading-none">
-                <span className="font-display text-[14px] font-bold tracking-[-0.01em] text-[#f2f5f9]">
+                <span className="font-display text-[14.5px] font-extrabold tracking-[0.005em] text-[#f2f5f9]">
                   SABAY
                 </span>
-                <span className="mt-1 font-mono text-[11px] tracking-[0.22em] text-[#7c8794] uppercase">
+                <span className="mt-[5px] font-mono text-[9.5px] font-medium tracking-[0.3em] text-[#f0b90b]/90 uppercase">
                   Analytics
                 </span>
               </span>
@@ -339,7 +333,7 @@ export function DeskShell({
                 className="grid h-9 w-9 place-items-center rounded-[10px] border border-[#f2f5f9]/[0.12] text-[#aab3a7] lg:hidden"
                 aria-label="Open navigation"
               >
-                ☰
+                <Menu className="h-[18px] w-[18px]" strokeWidth={1.8} />
               </button>
 
               {/* The header used to repeat four live quotes on every page. Each
@@ -406,13 +400,10 @@ export function DeskShell({
             )}
           >
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
-              <span>Illustrative desk — analysis, not financial advice.</span>
-              <span className="inline-flex items-center gap-1.5 text-[12px] tracking-[0.12em] uppercase">
-                <Holly className="h-4 w-4" />
-                Happy holidays
-                <span aria-hidden>·</span>
+              <span>Illustrative desk. Analysis, not financial advice.</span>
+              <span className="inline-flex items-center gap-2 text-[12px] tracking-[0.1em] uppercase">
                 Desk v2 · {livePlan}
-                <WinterToggle className="ml-1.5 text-[#9aa6b5]" />
+                <WinterToggle className="ml-1 text-[#9aa6b5]" />
               </span>
             </div>
           </footer>

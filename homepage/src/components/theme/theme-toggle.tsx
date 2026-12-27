@@ -86,5 +86,5 @@ export const THEME_SCRIPT = `(function(){try{
   var s=localStorage.getItem(k);
   var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
   document.documentElement.dataset.theme=t;
-  if(localStorage.getItem('sabay-winter')==='off')document.documentElement.dataset.winter='off';
+  if(localStorage.getItem('sabay-winter')!=='on')document.documentElement.dataset.winter='off';
 }catch(e){document.documentElement.dataset.theme='dark';}})();`;

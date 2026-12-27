@@ -207,8 +207,9 @@ def _defaults(env: dict[str, str], provider: str, reasoning: str, fast: str) -> 
 # an image belong here. Measured on the real screenshot: google reads candles,
 # nvidia's VL model reads candles and the last price, cloudflare's llama-3.2-vision
 # works but its free daily allocation is tiny, blaze accepts the image and answers
-# an empty object, xkiro returns 521.
-VISION_PROVIDERS = ("google", "nvidia", "cloudflare")
+# an empty object. Verified live 2026-12-27: xkiro's qwen3.8 omni/max free models
+# read an image and answer in ~1 s.
+VISION_PROVIDERS = ("google", "nvidia", "cloudflare", "xkiro")
 
 
 def extra_keys(env: dict[str, str], provider_id: str) -> tuple[str, ...]:
@@ -281,7 +282,7 @@ def providers_from_env(env: dict[str, str] | None = None) -> list[ProviderConfig
             "quality": 3,
             "base_url": env.get("LLM_XKIRO_BASE_URL", "https://api.xkiro.com/v1"),
             "api_key": env.get("LLM_XKIRO_API_KEY", ""),
-            "models": _defaults(env, "xkiro", "openai/gpt-5.6-sol", "openai/gpt-5.6-sol"),
+            "models": _defaults(env, "xkiro", "qwen/qwen3.8-max:free", "qwen/qwen3.7-flash:free"),
         },
         {
             "id": "blaze",
@@ -350,7 +351,9 @@ def providers_from_env(env: dict[str, str] | None = None) -> list[ProviderConfig
 # cloudflare's llama-3.3-70b writes the longest coherent summaries, nvidia reads
 # structure well but narrates, xkiro sits in between, blaze is queue-dependent.
 DEFAULT_ROLE_PROVIDERS: dict[str, str] = {
-    "chart_analyst": "google",
+    # The chart analyst reads a screenshot: Qwen 3.8 Max on xKiro is the strong
+    # vision reader configured for it (vision model, not the fast text model).
+    "chart_analyst": "xkiro",
     "technical_analyst": "groq",
     "ict_analyst": "nvidia",
     "structure_analyst": "google",

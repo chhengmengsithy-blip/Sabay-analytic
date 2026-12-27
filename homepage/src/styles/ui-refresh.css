@@ -1,0 +1,559 @@
+/* ============================================================================
+   SABAY — UI refresh (v5)
+   ----------------------------------------------------------------------------
+   A focused visual layer over the desk shell, dashboard pages, terminal and
+   chart analyzer. It works in both themes by reading the semantic tokens from
+   theme.css — no new palette, no decorative gradients that fight the content.
+   ========================================================================== */
+
+/* ── cleaner ground, one restrained bloom ─────────────────────────────── */
+
+body {
+  background:
+    radial-gradient(90% 52% at 82% -14%, var(--ground-bloom-a), transparent 62%),
+    radial-gradient(70% 40% at 0% 0%, var(--ground-bloom-b), transparent 58%),
+    var(--surface-0);
+  background-attachment: fixed;
+}
+
+.ambient-field {
+  opacity: 0.55;
+}
+
+.ambient-grid {
+  opacity: 0.5;
+}
+
+html[data-theme="light"] {
+  --surface-0: #f3f4f1;
+  --surface-1: #fafaf8;
+  --surface-2: #ffffff;
+  --surface-3: #ecece8;
+  --deck-0: #f3f4f1;
+  --deck-1: #fafaf8;
+  --deck-2: #ffffff;
+  --deck-3: #ecece8;
+  --d3-bg: #f3f4f1;
+  --d3-surface: #fbfbf9;
+  --d3-surface-2: #ffffff;
+  --d3-line: rgba(20, 22, 18, 0.09);
+  --d3-line-2: rgba(20, 22, 18, 0.16);
+  --d3-text: #1f2733;
+  --d3-text-2: #3a4238;
+  --d3-text-3: #6b7265;
+  --d3-gold: #8a6a22;
+  --ground-bloom-a: rgba(138, 106, 34, 0.05);
+  --ground-bloom-b: rgba(138, 106, 34, 0.025);
+}
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(90% 52% at 82% -14%, var(--ground-bloom-a), transparent 62%),
+    radial-gradient(70% 40% at 0% 0%, var(--ground-bloom-b), transparent 58%),
+    var(--surface-0);
+  background-attachment: fixed;
+}
+
+/* ── typography & rhythm ──────────────────────────────────────────────── */
+
+.d3-h1 {
+  letter-spacing: -0.028em;
+  line-height: 1.06;
+}
+
+.d3-h2 {
+  letter-spacing: -0.012em;
+}
+
+.dash-page-enter > header {
+  border-bottom-color: var(--line-1);
+}
+
+.dash-page-enter > header p.d3-label {
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+}
+
+/* Links and buttons keep a visible, quiet focus ring. */
+:where(a, button, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Scrollbars: slim and theme-aware, never a grey plank. */
+.deck-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-4) 26%, transparent) transparent;
+}
+
+.deck-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.deck-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-4) 24%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.deck-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-4) 42%, transparent);
+  background-clip: content-box;
+}
+
+/* ── shell ────────────────────────────────────────────────────────────── */
+
+.deck-rail {
+  width: 244px;
+  padding: 20px 12px;
+  background: var(--deck-1);
+  border-right: 1px solid var(--line-1);
+}
+
+.deck-rail::before {
+  display: none;
+}
+
+.deck-nav-item {
+  min-height: 40px;
+  padding: 9px 11px;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  border-radius: 11px;
+  color: var(--text-3);
+  transition: background 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.deck-nav-item:hover {
+  color: var(--text-1);
+}
+
+.deck-nav-item.is-on {
+  color: var(--text-1);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.deck-nav-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.deck-nav-item.is-on .deck-nav-icon {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.deck-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--text-5);
+}
+
+.deck-topbar {
+  background: color-mix(in srgb, var(--deck-0) 88%, transparent);
+  border-bottom: 1px solid var(--line-1);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.deck-topbar > div:first-child {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.deck-cta {
+  height: 36px;
+  padding-inline: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+/* The mobile rail toggle and the bottom bar get comfortable targets. */
+nav[aria-label="Mobile navigation"] > div {
+  border: 1px solid var(--line-1);
+  background: color-mix(in srgb, var(--surface-1) 86%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.45);
+}
+
+nav[aria-label="Mobile navigation"] a {
+  border-radius: 12px;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+nav[aria-label="Mobile navigation"] a[aria-current="page"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+nav[aria-label="Mobile navigation"] a[aria-current="page"] span:first-child {
+  transform: translateY(-1px);
+}
+
+/* ── cards & surfaces ─────────────────────────────────────────────────── */
+
+.d3-card {
+  border-radius: 16px;
+  border-color: var(--d3-line);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--d3-text) 4%, transparent),
+    0 1px 2px color-mix(in srgb, var(--d3-text) 3%, transparent);
+  transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.d3-card:hover {
+  border-color: var(--d3-line-2);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--d3-text) 4%, transparent),
+    0 12px 32px -24px color-mix(in srgb, var(--d3-text) 30%, transparent);
+}
+
+.d3-card-quiet {
+  border-radius: 12px;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+/* Badge/chip calm: no heavy uppercase tracking on body-level badges. */
+.d3-card .rounded-full,
+header .rounded-full {
+  letter-spacing: 0.01em;
+}
+
+/* ── form controls ────────────────────────────────────────────────────── */
+
+select,
+input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+textarea {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+select:hover,
+input:not([type="file"]):hover,
+textarea:hover {
+  border-color: var(--line-2);
+}
+
+select:focus,
+input:not([type="file"]):focus,
+textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* ── chart analyzer: scanning state ───────────────────────────────────── */
+
+.analyzer-run {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 4%, transparent), transparent 120px),
+    var(--d3-surface);
+}
+
+.analyzer-scan-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 10%, transparent));
+  pointer-events: none;
+}
+
+.analyzer-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: analyzerScan 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes analyzerScan {
+  0% {
+    transform: translateY(2px);
+    opacity: 0.2;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(70px);
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(2px);
+    opacity: 0.2;
+  }
+}
+
+.analyzer-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: analyzerSheen 1.4s linear infinite;
+  border-radius: inherit;
+}
+
+@keyframes analyzerSheen {
+  from {
+    background-position: -60% 0;
+  }
+  to {
+    background-position: 160% 0;
+  }
+}
+
+.analyzer-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.analyzer-timeline li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 36px;
+  padding: 2px 0;
+}
+
+.analyzer-timeline li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 26px;
+  bottom: -8px;
+  width: 1px;
+  background: var(--d3-line);
+}
+
+.analyzer-timeline li[data-state="done"]:not(:last-child)::before {
+  background: color-mix(in srgb, var(--d3-jade) 38%, var(--d3-line));
+}
+
+.analyzer-timeline-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--d3-line);
+  background: var(--d3-surface-2);
+  color: var(--d3-text-3);
+}
+
+.analyzer-timeline li[data-state="done"] .analyzer-timeline-mark {
+  border-color: color-mix(in srgb, var(--d3-jade) 32%, transparent);
+  background: var(--d3-jade-soft);
+  color: var(--d3-jade);
+}
+
+.analyzer-timeline li[data-state="active"] .analyzer-timeline-mark {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.analyzer-timeline-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+}
+
+.analyzer-timeline li[data-state="active"] .analyzer-timeline-body {
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  background: var(--accent-soft);
+}
+
+/* ── analyzer result header & tabs ────────────────────────────────────── */
+
+[role="tablist"] {
+  gap: 2px;
+  border-bottom: 1px solid var(--line-1);
+}
+
+[role="tablist"] button {
+  min-height: 38px;
+  padding-inline: 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  border-radius: 8px 8px 0 0;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+[role="tablist"] button:hover {
+  background: color-mix(in srgb, var(--d3-text) 4%, transparent);
+}
+
+[role="tablist"] button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+/* ── upload dropzone ──────────────────────────────────────────────────── */
+
+.analyzer-drop {
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+/* ── terminal: calmer chrome, clearer chart frame ─────────────────────── */
+
+.terminal-shell {
+  background: var(--d3-surface);
+}
+
+.reason-rail {
+  background: var(--d3-surface);
+}
+
+.reason-rail header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--d3-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+/* Dense terminal toolbars should never wrap into ragged rows on desktop. */
+@media (min-width: 1024px) {
+  main.flex.min-h-0.w-full.flex-1.flex-col.overflow-hidden header {
+    padding-block: 10px;
+  }
+}
+
+/* ── mobile: comfortable spacing, no clipped cards, no overlap ────────── */
+
+@media (max-width: 1023px) {
+  .reason-rail {
+    border-top: 1px solid var(--line-1);
+  }
+}
+
+@media (max-width: 767px) {
+  main.deck-scroll {
+    padding: 16px 14px 112px;
+  }
+
+  main.deck-scroll > div {
+    gap: 14px;
+  }
+
+  .deck-topbar > div:first-child {
+    padding: 9px 12px;
+  }
+
+  .deck-topbar span.font-mono {
+    letter-spacing: 0.1em;
+  }
+
+  .dash-page-enter > header {
+    gap: 14px;
+    padding-bottom: 16px;
+  }
+
+  .dash-page-enter > header > div:last-child {
+    padding-top: 0 !important;
+    width: 100%;
+  }
+
+  .dash-page-enter > header > div:last-child > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .d3-h1 {
+    font-size: 27px;
+  }
+
+  .d3-body {
+    font-size: 13.5px;
+  }
+
+  .d3-card {
+    border-radius: 14px;
+  }
+
+  .d3-card.p-6 {
+    padding: 1rem;
+  }
+
+  .analyzer-timeline-body {
+    padding-inline: 8px;
+  }
+
+  /* Bottom nav sits above content and stays clear of the home indicator. */
+  nav[aria-label="Mobile navigation"] {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  nav[aria-label="Mobile navigation"] > div {
+    max-width: none;
+    border-radius: 16px;
+  }
+
+  nav[aria-label="Mobile navigation"] a {
+    min-height: 50px;
+    gap: 4px;
+  }
+
+  nav[aria-label="Mobile navigation"] a span:last-of-type {
+    font-size: 10px;
+    letter-spacing: 0.01em;
+  }
+
+  /* Terminal on phones: let the chart breathe between the header and dock. */
+  .terminal-shell .market-watch {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  main.deck-scroll {
+    padding-inline: 12px;
+  }
+
+  .d3-h1 {
+    font-size: 25px;
+  }
+
+  nav[aria-label="Mobile navigation"] a {
+    padding-inline: 2px;
+  }
+}
+
+/* ── motion: still describes state, never decoration ──────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .analyzer-scan-line,
+  .analyzer-progress-fill::after {
+    animation: none !important;
+  }
+}

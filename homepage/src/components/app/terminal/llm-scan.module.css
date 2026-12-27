@@ -705,3 +705,25 @@
     display: none;
   }
 }
+
+/* v5 — calm analyzing pulse used in the rebuilt reasoning rail. */
+.scanPulse::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 185, 11, 0.35);
+  animation: scanPulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes scanPulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}

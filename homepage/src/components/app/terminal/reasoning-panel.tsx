@@ -115,15 +115,49 @@ function Row({ e }: { e: Evidence }) {
   );
 }
 
-/** A numbered reason: gold index chip, not a bare "1." */
-function Reason({ index, text }: { index: number; text: string }) {
+/**
+ * The short read: the engine's own main reasons, promoted above the evidence
+ * tables. A trader should be able to answer "why?" without scrolling through
+ * seven technical sections.
+ */
+function ReasonDigest({ data }: { data: Reasoning }) {
+  const reasons = data.main_reasons.filter(Boolean).slice(0, 4);
+  const caution =
+    (data.confluence?.failed.length ? `Missing checks: ${data.confluence.failed.join(", ")}.` : null) ??
+    (data.setup && !data.setup.available ? data.setup.reason : null);
+
+  if (!reasons.length && !caution) return null;
+
   return (
-    <li className="flex items-start gap-2">
-      <span className="mt-[1px] grid h-4 w-4 shrink-0 place-items-center rounded bg-[#f0b90b]/[0.14] font-mono text-[9px] font-bold text-[#fbd34d]">
-        {index}
-      </span>
-      <span className="min-w-0 font-mono text-[11px] leading-relaxed text-[#d5dbd1]">{text}</span>
-    </li>
+    <section className="border-b border-white/[0.08] px-3.5 py-3.5">
+      <div className="flex items-center gap-2">
+        <GitBranch className="h-3.5 w-3.5 text-[#f0b90b]" aria-hidden />
+        <h2 className="font-mono text-[11px] tracking-[0.16em] text-[#9aa6b5] uppercase">Why this read</h2>
+        <span className="ml-auto font-mono text-[10px] text-[#7c8794]">
+          {reasons.length} {reasons.length === 1 ? "reason" : "reasons"}
+        </span>
+      </div>
+      {reasons.length ? (
+        <ol className="mt-2.5 space-y-1.5">
+          {reasons.map((text, index) => (
+            <li key={`${index}-${text}`} className="flex gap-2.5 rounded-lg bg-white/[0.025] px-2.5 py-2">
+              <span
+                aria-hidden
+                className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md bg-[#f0b90b]/[0.12] font-mono text-[10px] font-semibold text-[#fbd34d]"
+              >
+                {index + 1}
+              </span>
+              <span className="min-w-0 text-[12px] leading-[1.55] text-[#d5dbd1]">{text}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {caution ? (
+        <p className="mt-2.5 rounded-lg border-l-2 border-[#ff9f43]/60 bg-[#ff9f43]/[0.05] px-2.5 py-2 text-[12px] leading-relaxed text-[#e8c79a]">
+          {caution}
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -321,6 +355,8 @@ export function ReasoningPanel({
           )}
         </div>
       </div>
+
+      <ReasonDigest data={data} />
 
       {data.confluence ? (
         <Section
@@ -533,14 +569,6 @@ export function ReasoningPanel({
           ) : null}
         </Section>
       ) : null}
-
-      <Section icon={GitBranch} title="Main reasons" count={data.main_reasons.length}>
-        <ol className="space-y-1.5">
-          {data.main_reasons.map((r, i) => (
-            <Reason key={r} index={i + 1} text={r} />
-          ))}
-        </ol>
-      </Section>
 
       <Section icon={BarChart3} title="Technical evidence" count={data.technical.length}>
         {data.technical.map((e) => (

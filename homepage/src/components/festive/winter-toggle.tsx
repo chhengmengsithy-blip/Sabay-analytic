@@ -5,7 +5,7 @@ import { Snowflake } from "lucide-react";
 import { cn } from "@/lib/utils";
 import s from "@/components/festive/festive.module.css";
 
-/** localStorage key; "off" is the only stored value (absent = snow on). */
+/** localStorage key; "on" opts into the seasonal layer (absent = quiet by default). */
 export const WINTER_KEY = "sabay-winter";
 
 function applyWinter(off: boolean) {
@@ -26,13 +26,13 @@ function applyWinter(off: boolean) {
  * and writes it on click; nothing flashes.
  */
 export function WinterToggle({ className }: { className?: string }) {
-  const [off, setOff] = useState(false);
+  const [off, setOff] = useState(true);
 
   useEffect(() => {
     try {
-      setOff(window.localStorage.getItem(WINTER_KEY) === "off");
+      setOff(window.localStorage.getItem(WINTER_KEY) !== "on");
     } catch {
-      /* storage blocked: default stays on for this visit */
+      /* storage blocked: the desk stays quiet for this visit */
     }
   }, []);
 
@@ -40,8 +40,8 @@ export function WinterToggle({ className }: { className?: string }) {
     const next = !off;
     setOff(next);
     try {
-      if (next) window.localStorage.setItem(WINTER_KEY, "off");
-      else window.localStorage.removeItem(WINTER_KEY);
+      if (next) window.localStorage.setItem(WINTER_KEY, "on");
+      else window.localStorage.setItem(WINTER_KEY, "off");
     } catch {
       /* storage blocked: still applies for this visit */
     }

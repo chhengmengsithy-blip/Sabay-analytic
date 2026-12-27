@@ -289,7 +289,7 @@ export default function ChartAnalyzerPage() {
               }}
               aria-disabled={busy}
               className={cn(
-                "group relative overflow-hidden rounded-xl border border-dashed transition-colors",
+                "analyzer-drop group relative overflow-hidden rounded-xl border border-dashed transition-colors",
                 busy
                   ? "cursor-progress border-[var(--d3-jade)]/25 bg-[var(--d3-surface-2)] opacity-60"
                   : "cursor-pointer",
@@ -522,20 +522,33 @@ export default function ChartAnalyzerPage() {
               ) : null}
             </div>
           ) : !run ? (
-            <section className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-6 py-10 text-center">
-              <span className="grid h-11 w-11 place-items-center rounded-xl border border-[var(--d3-line)] bg-[color-mix(in_srgb,var(--d3-text)_3%,transparent)] text-[var(--accent)]">
-                <ScanEye className="h-5 w-5" />
+            <section className="relative flex min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-6 py-10 text-center">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[color-mix(in_srgb,var(--accent)_45%,transparent)] to-transparent"
+              />
+              <span className="relative grid h-14 w-14 place-items-center rounded-2xl border border-[color-mix(in_srgb,var(--accent)_22%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]">
+                <span aria-hidden className="absolute inset-[-7px] rounded-[20px] border border-[color-mix(in_srgb,var(--accent)_12%,transparent)]" />
+                <ScanEye className="h-6 w-6" strokeWidth={1.8} />
               </span>
-              <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.01em] text-[var(--d3-text)]">Your chart read appears here</h2>
+              <h2 className="mt-4 text-[18px] font-semibold tracking-[-0.015em] text-[var(--d3-text)]">
+                Your chart read appears here
+              </h2>
               <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[var(--d3-text-3)]">
-                Drop a screenshot on the left and press Analyze. You will get a verdict, the full TP1–TP5 ladder,
+                Drop a screenshot and press Analyze. You will get one verdict, the full TP1–TP5 ladder,
                 the agent notes and the evidence behind every level.
               </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-1.5">
-                {["Verdict", "Entry · SL", "TP1–TP5", "Six agents", "Evidence"].map((item) => (
-                  <span key={item} className="rounded-full border border-[var(--d3-line)] px-2.5 py-1 font-mono text-[10px] tracking-[0.06em] text-[var(--d3-text-3)] uppercase">
-                    {item}
-                  </span>
+              <div className="mt-5 grid w-full max-w-md grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-line)]">
+                {[
+                  ["1", "Upload", "Screenshot or drag & drop"],
+                  ["2", "Read", "Vision + six agents"],
+                  ["3", "Review", "Levels, evidence, caveats"],
+                ].map(([step, label, note]) => (
+                  <div key={step} className="bg-[var(--d3-surface-2)] px-3 py-3 text-left">
+                    <span className="font-mono text-[10px] text-[var(--accent)]">{step}</span>
+                    <p className="mt-1 text-[12.5px] font-medium text-[var(--d3-text)]">{label}</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[var(--d3-text-3)]">{note}</p>
+                  </div>
                 ))}
               </div>
             </section>
