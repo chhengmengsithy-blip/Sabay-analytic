@@ -582,3 +582,24 @@ class AnalyzerJob(Base):
     finished: Mapped[int | None] = mapped_column(Integer, nullable=True)
     data_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AnalyzerFeedback(Base):
+    """Trader rating on one Chart Analyzer read (helpful / not helpful).
+
+    Feeds the desk's memory block on later reads of the same pair: a repeated
+    source of bad reads gets flagged to the decision model, good reads reinforce.
+    One row per job (a changed rating updates the same row).
+    """
+
+    __tablename__ = "analyzer_feedback"
+    __table_args__ = (Index("ix_analyzer_feedback_user_pair", "user_id", "symbol", "timeframe"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    job_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    symbol: Mapped[str] = mapped_column(String(32), nullable=False, default="")
+    timeframe: Mapped[str] = mapped_column(String(16), nullable=False, default="")
+    rating: Mapped[str] = mapped_column(String(8), nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[int] = mapped_column(Integer, nullable=False)

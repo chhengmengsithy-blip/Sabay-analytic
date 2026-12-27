@@ -28,6 +28,7 @@ import type {
 } from "lightweight-charts";
 import { cn } from "@/lib/utils";
 import { chartTheme, watchTheme, type ChartTheme } from "@/lib/chart-theme";
+import { drawingColor, type ChartDrawing } from "@/lib/chart-drawings";
 
 export type Candle = { t: number; o: number; h: number; l: number; c: number; is_closed?: boolean };
 export type ChartMarker = {
@@ -89,6 +90,8 @@ export type CandleChartProps = {
   zones?: ChartZone[];
   /** Horizontal ICT reference lines (sweeps, dealing range, previous levels). */
   zoneLines?: ChartZoneLine[];
+  /** Drawings the AI chat made on request (trendlines, zones, fib, labels). */
+  drawings?: ChartDrawing[];
   /** A drawn trade: green band to the target, red band to the stop, with tags. */
   position?: ChartPosition | null;
   /**
@@ -104,6 +107,17 @@ export type CandleChartProps = {
 /** Boxes/lines in pixels, recomputed whenever the viewport moves. */
 type OverlayRect = { id: string; x: number; y: number; w: number; h: number; fill: string; stroke: string; label: string };
 type OverlayRuler = { id: string; y: number; color: string; label: string; dashed: boolean };
+/** A line between two chart points (trendline / fib level), in pixels. */
+type OverlayLine = {
+  id: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  dashed?: boolean;
+  label?: string;
+};
 /** A right-edge price tag, the way the TradingView position tool labels levels. */
 type OverlayTag = { id: string; x: number; y: number; text: string; color: string; bg: string; right?: boolean };
 
@@ -182,6 +196,7 @@ function zoneColours(group: string, direction: string): { fill: string; stroke: 
  */
 const NO_ZONES: ChartZone[] = [];
 const NO_ZONE_LINES: ChartZoneLine[] = [];
+const NO_DRAWINGS: ChartDrawing[] = [];
 const NO_MARKERS: ChartMarker[] = [];
 const NO_LEVELS: ChartLevel[] = [];
 const NO_EVENTS: ChartEvent[] = [];
@@ -475,6 +490,7 @@ export function CandleChart({
   seriesKey,
   zones = NO_ZONES,
   zoneLines = NO_ZONE_LINES,
+  drawings = NO_DRAWINGS,
   position = null,
   watermark = true,
   loading = false,
@@ -508,18 +524,23 @@ export function CandleChart({
   const [overlay, setOverlay] = useState<{
     rects: OverlayRect[];
     rulers: OverlayRuler[];
+    lines: OverlayLine[];
     tags: OverlayTag[];
   }>({
     rects: [],
     rulers: [],
+    lines: [],
     tags: [],
   });
   const zonesRef = useRef<ChartZone[]>([]);
   const zoneLinesRef = useRef<ChartZoneLine[]>([]);
+  const drawingsRef = useRef<ChartDrawing[]>([]);
+  const barTimesRef = useRef<number[]>([]);
   const positionRef = useRef<ChartPosition | null>(null);
   const overlayDrawRef = useRef<(() => void) | null>(null);
   zonesRef.current = zones;
   zoneLinesRef.current = zoneLines;
+  drawingsRef.current = drawings;
   positionRef.current = position;
 
   // Create the chart once, when the library lands.
@@ -620,6 +641,30 @@ export function CandleChart({
         const plotWidth = ts.width();
         if (plotWidth <= 0) return;
 
+        // Time → x: exact bar timestamp when possible, otherwise the nearest
+        // bar the chart has (the model may round a timestamp by a little).
+        const xAt = (ms?: number | null): number | null => {
+          if (ms == null || !Number.isFinite(ms)) return null;
+          const raw = Math.floor(ms / 1000) as UTCTimestamp;
+          let x = ts.timeToCoordinate(raw);
+          if (x === null) {
+            const times = barTimesRef.current;
+            if (times.length) {
+              let best = times[0];
+              let bestDiff = Math.abs(best - raw);
+              for (const t of times) {
+                const diff = Math.abs(t - raw);
+                if (diff < bestDiff) {
+                  bestDiff = diff;
+                  best = t;
+                }
+              }
+              x = ts.timeToCoordinate(best as UTCTimestamp);
+            }
+          }
+          return x;
+        };
+
         const rects: OverlayRect[] = [];
         for (const zone of zonesRef.current) {
           const yHigh = series.priceToCoordinate(zone.high);
@@ -646,6 +691,7 @@ export function CandleChart({
         }
 
         const rulers: OverlayRuler[] = [];
+        const lines: OverlayLine[] = [];
         for (const line of zoneLinesRef.current) {
           const y = series.priceToCoordinate(line.price);
           if (y === null) continue;
@@ -816,7 +862,276 @@ export function CandleChart({
           }
         }
 
-        setOverlay({ rects, rulers, tags: spreadTags(tags) });
+        // ── AI drawings: what the user asked the assistant to draw ────────
+        const yOfPrice = (price?: number | null): number | null =>
+          typeof price === "number" && Number.isFinite(price) ? series.priceToCoordinate(price) : null;
+        const xOfTime = (ms: number | null | undefined, fallback: number): number => {
+          const x = xAt(ms);
+          return x === null ? fallback : Math.max(0, Math.min(plotWidth, x));
+        };
+        const isNum = (value: unknown): value is number =>
+          typeof value === "number" && Number.isFinite(value);
+        const fmt = (value: number) =>
+          value.toLocaleString("en-US", {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          });
+        const tagBg = "color-mix(in srgb, var(--surface-1) 64%, transparent)";
+        const bull = "var(--bull)";
+        const bear = "var(--bear)";
+
+        for (let index = 0; index < drawingsRef.current.length; index += 1) {
+          const drawing = drawingsRef.current[index];
+          const id = `ai-draw-${index}-${drawing.type}`;
+          const color = drawingColor(drawing.color);
+          const label = (drawing.label || drawing.text || "").trim().slice(0, 48);
+
+          if (
+            drawing.type === "hline" ||
+            drawing.type === "liq" ||
+            drawing.type === "bos" ||
+            drawing.type === "choch" ||
+            drawing.type === "mss"
+          ) {
+            // BOS/CHoCH/MSS with two anchored timestamps are structure lines
+            // connecting candle-to-candle. Render them as diagonal segments so
+            // the break is visible between the two bars instead of a flat ruler.
+            if (
+              (drawing.type === "bos" || drawing.type === "choch" || drawing.type === "mss") &&
+              drawing.start?.time != null &&
+              drawing.end?.time != null &&
+              drawing.start.time !== drawing.end.time
+            ) {
+              const y1 = yOfPrice(drawing.start.price);
+              const y2 = yOfPrice(drawing.end.price);
+              if (y1 !== null && y2 !== null) {
+                const x1 = xOfTime(drawing.start.time, 0);
+                const x2 = xOfTime(drawing.end.time, plotWidth);
+                lines.push({
+                  id,
+                  x1,
+                  y1,
+                  x2,
+                  y2,
+                  color,
+                  dashed: true,
+                  label,
+                });
+              }
+              continue;
+            }
+            const y = yOfPrice(drawing.price ?? drawing.start?.price);
+            if (y !== null) {
+              rulers.push({
+                id,
+                y,
+                color,
+                label,
+                // LIQ reads like a sweep: solid, while structure shifts are dashed.
+                dashed: drawing.type !== "hline" && drawing.type !== "liq",
+              });
+            }
+            continue;
+          }
+
+          if (drawing.type === "label") {
+            const y = yOfPrice(drawing.price ?? drawing.start?.price);
+            if (y === null) continue;
+            const x = xOfTime(drawing.time ?? drawing.start?.time, plotWidth - 12);
+            const text = label || "Note";
+            const plate = text.length * 4.9 + 10;
+            tags.push({
+              id,
+              x: Math.max(plate, Math.min(plotWidth - 2, x)),
+              y,
+              text,
+              color,
+              bg: tagBg,
+              right: true,
+            });
+            continue;
+          }
+
+          if (drawing.type === "position") {
+            if (
+              (drawing.side !== "LONG" && drawing.side !== "SHORT") ||
+              !isNum(drawing.entry) ||
+              !isNum(drawing.stop)
+            ) {
+              continue;
+            }
+            const yEntry = yOfPrice(drawing.entry);
+            const yStop = yOfPrice(drawing.stop);
+            if (yEntry === null || yStop === null) continue;
+            const targets = [
+              { n: 1, value: drawing.tp1 },
+              { n: 2, value: drawing.tp2 },
+              { n: 3, value: drawing.tp3 },
+              { n: 4, value: drawing.tp4 },
+              { n: 5, value: drawing.tp5 },
+            ]
+              .filter((item): item is { n: number; value: number } => isNum(item.value))
+              .map((item) => ({ ...item, y: yOfPrice(item.value) }))
+              .filter((item): item is { n: number; value: number; y: number } => item.y !== null);
+            const furthest = targets.length ? targets[targets.length - 1] : null;
+            const yReward = furthest?.y ?? yEntry;
+
+            // Profit band to the furthest target, risk band to the stop — same
+            // language as the desk's own position tool.
+            rects.push({
+              id: `${id}-reward`,
+              x: 0,
+              y: Math.min(yEntry, yReward),
+              w: plotWidth,
+              h: Math.max(2, Math.abs(yReward - yEntry)),
+              fill: `color-mix(in srgb, ${bull} 12%, transparent)`,
+              stroke: `color-mix(in srgb, ${bull} 45%, transparent)`,
+              label: "",
+            });
+            rects.push({
+              id: `${id}-risk`,
+              x: 0,
+              y: Math.min(yEntry, yStop),
+              w: plotWidth,
+              h: Math.max(2, Math.abs(yStop - yEntry)),
+              fill: `color-mix(in srgb, ${bear} 12%, transparent)`,
+              stroke: `color-mix(in srgb, ${bear} 45%, transparent)`,
+              label: "",
+            });
+            rulers.push({ id: `${id}-entry`, y: yEntry, color: "var(--accent)", label: "", dashed: false });
+            rulers.push({ id: `${id}-stop`, y: yStop, color: bear, label: "", dashed: true });
+            tags.push({
+              id: `${id}-t-entry`,
+              x: plotWidth,
+              y: yEntry,
+              text: `ENTRY ${fmt(drawing.entry)}`,
+              color: "var(--accent)",
+              bg: tagBg,
+              right: true,
+            });
+            tags.push({
+              id: `${id}-t-stop`,
+              x: plotWidth,
+              y: yStop,
+              text: `SL ${fmt(drawing.stop)}`,
+              color: bear,
+              bg: tagBg,
+              right: true,
+            });
+            for (const target of targets) {
+              rulers.push({ id: `${id}-tp${target.n}`, y: target.y, color: bull, label: "", dashed: true });
+              tags.push({
+                id: `${id}-t-tp${target.n}`,
+                x: plotWidth,
+                y: target.y,
+                text: `TP${target.n} ${fmt(target.value)}`,
+                color: bull,
+                bg: tagBg,
+                right: true,
+              });
+            }
+            const topY = Math.min(
+              yEntry,
+              yStop,
+              yReward,
+              ...targets.map((target) => target.y),
+            );
+            tags.push({
+              id: `${id}-t-side`,
+              x: plotWidth,
+              y: topY - 22,
+              text: drawing.side,
+              color: drawing.side === "LONG" ? bull : bear,
+              bg:
+                drawing.side === "LONG"
+                  ? "color-mix(in srgb, var(--bull) 22%, transparent)"
+                  : "color-mix(in srgb, var(--bear) 22%, transparent)",
+              right: true,
+            });
+            continue;
+          }
+
+          const start = drawing.start;
+          const end = drawing.end;
+          if (!start || !end) continue;
+          const y1 = yOfPrice(start.price);
+          const y2 = yOfPrice(end.price);
+          if (y1 === null || y2 === null) continue;
+
+          if (
+            drawing.type === "rect" ||
+            drawing.type === "zone" ||
+            drawing.type === "fvg" ||
+            drawing.type === "ob"
+          ) {
+            // A freshly formed zone can carry the same start/end timestamp.
+            // Extend it to the right edge so it is a zone, not an invisible
+            // zero-width rectangle.
+            const sameTime =
+              start.time != null &&
+              end.time != null &&
+              Math.abs(end.time - start.time) < 1000;
+            const x1 = xOfTime(start.time, 0);
+            const x2 = xOfTime(sameTime ? null : end.time, plotWidth);
+            let left = Math.min(x1, x2);
+            let right = Math.max(x1, x2);
+            if (right - left < 2) {
+              if (right + 24 <= plotWidth) right += 24;
+              else left = Math.max(0, right - 24);
+            }
+            if (right - left < 2) continue;
+            rects.push({
+              id,
+              x: left,
+              y: Math.min(y1, y2),
+              w: right - left,
+              h: Math.max(2, Math.abs(y2 - y1)),
+              fill: `color-mix(in srgb, ${color} 12%, transparent)`,
+              stroke: `color-mix(in srgb, ${color} 55%, transparent)`,
+              label,
+            });
+            continue;
+          }
+
+          if (drawing.type === "fib") {
+            const x1 = xOfTime(start.time, 0);
+            const x2 = xOfTime(end.time, plotWidth);
+            const left = Math.min(x1, x2);
+            const right = Math.max(x1, x2);
+            const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+            for (const level of levels) {
+              const price = end.price + (start.price - end.price) * level;
+              const y = yOfPrice(price);
+              if (y === null) continue;
+              const pct = `${(level * 100).toFixed(1).replace(/\.0$/, "")}%`;
+              lines.push({
+                id: `${id}-${level}`,
+                x1: left,
+                y1: y,
+                x2: right,
+                y2: y,
+                color,
+                dashed: level !== 0 && level !== 1,
+                label: label ? `${label} ${pct}` : pct,
+              });
+            }
+            lines.push({ id: `${id}-anchor`, x1, y1, x2, y2, color, dashed: true });
+            continue;
+          }
+
+          // trendline / ray
+          let x1 = xOfTime(start.time, 0);
+          let x2 = xOfTime(end.time, plotWidth);
+          let yy2 = y2;
+          if ((drawing.type === "ray" || drawing.extend === true) && x2 !== x1) {
+            const slope = (y2 - y1) / (x2 - x1);
+            x2 = plotWidth;
+            yy2 = y1 + slope * (x2 - x1);
+          }
+          lines.push({ id, x1, y1, x2, y2: yy2, color, dashed: false, label });
+        }
+
+        setOverlay({ rects, rulers, lines, tags: spreadTags(tags) });
       };
       overlayDrawRef.current = drawOverlay;
       chart.timeScale().subscribeVisibleLogicalRangeChange(drawOverlay);
@@ -918,6 +1233,7 @@ export function CandleChart({
       data.push({ time, open: candle.o, high: candle.h, low: candle.l, close: candle.c });
     }
     data.sort((a, b) => Number(a.time) - Number(b.time));
+    barTimesRef.current = data.map((bar) => Number(bar.time));
 
     const identity = seriesKey ?? "";
     const rendered = renderedRef.current;
@@ -1054,12 +1370,15 @@ export function CandleChart({
   // fire, and the bands would otherwise wait for the user to pan.
   useEffect(() => {
     overlayDrawRef.current?.();
-  }, [position, zones, zoneLines]);
+  }, [position, zones, zoneLines, drawings]);
 
   return (
     <div className={cn("relative rounded-lg border border-[var(--line-1)] bg-[var(--surface-1)]", className)}>
       <div ref={holder} style={fill ? { height: "100%" } : { height }} aria-label="Price chart" />
-      {overlay.rects.length > 0 || overlay.rulers.length > 0 || overlay.tags.length > 0 ? (
+      {overlay.rects.length > 0 ||
+      overlay.rulers.length > 0 ||
+      overlay.lines.length > 0 ||
+      overlay.tags.length > 0 ? (
         <svg
           className="pointer-events-none absolute inset-0"
           width="100%"
@@ -1067,7 +1386,17 @@ export function CandleChart({
           aria-hidden="true"
           data-zones={overlay.rects.length}
           data-position-tags={overlay.tags.length}
+          data-drawings={overlay.lines.length}
         >
+          <defs>
+            <filter id="ai-draw-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.6" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
           {overlay.rects.map((rect) => (
             <g key={rect.id}>
               <rect
@@ -1075,17 +1404,22 @@ export function CandleChart({
                 y={rect.y}
                 width={rect.w}
                 height={rect.h}
+                rx={3}
                 fill={rect.fill}
                 stroke={rect.stroke}
-                strokeWidth={1}
+                strokeWidth={1.1}
               />
               {rect.w > 46 ? (
                 <text
-                  x={rect.x + 4}
+                  x={rect.x + 5}
                   y={rect.y + 11}
                   fontSize={9}
                   fill={rect.stroke}
                   fontFamily="ui-monospace, monospace"
+                  style={{ paintOrder: "stroke" }}
+                  stroke="var(--surface-1)"
+                  strokeWidth={3}
+                  strokeLinejoin="round"
                 >
                   {rect.label}
                 </text>
@@ -1100,22 +1434,66 @@ export function CandleChart({
                 y1={ruler.y}
                 y2={ruler.y}
                 stroke={ruler.color}
-                strokeWidth={1}
+                strokeWidth={1.1}
+                strokeOpacity={0.85}
                 strokeDasharray={ruler.dashed ? "4 4" : undefined}
               />
               {ruler.label ? (
                 <text
-                  x={4}
-                  y={ruler.y - 3}
+                  x={5}
+                  y={ruler.y - 3.5}
                   fontSize={9}
                   fill={ruler.color}
                   fontFamily="ui-monospace, monospace"
+                  style={{ paintOrder: "stroke" }}
+                  stroke="var(--surface-1)"
+                  strokeWidth={3}
+                  strokeLinejoin="round"
                 >
                   {ruler.label}
                 </text>
               ) : null}
             </g>
           ))}
+          {overlay.lines.map((line) => {
+            const isFib = line.id.includes("-fib");
+            return (
+              <g key={line.id}>
+                <line
+                  x1={line.x1}
+                  y1={line.y1}
+                  x2={line.x2}
+                  y2={line.y2}
+                  stroke={line.color}
+                  strokeWidth={1.6}
+                  strokeLinecap="round"
+                  strokeDasharray={line.dashed ? "5 4" : undefined}
+                  filter={isFib ? undefined : "url(#ai-draw-glow)"}
+                />
+                {!isFib ? (
+                  <>
+                    <circle cx={line.x1} cy={line.y1} r={2.1} fill={line.color} />
+                    <circle cx={line.x2} cy={line.y2} r={2.1} fill={line.color} />
+                  </>
+                ) : null}
+                {line.label ? (
+                  <text
+                    x={Math.min(line.x1, line.x2) + 5}
+                    y={Math.min(line.y1, line.y2) - 4}
+                    fontSize={9}
+                    fill={line.color}
+                    fontFamily="ui-monospace, monospace"
+                    style={{ paintOrder: "stroke" }}
+                    stroke="var(--surface-1)"
+                    strokeWidth={3}
+                    strokeLinejoin="round"
+                  >
+                    {line.label}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
           {/* Price tags with a plate behind them, the way the position tool does
               it: a number on the bare candles is unreadable over wicks. */}
           {overlay.tags.map((tag) => {
@@ -1125,7 +1503,7 @@ export function CandleChart({
             const left = tag.right ? tag.x - width : tag.x;
             return (
               <g key={tag.id}>
-                <rect x={left} y={tag.y - 7} width={width} height={10} rx={2} fill={tag.bg} stroke={tag.color} strokeWidth={0.6} />
+                <rect x={left} y={tag.y - 7} width={width} height={10} rx={3} fill={tag.bg} stroke={tag.color} strokeWidth={0.7} />
                 <text
                   x={left + width / 2}
                   y={tag.y + 0.5}

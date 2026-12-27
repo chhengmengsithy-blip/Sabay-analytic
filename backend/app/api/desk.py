@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 from fastapi import APIRouter, Query, Request
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.config import limits_for
@@ -22,7 +23,7 @@ from app.engines.indicators.momentum import macd, rsi
 from app.engines.indicators.moving_averages import ema
 from app.engines.indicators.volatility import atr
 from app.engines.llm.providers import router_from_env
-from app.models import AnalyzerJob, Card, CardEvent, User, UserSettings
+from app.models import AnalyzerFeedback, AnalyzerJob, Card, CardEvent, User, UserSettings
 from app.schemas import AnalyzeIn, AnalyzerIn
 from app.services import (
     chart_read,
@@ -413,3 +414,49 @@ def analyzer_job(job_id: str, user: CurrentUser):
         "result": job["data"],
     }
     return {"ok": True, "data": payload}
+
+
+class AnalyzerFeedbackIn(BaseModel):
+    rating: str = Field(pattern="^(up|down)$")
+    note: str | None = Field(default=None, max_length=400)
+
+
+@router.post("/chart-analyzer/jobs/{job_id}/feedback")
+def analyzer_feedback(job_id: str, body: AnalyzerFeedbackIn, user: CurrentUser, db: DB):
+    """Record whether an analyzer read was helpful; later reads of the pair see it."""
+    row = db.get(AnalyzerJob, job_id)
+    if row is None or row.user_id != user.id:
+        raise ApiError("not_found", "That analysis is no longer here.")
+    job = _ANALYZER_JOBS.get(job_id) or _job_from_record(row)
+    data = job.get("data") if isinstance(job.get("data"), dict) else {}
+    symbol = str(data.get("symbol") or "").upper()[:32]
+    timeframe = str(data.get("timeframe") or "")[:16]
+    note = (body.note or "").strip()[:400]
+    existing = db.scalar(
+        select(AnalyzerFeedback).where(
+            AnalyzerFeedback.job_id == job_id, AnalyzerFeedback.user_id == user.id
+        )
+    )
+    if existing is None:
+        existing = AnalyzerFeedback(
+            id="afb_" + secrets.token_hex(8),
+            user_id=user.id,
+            job_id=job_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            rating=body.rating,
+            note=note,
+            created_at=now_ms(),
+        )
+        db.add(existing)
+    else:
+        existing.rating = body.rating
+        existing.note = note
+        existing.symbol = symbol or existing.symbol
+        existing.timeframe = timeframe or existing.timeframe
+        existing.created_at = now_ms()
+    db.commit()
+    return {
+        "ok": True,
+        "data": {"job_id": job_id, "rating": existing.rating, "recorded": True},
+    }

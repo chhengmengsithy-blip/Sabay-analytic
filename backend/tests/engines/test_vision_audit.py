@@ -161,3 +161,13 @@ def test_the_reading_prompt_carries_the_skills_rubric():
         assert phrase in READING_SYSTEM
     # and it must not reintroduce backslash escapes that break formatting
     assert "\\n" not in READING_SYSTEM
+
+
+def test_consensus_flags_a_bias_disagreement_and_scores_agreement():
+    a = SimpleNamespace(reading=reading(), provider="google", candles=[])
+    b = SimpleNamespace(reading=reading(bias="bearish"), provider="nvidia", candles=[])
+    verdict = consensus(a, b)
+    assert verdict["agrees"] is False
+    assert "bias" in verdict["disputed_fields"]
+    assert 0.0 <= verdict["score"] <= 1.0
+    assert verdict["providers"] == ["google", "nvidia"]

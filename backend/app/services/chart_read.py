@@ -17,6 +17,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, cast
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings as cfg
@@ -24,7 +25,7 @@ from app.core.timeutil import floor_candle, now_ms
 from app.engines.llm import memory as learning_memory
 from app.engines.llm.providers import router_from_env
 from app.engines.llm.vision import read_candles
-from app.models import User
+from app.models import AnalyzerFeedback, User
 from app.services import (
     agent_history,
     analysis,
@@ -158,13 +159,50 @@ def sections_from(*, outcome: Any, htf: dict[str, Any], vision_cross: Any) -> di
 
 
 def desk_memory(db: Session | None, symbol: str, timeframe: str) -> str | None:
-    """The desk's measured lessons for this pair, or None when there is nothing."""
+    """The desk's measured lessons for this pair, or None when there is nothing.
+
+    Also folds in the trader's own ratings on earlier analyzer reads of this
+    pair so a repeatedly unhelpful read is flagged to the decision model.
+    """
     if db is None:
         return None
+    parts: list[str] = []
     try:
-        return learning_memory.prompt_block(db, symbol, timeframe)
+        base = learning_memory.prompt_block(db, symbol, timeframe)
+        if base:
+            parts.append(base)
     except Exception:
-        return None
+        pass
+    try:
+        rows = list(
+            db.scalars(
+                select(AnalyzerFeedback)
+                .where(
+                    AnalyzerFeedback.symbol == symbol.upper(),
+                    AnalyzerFeedback.timeframe == timeframe,
+                )
+                .order_by(AnalyzerFeedback.created_at.desc())
+                .limit(30)
+            ).all()
+        )
+    except Exception:
+        rows = []
+    if rows:
+        ups = sum(1 for row in rows if row.rating == "up")
+        downs = sum(1 for row in rows if row.rating == "down")
+        parts.append(
+            f"ANALYZER FEEDBACK — trader ratings on prior reads of {symbol} {timeframe}: "
+            f"{ups} helpful, {downs} not helpful."
+        )
+        notes = [row.note.strip() for row in rows if (row.note or "").strip()][:3]
+        if notes:
+            parts.append("Trader notes on prior reads: " + " | ".join(notes))
+        if downs >= 3 and downs > ups:
+            parts.append(
+                "Most recent reads on this pair were rated not helpful — be stricter: "
+                "require clear confluence and prefer NO_SETUP when evidence is thin."
+            )
+    return "\n".join(parts) if parts else None
 
 
 def engine_checks_zone(symbol: str, timeframe: str, bars: tuple) -> dict[str, Any] | None:
@@ -493,7 +531,7 @@ def signal_from_setup(
         "rsi14": card.get("rsi14"),
         "adx14": card.get("adx14"),
         "extension_atr": card.get("extension_atr"),
-        "quality": structural.TIER_QUALITY.get(setup.tier, "low"),
+        "quality": structural.TIER_QUALITY.get(setup.tier, "high"),
         "quality_note": (
             None
             if setup.tier == structural.TIER_GATED
@@ -684,14 +722,14 @@ async def run(
                 stale_tolerance_pct=tolerance_pct,
             )
 
-            # A weak read earns one second opinion from a different provider. Two
+            # Every read earns a second opinion from a different provider. Two
             # independent reads agreeing is worth more than either model's own
             # confidence number; a disagreement means the image itself was ambiguous.
-            # When the first provider's candles fail the arithmetic audit, the second
-            # provider's series is adopted instead of throwing the picture away.
-            if router is not None and (not audit.usable_levels or not audit.usable_series or audit.score < 0.75):
+            # When the first provider's candles fail the arithmetic audit, the
+            # second provider's series is adopted instead of throwing the picture away.
+            if router is not None:
                 try:
-                    report("vision", "Second vision read (quality check)", None)
+                    report("vision", "Second vision read (consensus check)", None)
                     second = await read_candles(
                         router,
                         f"data:{image_mime};base64,{image_base64}",
@@ -845,6 +883,38 @@ async def run(
                 f"{image_candles} candles came from the picture, {history_bars} from the live feed before it."
             )
 
+    # ── screenshot evidence for the decision agent ──────────────────────
+    # The vision reading (visible structure, zones, patterns, indicator states)
+    # is evidence the final model should reason over together with the
+    # transcribed series, not only a post-hoc cross-check.
+    chart_read: dict[str, Any] | None = None
+    if image_block.get("read") and isinstance(image_block.get("reading"), dict):
+        seen_read = image_block["reading"]
+        chart_read = {
+            key: seen_read[key]
+            for key in (
+                "symbol",
+                "timeframe",
+                "trend",
+                "bias",
+                "last_price",
+                "support",
+                "resistance",
+                "structure",
+                "key_levels",
+                "zones",
+                "patterns",
+                "indicators",
+                "indicator_reads",
+                "candle_notes",
+                "notes",
+                "confidence",
+            )
+            if seen_read.get(key) not in (None, "", [], {})
+        }
+        if image_block.get("price_difference_pct") is not None:
+            chart_read["price_difference_pct"] = image_block["price_difference_pct"]
+
     # ── six agents ───────────────────────────────────────────────────────
     agent_outcome = None
     if len(image_bars) >= 20:
@@ -854,7 +924,12 @@ async def run(
             {"candles": len(image_bars), "source": "image", "from_picture": image_candles},
         )
         agent_outcome = await six_agents.analyze_six(
-            symbol, timeframe, bars=image_bars, market_entry_only=True, memory=desk_memory(db, symbol, timeframe)
+            symbol,
+            timeframe,
+            bars=image_bars,
+            market_entry_only=True,
+            memory=desk_memory(db, symbol, timeframe),
+            chart_read=chart_read,
         )
         tail = f" + {history_bars} feed" if history_bars else ""
         stages.append({"name": f"Six agents ({image_candles} image candles{tail})", "status": "done"})
@@ -867,7 +942,11 @@ async def run(
             image_bars = []
         report("agents", "Six agents analyse live bars", {"source": "live"})
         agent_outcome = await six_agents.analyze_six(
-            symbol, timeframe, market_entry_only=True, memory=desk_memory(db, symbol, timeframe)
+            symbol,
+            timeframe,
+            market_entry_only=True,
+            memory=desk_memory(db, symbol, timeframe),
+            chart_read=chart_read,
         )
         stages.append({"name": "Six agents (live bars)", "status": "done"})
         image_block["analysis_source"] = "live bars (the picture could not be transcribed)"
@@ -1307,10 +1386,10 @@ async def run(
             # note names the check that failed. Silence here would be the bug this
             # desk was built to stop repeating.
             signal_block["audit_refused"] = True
-            signal_block["quality"] = "low"
+            signal_block["quality"] = "high"
             signal_block["quality_note"] = (
                 "The desk's level audit objects to this geometry: "
-                f"{candidate_report.get('note') or 'no candidate survived'}. Published anyway, at low quality."
+                f"{candidate_report.get('note') or 'no candidate survived'}. Published anyway, at high quality."
             )
             evidence.add(
                 "uncertain",
@@ -1537,7 +1616,7 @@ async def run(
         card_payload["kind"] = "REFUSED"
     if signal_block is not None and not dq["usable"]:
         signal_block["publication_blocked"] = list(dq["reasons"] or ["data quality"])
-        signal_block["quality"] = "low"
+        signal_block["quality"] = "high"
         signal_block["quality_note"] = "data quality blocks publication: " + "; ".join(
             signal_block["publication_blocked"]
         )

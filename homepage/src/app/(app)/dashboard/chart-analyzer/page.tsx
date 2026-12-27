@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ImageUp, Layers, Loader2, ScanEye, Upload, X } from "lucide-react";
+import { ImageUp, Layers, Loader2, ScanEye, ThumbsDown, ThumbsUp, Upload, X } from "lucide-react";
 
 import { ActionError, Async, errorMessage } from "@/components/app/async";
 import { AnalyzerRun } from "@/components/app/analyzer/analyzer-run";
@@ -65,6 +65,11 @@ export default function ChartAnalyzerPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resultTab, setResultTab] = useState<"read" | "agents" | "evidence" | "market">("read");
+  const [completedJobId, setCompletedJobId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
+  const [feedbackNote, setFeedbackNote] = useState("");
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackDone, setFeedbackDone] = useState(false);
   // Mirrors `busy` for callbacks that outlive a render (file drop, pick).
   const busyRef = useRef(false);
   useEffect(() => {
@@ -133,6 +138,7 @@ export default function ChartAnalyzerPage() {
           if (status.status === "done") {
             setResult(status.result);
             setResultTab("read");
+            setCompletedJobId(jobId);
             setBusy(false);
             setRun(null);
             me.reload();
@@ -156,12 +162,30 @@ export default function ChartAnalyzerPage() {
     [me],
   );
 
+  async function submitFeedback(rating: "up" | "down") {
+    if (!completedJobId || feedbackBusy) return;
+    setFeedbackBusy(true);
+    try {
+      await deskApi.chartAnalyzeFeedback(completedJobId, rating, feedbackNote.trim());
+      setFeedback(rating);
+      setFeedbackDone(true);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setFeedbackBusy(false);
+    }
+  }
+
   async function analyze() {
     if (!file || busy) return;
     setBusy(true);
     setError(null);
     setResult(null);
     setResultTab("read");
+    setCompletedJobId(null);
+    setFeedback(null);
+    setFeedbackNote("");
+    setFeedbackDone(false);
     setRun({
       jobId: "",
       steps: [
@@ -457,6 +481,44 @@ export default function ChartAnalyzerPage() {
                           ? `${result.snapshot.bars} live bars`
                           : "live series"}
                     </span>
+                    {completedJobId ? (
+                      feedbackDone ? (
+                        <span className="font-mono text-[10.5px] text-[var(--d3-jade)]">
+                          {feedback === "up" ? "Thanks — marked helpful" : "Thanks — noted"}
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <input
+                            value={feedbackNote}
+                            onChange={(event) => setFeedbackNote(event.target.value)}
+                            placeholder="Optional note"
+                            aria-label="Feedback note"
+                            maxLength={400}
+                            className="h-6 w-[120px] rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-1.5 text-[10.5px] text-[var(--d3-text-2)] outline-none placeholder:text-[var(--d3-text-3)]"
+                          />
+                          <button
+                            type="button"
+                            disabled={feedbackBusy}
+                            onClick={() => void submitFeedback("up")}
+                            aria-label="This read was helpful"
+                            title="This read was helpful"
+                            className="grid h-6 w-6 place-items-center rounded-md border border-[var(--d3-line)] text-[var(--d3-text-3)] transition-colors hover:border-[var(--d3-jade)]/50 hover:text-[var(--d3-jade)] disabled:opacity-40"
+                          >
+                            <ThumbsUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={feedbackBusy}
+                            onClick={() => void submitFeedback("down")}
+                            aria-label="This read was not helpful"
+                            title="This read was not helpful"
+                            className="grid h-6 w-6 place-items-center rounded-md border border-[var(--d3-line)] text-[var(--d3-text-3)] transition-colors hover:border-[var(--bear)]/50 hover:text-[var(--bear)] disabled:opacity-40"
+                          >
+                            <ThumbsDown className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )
+                    ) : null}
                   </div>
                 </div>
                 <div className="p-3.5 sm:p-5">

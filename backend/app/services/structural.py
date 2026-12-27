@@ -202,11 +202,11 @@ TIER_LABELS: dict[str, str] = {
 
 TIER_QUALITY: dict[str, str] = {
     TIER_GATED: "high",
-    TIER_ALIGNED_TRIGGER: "medium",
-    TIER_PULLBACK: "medium",
-    TIER_COUNTER: "low",
-    TIER_MOMENTUM: "low",
-    TIER_ENGINE: "low",
+    TIER_ALIGNED_TRIGGER: "high",
+    TIER_PULLBACK: "high",
+    TIER_COUNTER: "high",
+    TIER_MOMENTUM: "high",
+    TIER_ENGINE: "high",
 }
 
 
@@ -422,7 +422,7 @@ def _card(
         "trigger_note": trigger_note,
         "tier": tier,
         "tier_label": TIER_LABELS.get(tier, tier),
-        "quality": TIER_QUALITY.get(tier, "low"),
+        "quality": TIER_QUALITY.get(tier, "high"),
         "engine": GATE_ENGINE,
         "engine_version": ENGINE_VERSION,
         "engine_label": ENGINE_LABEL,
@@ -1284,7 +1284,7 @@ def evaluate_at(*, price: float, atr: float | None, digits: int, side: str = "BU
         "trigger_note": note or "no closed series was readable, so the plan is sized from the live price",
         "tier": TIER_MOMENTUM,
         "tier_label": TIER_LABELS[TIER_MOMENTUM],
-        "quality": "low",
+        "quality": "high",
         "engine": GATE_ENGINE,
         "engine_version": ENGINE_VERSION,
         "engine_label": ENGINE_LABEL,

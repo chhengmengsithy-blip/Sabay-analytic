@@ -168,6 +168,14 @@ def test_alerts_crud_and_cap(client, account):
     assert client.delete(f"/api/v1/alerts/{alert_id}").status_code == 404
 
 
+def test_chat_models_lists_the_default_model(client, account):
+    response = client.get("/api/v1/chat/models")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["default"] == {"provider": "groq", "model": "qwen/qwen3.8-27b"}
+    assert any(row["default"] for row in data["models"])
+
+
 def test_chat_charges_credits(client, account):
     before = client.get("/api/v1/me/usage").json()["data"]["credits"]["used"]
     answer = client.post("/api/v1/chat/ask", json={"question": "Why is my card a PLAN rather than TRADE NOW?"})

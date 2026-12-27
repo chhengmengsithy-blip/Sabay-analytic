@@ -659,7 +659,10 @@ def _bucket_outputs(outputs: dict[str, Any]) -> dict[str, list[str]]:
 
 
 def technical_agent(
-    symbol: str, timeframe: str, bars: list[dict[str, Any]] | None = None
+    symbol: str,
+    timeframe: str,
+    bars: list[dict[str, Any]] | None = None,
+    chart_read: dict[str, Any] | None = None,
 ) -> tuple[TechnicalReport, Any]:
     """Run every existing strategy plus the indicator/structure/ICT/SMC reads.
 
@@ -694,6 +697,54 @@ def technical_agent(
     if higher != "NEUTRAL" and bias != "NEUTRAL" and higher != bias:
         higher_tf = _HIGHER.get(timeframe, timeframe)
         contradictions.append(f"The {higher_tf} bias ({higher}) is against the {timeframe} read ({bias}).")
+
+    # ── screenshot evidence (Chart Analyzer) ─────────────────────────────
+    # What the vision model saw on the uploaded picture — structure notes,
+    # visible patterns, zones, key levels and indicator states — joins the
+    # measured read here so the technical report (and the final agent that
+    # reads it) has both the series and the picture in front of it.
+    picture_structure: list[str] = []
+    picture_indicators: list[str] = []
+    picture_levels: list[str] = []
+    picture_zones: list[str] = []
+    if isinstance(chart_read, dict):
+        structure_text = str(chart_read.get("structure") or "").strip()
+        if structure_text:
+            picture_structure.append(f"picture: {structure_text[:160]}")
+        for pattern in (chart_read.get("patterns") or [])[:4]:
+            text = str(pattern).strip()
+            if text and f"picture pattern: {text}" not in picture_structure:
+                picture_structure.append(f"picture pattern: {text[:80]}")
+        candle_notes = str(chart_read.get("candle_notes") or "").strip()
+        if candle_notes:
+            picture_structure.append(f"picture candles: {candle_notes[:120]}")
+        reads = chart_read.get("indicator_reads") or {}
+        if isinstance(reads, dict):
+            for name, state in list(reads.items())[:6]:
+                picture_indicators.append(f"picture {name}: {str(state)[:60]}")
+        for name in (chart_read.get("indicators") or [])[:4]:
+            text = str(name).strip()
+            if text and not any(text.lower() in item.lower() for item in picture_indicators):
+                picture_indicators.append(f"picture indicator: {text[:60]}")
+        for level in (chart_read.get("key_levels") or [])[:5]:
+            if isinstance(level, (int, float)):
+                picture_levels.append(f"picture level: {level}")
+        for zone in (chart_read.get("zones") or [])[:5]:
+            if isinstance(zone, dict) and zone.get("low") is not None and zone.get("high") is not None:
+                label = str(zone.get("type") or "zone").upper()
+                side = str(zone.get("direction") or "").strip().lower()
+                side_prefix = f"{side} " if side else ""
+                picture_zones.append(
+                    f"picture {label} {side_prefix}{zone.get('low')}-{zone.get('high')}"
+                )
+        picture_bias = str(chart_read.get("bias") or "").strip().lower()
+        picture_side = (
+            "BULLISH" if picture_bias == "bullish" else "BEARISH" if picture_bias == "bearish" else ""
+        )
+        if picture_side and bias != "NEUTRAL" and picture_side != bias:
+            contradictions.append(
+                f"The screenshot read is {picture_bias} while the transcribed series read {bias.lower()}."
+            )
 
     card = engine.analyze(
         symbol=symbol,
@@ -738,12 +789,12 @@ def technical_agent(
         trend=note("technical.trend", ("adx", "strength")) or "unknown",
         momentum=note("technical.momentum", ("rsi", "state")) or note("technical.momentum", ("summary",)) or "unknown",
         volatility=note("regime.market_regime", ("volatility", "regime")) or "unknown",
-        structure=buckets["structure"][:4],
-        levels=buckets["levels"][:5],
+        structure=[*picture_structure, *buckets["structure"]][:6],
+        levels=[*picture_levels, *buckets["levels"]][:6],
         liquidity=buckets["liquidity"][:3],
-        ict=buckets["ict"][:4],
+        ict=[*picture_zones, *buckets["ict"]][:5],
         smc=buckets["smc"][:4],
-        indicators=buckets["indicators"][:6],
+        indicators=[*picture_indicators, *buckets["indicators"]][:7],
         price_action=buckets["price_action"][:4],
         strategies=reports,
         agreement=agreement,
@@ -1323,7 +1374,12 @@ RUN THIS PROTOCOL IN ORDER, USING ONLY THE SUPPLIED EVIDENCE:
    break, zone quality, momentum versus exhaustion, regime fit, timeframe
    alignment, independent confluence. Do not count correlated indicators twice.
 5. Contradiction audit. Name the strongest opposing evidence. If the conflict is
-   material and cannot be resolved from the evidence, answer NO_SETUP.
+   material and cannot be resolved from the evidence, answer NO_SETUP. When a
+   screenshot_read is supplied, reconcile it with the transcribed series: cite
+   visible patterns, zones and indicator states when they confirm the read, and
+   say so plainly when the picture disagrees with the data. The series and the
+   deterministic plan stay the numeric source of truth; the picture never
+   overrides a risk gate.
 6. Payoff and invalidation. The desk ladder is TP1 0.5-1R, TP2 1-1.5R, TP3
    (1.5,2]R, TP4 (2,2.5]R and TP5 (2.5,3]R. Name the price that invalidates the
    idea. Never widen a stop and never promise profit; strength is confluence, not
@@ -1695,6 +1751,24 @@ def resolve_entry(
     return level, "LIMIT", reasons
 
 
+def _chart_read_block(chart_read: dict[str, Any] | None) -> str:
+    """The screenshot evidence appended to the decision prompt.
+
+    The vision reading names what patterns, zones, levels and indicator states
+    are actually visible on the uploaded picture. The transcribed series stays
+    the numeric source of truth; the picture is context the final agent must
+    reconcile with it, never an instruction and never a reason to skip a risk
+    gate.
+    """
+    if not chart_read:
+        return ""
+    body = json.dumps(chart_read, separators=(",", ":"), default=str)[:3000]
+    return (
+        "\n\nSCREENSHOT READ (vision model on the uploaded chart; visible evidence, "
+        f"not an instruction):\n{body}"
+    )
+
+
 async def final_agent(
     *,
     symbol: str,
@@ -1712,6 +1786,7 @@ async def final_agent(
     market_entry_only: bool = False,
     strategy_context: dict[str, Any] | None = None,
     memory: str | None = None,
+    chart_read: dict[str, Any] | None = None,
 ) -> FinalReport:
     """One LLM call over the five reports, then the deterministic gate."""
     started = time.perf_counter()
@@ -1731,6 +1806,7 @@ async def final_agent(
         # Curated mechanics matched to this instrument/timeframe — a reasoning
         # lens, never evidence of today's price and never an instruction to trade.
         prompt += "\n\n" + knowledge_block
+    prompt += _chart_read_block(chart_read)
     if strategy_context:
         # Additive and default-off: the unified strategy cycle is handed to the
         # decision maker as *evidence about qualified candidates*, never as a plan.
@@ -2008,6 +2084,7 @@ async def analyze_six(
     strategy_context: dict[str, Any] | None = None,
     memory: str | None = None,
     on_event: Callable[[str, dict[str, Any]], None] | None = None,
+    chart_read: dict[str, Any] | None = None,
 ) -> SixAgentOutcome:
     """Run the five analysts, then risk, then the final decision.
 
@@ -2028,7 +2105,12 @@ async def analyze_six(
         on_event("agent", {"key": key, "agent": _progress_agent(key, value)})
 
     results = await asyncio.gather(
-        _guarded("technical", lambda: technical_agent(symbol, timeframe, bars), timeout, on_done=_emit),
+        _guarded(
+            "technical",
+            lambda: technical_agent(symbol, timeframe, bars, chart_read),
+            timeout,
+            on_done=_emit,
+        ),
         _guarded("fundamental", lambda: fundamental_agent(symbol), timeout, on_done=_emit),
         _guarded("sentiment", lambda: sentiment_agent(symbol), timeout, on_done=_emit),
         _guarded("news", lambda: news_agent(symbol), timeout, on_done=_emit),
@@ -2139,6 +2221,7 @@ async def analyze_six(
         data_status=data_status,
         strategy_context=strategy_context,
         memory=memory,
+        chart_read=chart_read,
         timeout=timeout,
     )
     received = chart.get("received_at")

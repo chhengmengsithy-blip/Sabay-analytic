@@ -53,7 +53,15 @@ READING_SYSTEM = chr(10).join(
         "Otherwise describe the trend instead.",
         "6. Indicators: list only indicators whose panel or overlay is visible and readable. "
         "Never list an indicator you assume is present.",
-        "7. Honesty: set confidence below 0.35 when the price axis, the symbol/timeframe "
+        "7. Structure and zones: describe the swing sequence you see (HH/HL, LH/LL, "
+        "range), name any BOS/CHoCH/MSS that actually printed, and list visible FVG, "
+        "order-block, supply or demand zones with their price range. Use values read "
+        "off the right axis; use null/omit when the zone's edges are not visible.",
+        "8. Indicators and candles: for each indicator panel on the chart, record its "
+        "current reading or state (for example RSI 62 rising, MACD bullish cross). "
+        "Describe what the newest 1-3 candles are doing (rejection wick, engulfing, "
+        "break and close).",
+        "9. Honesty: set confidence below 0.35 when the price axis, the symbol/timeframe "
         "labels or the right-hand side of the chart are obscured or cropped. A careful "
         "read with nulls beats a confident guess.",
     ]
@@ -70,8 +78,13 @@ READING_PROMPT = """Read this {platform} chart screenshot and return JSON with e
   "bias": "bullish" | "bearish" | "neutral",
   "support": number or null,
   "resistance": number or null,
+  "structure": "swing sequence and any BOS/CHoCH/MSS actually visible",
+  "key_levels": [numbers of other clearly tested support/resistance levels],
+  "zones": [{{"type": "FVG|OB|supply|demand", "low": number, "high": number, "direction": "bull|bear"}}],
   "patterns": ["short names of chart patterns or structures actually visible"],
   "indicators": ["indicator names visible on the chart"],
+  "indicator_reads": {{"RSI": "62 rising", "EMA": "price above 50 EMA"}},
+  "candle_notes": "what the newest 1-3 candles are doing",
   "notes": "one sentence on what the chart is doing",
   "confidence": number between 0 and 1 for how sure you are of this reading
 }}
@@ -90,8 +103,13 @@ class ChartReading(BaseModel):
     bias: Literal["bullish", "bearish", "neutral"] = "neutral"
     support: float | None = None
     resistance: float | None = None
+    structure: str = ""
+    key_levels: list[float] = Field(default_factory=list)
+    zones: list[dict[str, Any]] = Field(default_factory=list)
     patterns: list[str] = Field(default_factory=list)
     indicators: list[str] = Field(default_factory=list)
+    indicator_reads: dict[str, str] = Field(default_factory=dict)
+    candle_notes: str = ""
     notes: str = ""
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
 
@@ -220,8 +238,16 @@ def _normalise(reading: ChartReading) -> ChartReading:
         update={
             "symbol": _SYMBOL_ALIASES.get(symbol, symbol or None),
             "timeframe": _TF_ALIASES.get(timeframe, timeframe or None),
+            "structure": reading.structure.strip()[:240],
+            "key_levels": [float(level) for level in reading.key_levels if isinstance(level, (int, float))][:6],
+            "zones": reading.zones[:6],
             "patterns": [p.strip() for p in reading.patterns if p and p.strip()][:6],
             "indicators": [i.strip() for i in reading.indicators if i and i.strip()][:6],
+            "indicator_reads": {
+                str(key).strip()[:24]: str(value).strip()[:80]
+                for key, value in list(reading.indicator_reads.items())[:8]
+            },
+            "candle_notes": reading.candle_notes.strip()[:240],
         }
     )
 
@@ -236,6 +262,16 @@ Return exactly ONE JSON object, no prose:
 {{"symbol":"instrument or null","timeframe":"5m|15m|1h|4h|1d or null",
  "last_price":number or null,"price_min":lowest price on the right axis,"price_max":highest price on the right axis,
  "support":number or null,"resistance":number or null,
+ "trend":"up|down|range|unclear","bias":"bullish|bearish|neutral",
+ "structure":"swing sequence and any BOS/CHoCH/MSS actually visible",
+ "key_levels":[other clearly tested levels],
+ "zones":[{{"type":"FVG|OB|supply|demand","low":number,"high":number,"direction":"bull|bear"}}],
+ "patterns":["patterns actually visible"],
+ "indicators":["indicator names visible"],
+ "indicator_reads":{{"RSI":"62 rising"}},
+ "candle_notes":"what the newest 1-3 candles are doing",
+ "notes":"one sentence on what the chart is doing",
+ "confidence":number between 0 and 1,
  "candles":[[o,h,l,c],...]}}
 
 Rules:

@@ -22,6 +22,7 @@ import {
   type ChartEvent,
   type ChartMarker,
   type ChartPosition,
+  type ChartZone,
   type ChartZoneLine,
 } from "@/components/app/candles-chart";
 import { ageLabel, badgeClass, describeFeed, fetchSmdiCandles, utcClock, type FeedBadge } from "@/lib/smdi";
@@ -33,10 +34,12 @@ import { MarketStrip } from "@/components/app/terminal/market-strip";
 import { TradingViewLogo } from "@/components/app/terminal/tradingview-logo";
 import { AnalysisDock, type ScanRow, type ScanState } from "@/components/app/terminal/analysis-dock";
 import { LlmReasoning, type AiVerdict } from "@/components/app/terminal/llm-scan";
+import { ChartAi } from "@/components/app/terminal/chart-ai";
 import { NoPositionCard, PlanOnlyCard, PositionCard } from "@/components/app/terminal/position-card";
 import { ScanPanel, type ScanStage } from "@/components/app/terminal/scan-panel";
 import { fmtChange, fmtPrice, useLiveMarket } from "@/lib/market";
 import { isNoSetup } from "@/lib/analysis-types";
+import type { ChartDrawing } from "@/lib/chart-drawings";
 import type { AgentReport, AiRead, BestSetup, EconEvent, PlanUsage, Reasoning, SixAgentOutcome } from "@/lib/analysis-types";
 import { AUTO_PLAYBOOK, MODES, RISKS, SYMBOLS, TIMEFRAMES, type StrategyRow } from "@/lib/desk-constants";
 import { deskApi } from "@/lib/desk-api";
@@ -261,9 +264,11 @@ export default function TerminalPage() {
   // rails are still one click away: a trader reading structure should not have
   // to trade chart width for a watchlist they already know.
   const [focus, setFocus] = useState(false);
-  // ICT/SMC overlays come from the engines via /charts/annotations. They are a
-  // drawing layer only: they never change the card, the risk or the decision.
-  const [showIct, setShowIct] = useState(true);
+  // ICT/SMC geometry still comes from the engines via /charts/annotations, but
+  // it is no longer painted on the pane: the FVG/OB zone layer was removed so
+  // the chart shows only candles, desk levels and the drawings the AI makes.
+  // The data is kept because the assistant reads it to place its own markers.
+  const showIct = true;
   // Risk profile and trading style are real presets: they change sizing, stop
   // width, target multiples and how long a setup stays valid.
   const [profile, setProfile] = useState<"low" | "medium" | "high">("medium");
@@ -316,14 +321,10 @@ export default function TerminalPage() {
   // FVGs; drawing every one of them paints over the candles and the reader stops
   // being able to see the market. Five gaps and four blocks is what fits a pane
   // without turning it into wallpaper.
-  const smcZones = useMemo(() => {
-    const active = (group: string, keep: number) =>
-      ict.zones.filter((zone) => zone.group === group && !zone.invalidated).slice(-keep);
-    return [...active("fvg", 5), ...active("order_block", 4)];
-  }, [ict.zones]);
-  // Structure breaks are not drawn: BOS/CHoCH stay in the annotation payload and
-  // in the written read, but on the pane a dozens-of-rulers layer is noise over
-  // the candles. The chart keeps the two boxed concepts only.
+  // The engine's FVG/OB zone layer is no longer painted on the pane. The
+  // geometry stays in the payload (the assistant uses it to place its own
+  // markers), but the chart shows only candles, desk levels and AI drawings.
+  const smcZones = useMemo<ChartZone[]>(() => [], []);
   const smcBreaks = useMemo<ChartZoneLine[]>(() => [], []);
   // What the desk has measured about itself on this pair — the same block the
   // model is given, so the panel never claims a memory it does not have.
@@ -812,6 +813,43 @@ export default function TerminalPage() {
     if (incoming.t > last.t) return [...rows, incoming].slice(-300);
     return rows;
   }, [payload, live.closed]);
+
+  // Drawings the AI made because the user asked for them. They belong to the
+  // instrument/timeframe they were drawn on, so a switch clears them.
+  const [aiDrawings, setAiDrawings] = useState<ChartDrawing[]>([]);
+  useEffect(() => {
+    setAiDrawings([]);
+  }, [symbol, timeframe]);
+
+  // What the AI needs to place drawings on real bars: the recent OHLC tail and
+  // the swing highs/lows with exact bar timestamps (epoch ms). Kept compact
+  // (arrays, capped counts) because the chat model has a fixed tokens-per-minute
+  // request cap and a large JSON snapshot makes it reject the whole request.
+  const chartDrawingContext = useMemo(() => {
+    const recent_bars = candles
+      .slice(-40)
+      .map((bar) => [Math.round(bar.t), bar.o, bar.h, bar.l, bar.c] as const);
+    const source = candles.slice(-120);
+    const swings: Array<readonly [number, number, "high" | "low"]> = [];
+    for (let i = 2; i < source.length - 2; i += 1) {
+      const bar = source[i];
+      const isHigh =
+        bar.h >= source[i - 1].h &&
+        bar.h >= source[i - 2].h &&
+        bar.h >= source[i + 1].h &&
+        bar.h >= source[i + 2].h &&
+        (bar.h > source[i - 1].h || bar.h > source[i + 1].h);
+      const isLow =
+        bar.l <= source[i - 1].l &&
+        bar.l <= source[i - 2].l &&
+        bar.l <= source[i + 1].l &&
+        bar.l <= source[i + 2].l &&
+        (bar.l < source[i - 1].l || bar.l < source[i + 1].l);
+      if (isHigh) swings.push([Math.round(bar.t), bar.h, "high"] as const);
+      if (isLow) swings.push([Math.round(bar.t), bar.l, "low"] as const);
+    }
+    return { recent_bars, swings: swings.slice(-12) };
+  }, [candles]);
   const decision = reasoning?.decision;
   const noTrade = !decision || isNoSetup(decision.direction);
   // A read belongs to the instrument and timeframe it was produced for. Drawing
@@ -1090,6 +1128,88 @@ export default function TerminalPage() {
       }
     : null;
 
+  // What the chart assistant is allowed to know about the chart on screen: the
+  // desk's own numbers for this symbol and timeframe, nothing else.
+  const chartSnapshot = useMemo(
+    () => ({
+      symbol,
+      timeframe,
+      spot,
+      recent_bars: chartDrawingContext.recent_bars,
+      swings: chartDrawingContext.swings,
+      ict_zones: ict.zones
+        .filter((zone) => !zone.invalidated)
+        .slice(-10)
+        .map((zone) => ({
+          group: zone.group,
+          direction: zone.direction,
+          low: zone.low,
+          high: zone.high,
+          from_ms: zone.from_ms ?? null,
+          to_ms: zone.to_ms ?? null,
+          label: zone.label,
+        })),
+      ict_lines: ict.lines.slice(-10).map((line) => ({
+        kind: line.kind,
+        price: line.price,
+        at_ms: line.at_ms ?? null,
+        label: line.label,
+        side: line.side ?? null,
+      })),
+      engine: decision
+        ? {
+            direction: decision.direction,
+            trade_ready: decision.trade_ready ?? null,
+            confidence: decision.confidence,
+            score: decision.score,
+            grade: decision.grade ?? null,
+            quality: decision.quality ?? null,
+            tier_label: decision.tier_label ?? null,
+            entry: decision.entry,
+            stop: decision.stop,
+            tp1: decision.tp1,
+            tp2: decision.tp2,
+            tp3: decision.tp3 ?? null,
+            tp4: decision.tp4 ?? null,
+            tp5: decision.tp5 ?? null,
+            rr: decision.rr,
+          }
+        : null,
+      plan: planChip,
+      no_trade: noTrade,
+      settled: readSettled,
+      setup: reasoning?.setup ?? null,
+      confluence: reasoning?.confluence ?? null,
+      freshness: reasoning?.freshness ?? null,
+      ict: reasoning?.ict?.summary ?? null,
+      model_read: aiVerdict
+        ? {
+            side: aiVerdict.side,
+            decision: aiVerdict.decision,
+            levels: aiVerdict.levels ?? null,
+            no_setup_reason: aiVerdict.no_setup_reason ?? null,
+            awaiting: aiVerdict.awaiting ?? null,
+          }
+        : null,
+      risk: scan.risk ?? null,
+    }),
+    [
+      symbol,
+      timeframe,
+      spot,
+      chartDrawingContext,
+      ict.zones,
+      ict.lines,
+      decision,
+      planChip,
+      noTrade,
+      readSettled,
+      reasoning,
+      aiVerdict,
+      scan.risk,
+    ],
+  );
+
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden max-md:h-auto max-md:overflow-visible bg-[#12161d] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
       <div className="flex min-h-0 flex-1 max-md:flex-col">
@@ -1106,7 +1226,7 @@ export default function TerminalPage() {
         />
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="deck-scroll flex min-w-0 flex-1 flex-col overflow-y-auto max-md:contents">
           {/* ── instrument header ─────────────────────────────────────── */}
           <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-[#f2f5f9]/[0.10] bg-[#141a26] px-3.5 py-2.5">
             <Link
@@ -1305,7 +1425,7 @@ export default function TerminalPage() {
               <button
                 type="button"
                 onClick={() => void ict.explain()}
-                disabled={!showIct || ict.explaining}
+                disabled={ict.explaining}
                 aria-label="Explain the zones with the model"
                 title="Ask the model which zones matter (engine geometry, model narration)"
                 className={cn(
@@ -1316,21 +1436,6 @@ export default function TerminalPage() {
                 )}
               >
                 {ict.explaining ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowIct((value) => !value)}
-                aria-pressed={showIct}
-                aria-label={showIct ? "Hide ICT/SMC zones" : "Show ICT/SMC zones"}
-                title={showIct ? "Hide order blocks, FVGs and liquidity" : "Show order blocks, FVGs and liquidity"}
-                className={cn(
-                  "h-[30px] rounded-lg border px-2 font-mono text-[11px] tracking-[0.12em] uppercase transition-colors",
-                  showIct
-                    ? "border-[#f0b90b]/45 bg-[#f0b90b]/10 text-[#f0b90b]"
-                    : "border-[#f2f5f9]/[0.12] text-[#8d99a6] hover:border-[#f2f5f9]/30 hover:text-[#f2f5f9]",
-                )}
-              >
-                ICT
               </button>
               <button
                 type="button"
@@ -1382,8 +1487,9 @@ export default function TerminalPage() {
           />
 
           {/* chart stage — the chart is the page, so it takes every pixel the
-              dock and the header do not need */}
-          <div className="relative min-h-[300px] flex-1 max-md:h-[62vh] max-md:min-h-[420px] max-md:flex-none bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
+              dock and the header do not need. Sized to the viewport so the
+              terminal fills the screen on first paint; the read sits beneath. */}
+          <div className="relative h-[calc(100dvh-330px)] min-h-[440px] flex-none max-md:h-[64vh] max-md:min-h-[420px] bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
             <div className="absolute top-2 left-2 z-20">
               {quotaHit ? (
                 <div className="w-[16.5rem] rounded-xl border border-[#f6465d]/35 bg-[#12100f]/95 px-3 py-2.5 backdrop-blur-sm">
@@ -1509,30 +1615,25 @@ export default function TerminalPage() {
                     seriesKey={`${symbol}:${timeframe}:${payload?.source?.provider ?? "none"}`}
                     zones={smcZones}
                     zoneLines={smcBreaks}
+                    drawings={aiDrawings}
                     className="!h-full !rounded-none !border-0 !bg-transparent"
                   />
 
                   {/* The legend names only what is drawn. */}
                   <div className="pointer-events-none absolute bottom-8 left-2 z-10 flex flex-wrap items-center gap-1.5">
-                    {/* Shape, not colour: a zone's fill carries direction, so a
-                        coloured legend dot would promise a colour the chart does
-                        not use. */}
-                    {[
-                      { label: "FVG", count: smcZones.filter((z) => z.group === "fvg").length },
-                      { label: "OB", count: smcZones.filter((z) => z.group === "order_block").length },
-                    ].map((item) => (
-                      <span
-                        key={item.label}
-                        className="inline-flex items-center gap-1.5 rounded border border-[var(--line-1)] bg-[var(--surface-2)]/85 px-1.5 py-[2px] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--text-4)] backdrop-blur-sm"
+                    {aiDrawings.length ? (
+                      <button
+                        type="button"
+                        onClick={() => setAiDrawings([])}
+                        title="Clear the drawings the AI made on the chart"
+                        className="pointer-events-auto inline-flex items-center gap-1.5 rounded border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.08em] uppercase text-[var(--accent)] backdrop-blur-sm transition-colors hover:border-[var(--accent)]"
                       >
-                        <span
-                          aria-hidden
-                          className="h-1.5 w-1.5 rounded-[2px] border border-[var(--text-5)]"
-                        />
-                        {item.label}
-                        <span className="tabular-nums text-[var(--text-2)]">{item.count}</span>
-                      </span>
-                    ))}
+                        <Sparkles className="h-2.5 w-2.5" />
+                        AI drawings
+                        <span className="tabular-nums">{aiDrawings.length}</span>
+                        <span className="opacity-70">· clear</span>
+                      </button>
+                    ) : null}
                   </div>
                 </>
               ) : (
@@ -1632,10 +1733,11 @@ export default function TerminalPage() {
             </span>
           </div>
 
-        </div>
 
+          {/* the whole read — a full-width board under the chart */}
         {focus ? null : (
         <LlmReasoning
+            wide
           symbol={symbol}
           timeframe={timeframe}
           digits={digits}
@@ -1654,6 +1756,28 @@ export default function TerminalPage() {
           events={events}
           now={now}
           memory={memory}
+        />
+        )}
+        </div>
+
+        {focus ? null : (
+        <ChartAi
+          symbol={symbol}
+          timeframe={timeframe}
+          snapshot={chartSnapshot}
+          ready={readSettled}
+          resetKey={`${symbol}:${timeframe}:${scanToken}`}
+          onDrawings={(drawn) =>
+            // A fresh drawing reply replaces the previous AI set: otherwise an
+            // old FVG/BSL layout stays on the chart and looks like the answer
+            // to the new request ("key levels" appeared to draw FVG).
+            setAiDrawings(
+              drawn.map((drawing, index) => ({
+                ...drawing,
+                id: drawing.id ?? `ai-${Date.now()}-${index}`,
+              })),
+            )
+          }
         />
         )}
       </div>

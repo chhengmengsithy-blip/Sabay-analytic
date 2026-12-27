@@ -6,6 +6,8 @@
  * it same-origin means the HttpOnly session cookie just works — no token in JS.
  */
 
+import type { ChartDrawing } from "@/lib/chart-drawings";
+
 export type ApiEnvelope<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string; details?: unknown } };
 
 export class DeskApiError extends Error {
@@ -697,7 +699,18 @@ export const deskApi = {
   createAlert: (symbol: string, kind: string, level: number) =>
     request<{ alert: { id: string } }>("/alerts", { method: "POST", body: JSON.stringify({ symbol, kind, level }) }),
   deleteAlert: (id: string) => request<{ deleted: string }>(`/alerts/${id}`, { method: "DELETE" }),
-  ask: (question: string, chartSnap = false) =>
+  ask: (
+    question: string,
+    chartSnap = false,
+    chart?: {
+      symbol?: string;
+      timeframe?: string;
+      snapshot?: Record<string, unknown>;
+      threadId?: string | null;
+      provider?: string | null;
+      model?: string | null;
+    },
+  ) =>
     request<{
       answer: string;
       credits_charged: number;
@@ -707,10 +720,30 @@ export const deskApi = {
       model?: string | null;
       fallback_reason?: string | null;
       thread_id?: string;
+      drawings?: ChartDrawing[];
     }>("/chat/ask", {
       method: "POST",
-      body: JSON.stringify({ question, chart_snap: chartSnap }),
+      body: JSON.stringify({
+        question,
+        chart_snap: chartSnap,
+        thread_id: chart?.threadId ?? null,
+        symbol: chart?.symbol,
+        timeframe: chart?.timeframe,
+        snapshot: chart?.snapshot,
+        provider: chart?.provider ?? null,
+        model: chart?.model ?? null,
+      }),
     }),
+  chatModels: () =>
+    request<{
+      models: Array<{
+        provider: string;
+        provider_label: string;
+        model: string;
+        default: boolean;
+      }>;
+      default: { provider: string; model: string };
+    }>("/chat/models"),
   indicators: (symbol: string, timeframe: string, signal?: AbortSignal) =>
     request<Record<string, unknown>>(`/indicators?symbol=${symbol}&timeframe=${timeframe}`, { signal }),
   performance: () =>
@@ -904,6 +937,11 @@ export const deskApi = {
       error: string | null;
       result: ChartRead | null;
     }>(`/chart-analyzer/jobs/${jobId}`),
+  chartAnalyzeFeedback: (jobId: string, rating: "up" | "down", note?: string) =>
+    request<{ job_id: string; rating: "up" | "down"; recorded: boolean }>(
+      `/chart-analyzer/jobs/${jobId}/feedback`,
+      { method: "POST", body: JSON.stringify({ rating, note: note || null }) },
+    ),
   chartAnalyze: (body: {
     symbol: string;
     timeframe: string;

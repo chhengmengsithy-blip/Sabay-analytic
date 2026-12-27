@@ -164,6 +164,20 @@ class ProviderConfig:
             "keys": len(self.api_keys),
         }
 
+    def model_choices(self) -> tuple[str, ...]:
+        """Every distinct model this provider can be pinned to, in a stable order."""
+        ordered = [
+            self.reasoning_model,
+            self.fast_model,
+            self.vision_model,
+            *self.fallback_models,
+        ]
+        unique: list[str] = []
+        for model in ordered:
+            if model and model not in unique:
+                unique.append(model)
+        return tuple(unique)
+
 
 class ProviderError(RuntimeError):
     def __init__(self, provider: str, model: str, status: int | None, message: str) -> None:
@@ -311,7 +325,9 @@ def providers_from_env(env: dict[str, str] | None = None) -> list[ProviderConfig
             "quality": 2,
             "base_url": env.get("LLM_GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
             "api_key": env.get("LLM_GROQ_API_KEY", ""),
-            "models": _defaults(env, "groq", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"),
+            # Verified live: the llama-3.3/3.1 ids are no longer served to this
+            # account; qwen3.8-27b answers cleanly in ~0.2 s.
+            "models": _defaults(env, "groq", "qwen/qwen3.8-27b", "qwen/qwen3.8-27b"),
         },
     ]
 
@@ -369,6 +385,9 @@ DEFAULT_ROLE_PROVIDERS: dict[str, str] = {
     # Verified live: gemini-3-flash returns clean JSON in ~1.7 s.
     "decision_maker": "google",
     "specialist": "groq",
+    # The terminal's AI chat: Groq's fast model answers a grounded trading
+    # question in ~0.45 s, the fastest working model measured on the desk.
+    "chat": "groq",
 }
 
 
@@ -562,6 +581,11 @@ class OpenAICompatibleRouter:
     async def complete(self, request: ModelRequest) -> ModelResponse:
         errors: list[str] = []
         candidates = self.providers
+        if request.provider:
+            wanted = request.provider.strip().lower()
+            candidates = [provider for provider in candidates if provider.id.lower() == wanted]
+            if not candidates:
+                raise ModelUnavailableError(f"LLM provider {request.provider!r} is not configured.")
         if request.images:
             candidates = [provider for provider in candidates if provider.supports_vision]
             if not candidates:
@@ -601,6 +625,13 @@ class OpenAICompatibleRouter:
                     if request.images and provider.vision_model
                     else provider.models_for(request.role)
                 )
+                if request.model:
+                    # The trader picked this exact model: try it first, then the
+                    # provider's own models only as failover for a missing or
+                    # overloaded model. Never silently switch providers when one
+                    # was pinned — the candidate list above already enforces that.
+                    chosen = request.model.strip()
+                    models = tuple(dict.fromkeys((chosen, *models))) if chosen else models
                 for candidate in models:
                     # Free tiers limit per key: a second key is a second budget, so
                     # a 429 rotates the key before it cools the provider down.
@@ -751,12 +782,16 @@ class OpenAICompatibleRouter:
         if request.images:
             content = [{"type": "text", "text": request.prompt}]
             content += [{"type": "image_url", "image_url": {"url": uri}} for uri in request.images]
+        messages: list[dict[str, Any]] = [{"role": "system", "content": request.system}]
+        for turn in request.history:
+            role = str(turn.get("role") or "").strip().lower()
+            text = str(turn.get("content") or "")
+            if role in ("user", "assistant") and text:
+                messages.append({"role": role, "content": text})
+        messages.append({"role": "user", "content": content})
         payload = {
             "model": model,
-            "messages": [
-                {"role": "system", "content": request.system},
-                {"role": "user", "content": content},
-            ],
+            "messages": messages,
             "temperature": request.temperature,
             "max_tokens": min(int(request.max_tokens * tokens_scale), self.max_tokens),
         }
@@ -861,6 +896,22 @@ class OpenAICompatibleRouter:
                 entry["error"] = type(exc).__name__
             results.append(entry)
         return results
+
+    def available_models(self) -> list[dict[str, str]]:
+        """Every model the configured providers expose, for the chat model picker."""
+        rows: list[dict[str, str]] = []
+        for provider in self.providers:
+            if not provider.configured:
+                continue
+            for model in provider.model_choices():
+                rows.append(
+                    {
+                        "provider": provider.id,
+                        "provider_label": provider.label,
+                        "model": model,
+                    }
+                )
+        return rows
 
     async def aclose(self) -> None:
         await self._client.aclose()

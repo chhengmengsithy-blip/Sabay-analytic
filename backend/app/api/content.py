@@ -236,6 +236,27 @@ def news_signals(user: CurrentUser):
     }
 
 
+@router.get("/chat/models")
+def chat_models(user: CurrentUser):
+    """The models the trader can pin the AI chat to.
+
+    Only configured providers are listed; the desk's own default is always
+    first so the picker opens on the fast, measured model.
+    """
+    rows = chat_router.available_models() if chat_router is not None else []
+    default = {"provider": agent.CHAT_PROVIDER, "model": agent.CHAT_MODEL}
+    models = [
+        {
+            **row,
+            "default": row["provider"] == default["provider"] and row["model"] == default["model"],
+        }
+        for row in rows
+    ]
+    if not any(row["default"] for row in models):
+        models.insert(0, {**default, "provider_label": default["provider"].title(), "default": True})
+    return {"ok": True, "data": {"models": models, "default": default}}
+
+
 @router.get("/chat/threads")
 def threads(user: CurrentUser, db: DB):
     rows = db.scalars(
@@ -282,7 +303,49 @@ async def ask(body: ChatIn, user: CurrentUser, db: DB):
             db.add(thread)
             db.flush()
 
-        reply = await agent.answer(db, user, body.question, chat_router)
+        extra: dict = {}
+        if body.snapshot:
+            extra["chart"] = {
+                **body.snapshot,
+                "symbol": body.symbol or body.snapshot.get("symbol"),
+                "timeframe": body.timeframe or body.snapshot.get("timeframe"),
+            }
+        # Multi-turn memory: replay the tail of this conversation to the model so
+        # follow-up questions ("why?", "what about the stop?") keep their context.
+        prior = db.scalars(
+            select(ChatMessage)
+            .where(ChatMessage.thread_id == thread.id)
+            .order_by(ChatMessage.created_at.desc())
+            .limit(16)
+        ).all()
+        # Keep the model request small: Groq's free tier enforces a per-minute
+        # input-token cap and rejects oversized threads outright (413). Replay
+        # the newest turns within a character budget instead of every old reply.
+        history: list[dict[str, str]] = []
+        budget = 3000
+        for row in prior:
+            content = (row.body or "").strip()
+            if not content:
+                continue
+            if len(content) > 1200:
+                content = content[:1200] + "…"
+            if len(content) > budget:
+                break
+            history.append(
+                {"role": "user" if row.role == "user" else "assistant", "content": content}
+            )
+            budget -= len(content)
+        history.reverse()
+        reply = await agent.answer(
+            db,
+            user,
+            body.question,
+            chat_router,
+            extra or None,
+            history or None,
+            provider=body.provider,
+            model=body.model,
+        )
         context = reply["context"]
         answer = reply["answer"]
         if body.chart_snap:
@@ -324,6 +387,7 @@ async def ask(body: ChatIn, user: CurrentUser, db: DB):
                 "provider": reply.get("provider"),
                 "model": reply.get("model"),
                 "fallback_reason": reply.get("fallback_reason"),
+                "drawings": reply.get("drawings") or [],
                 "grounded_in": {
                     "card_id": (context.get("latest_card") or {}).get("id"),
                     "open_trades": len(context.get("open_trades") or []),

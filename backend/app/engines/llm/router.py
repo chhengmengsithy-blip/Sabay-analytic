@@ -29,6 +29,10 @@ class ModelRequest(BaseModel):
     role: str
     system: str
     prompt: str
+    # Prior turns, oldest first: ``{"role": "user" | "assistant", "content": ...}``.
+    # Used by the terminal chat for multi-turn conversations; every other role
+    # leaves it empty and sends a single prompt as before.
+    history: list[dict[str, str]] = Field(default_factory=list)
     tools: list[dict[str, Any]] = Field(default_factory=list)
     # Data URIs (`data:image/png;base64,...`). Only vision-capable providers are
     # asked when this is non-empty; the text-only ones are skipped, not failed.
@@ -47,6 +51,12 @@ class ModelRequest(BaseModel):
     # provider remains. The nine-specialist panel waits on its slowest member;
     # measured, a 20 s decision call turned a 25 s panel into a 49 s one.
     max_latency_ms: float | None = None
+    # Pin a call to one provider and/or one model. Used by the terminal AI chat
+    # where the trader explicitly picks a model from the configured providers.
+    # Both are optional: ``None`` keeps the router's automatic selection and
+    # failover across every configured provider.
+    provider: str | None = None
+    model: str | None = None
 
 
 class ModelResponse(BaseModel):

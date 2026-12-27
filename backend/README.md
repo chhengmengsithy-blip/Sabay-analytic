@@ -262,15 +262,26 @@ If no vision provider answers, the response says `image.read: false` and the car
 is the engine's read of the requested symbol — it never pretends the image was
 understood. Every read consumes one analyzer read from the plan.
 
-## Desk assistant (grounded LLM)
+## Desk assistant (general chat, pinned model)
 
-`POST /api/v1/chat/ask` now answers with the LLM when one is configured, and the
-answer is **checked against the desk context before it is returned**: every
-number in the reply must already exist in your card, trades and rules
-(`services/agent.py::answer_with_llm`). A reply that invents a price is thrown
-away and the deterministic answer is used, with `fallback_reason` saying why.
-The response carries `source: "llm" | "rules"` and the provider, and the chat
-screen prints that on each answer.
+`POST /api/v1/chat/ask` is a general-purpose assistant locked to Groq
+`qwen/qwen3.8-27b` (no client-side model choice). It answers any question like
+ChatGPT; the caller's live chart read, latest card, trades and rules are attached
+as context so chart/desk questions use the real numbers
+(`services/agent.py::answer_with_llm`). Multi-turn memory replays the newest
+turns of the `thread_id` (bounded by a character budget so the provider's input
+token cap is never hit), so follow-ups keep their context. The deterministic
+rules engine is only a fallback when no provider answers, with `fallback_reason`
+saying why. The response carries `source: "llm" | "rules"` and the provider, and
+the chat screen prints that on each answer.
+
+The assistant can also draw on the chart when asked: a hidden
+`[DRAWINGS]{"drawings":[...]}[/DRAWINGS]` block is parsed and stripped from the
+visible answer (`extract_drawings`) into structured items — `hline`,
+`liq`/`bos`/`choch`/`mss` levels, `fvg`/`ob`/`rect`/`zone` boxes,
+`trendline`/`ray`, `fib`, `label`, and long/short `position` setups. They are
+returned as `drawings` on `/chat/ask` and rendered as SVG overlays on the
+terminal chart; switching symbol/timeframe clears them.
 
 ## Alerts
 

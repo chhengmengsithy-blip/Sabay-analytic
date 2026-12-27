@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -264,6 +264,15 @@ class ChatIn(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     thread_id: str | None = None
     chart_snap: bool = False
+    # The chart the question is about, so the assistant can read the terminal's
+    # own numbers for that instrument instead of only the stored card.
+    symbol: str | None = None
+    timeframe: str | None = None
+    snapshot: dict[str, Any] | None = None
+    # The trader's explicit model choice from the chat model picker. None keeps
+    # the desk's fast default (Groq qwen3.8-27b).
+    provider: str | None = None
+    model: str | None = None
 
 
 class BacktestIn(BaseModel):

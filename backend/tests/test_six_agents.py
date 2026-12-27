@@ -270,3 +270,43 @@ def test_decision_gate_refuses_a_market_trade_when_engine_is_not_trade_ready():
         "BUY", plan=plan, risk_status="APPROVED", price=100.0, data_status="LIVE"
     )
     assert decision == "BUY"
+
+
+def test_chart_read_block_feeds_visible_evidence_to_the_decision_prompt() -> None:
+    block = sa._chart_read_block(
+        {
+            "trend": "up",
+            "bias": "bullish",
+            "structure": "HH/HL, BOS above 4015",
+            "zones": [{"type": "FVG", "low": 4008.0, "high": 4012.0}],
+            "indicators": ["RSI"],
+        }
+    )
+    assert "SCREENSHOT READ" in block
+    assert "BOS above 4015" in block
+    assert "FVG" in block
+    assert sa._chart_read_block(None) == ""
+
+
+def test_technical_agent_absorbs_screenshot_evidence_and_flags_a_conflict() -> None:
+    bars = [
+        {"t": 1_700_000_000_000 + i * 900_000, "o": 4000.0 + i * 0.5, "h": 4001.0 + i * 0.5,
+         "l": 3999.0 + i * 0.5, "c": 4000.5 + i * 0.5, "v": 0.0}
+        for i in range(120)
+    ]
+    chart_read = {
+        "bias": "bearish",
+        "structure": "HH/HL uptrend, recent BOS above 4010",
+        "patterns": ["bullish flag"],
+        "candle_notes": "bullish engulfing",
+        "key_levels": [4015.0],
+        "zones": [{"type": "FVG", "low": 4008.0, "high": 4012.0, "direction": "bull"}],
+        "indicators": ["RSI"],
+        "indicator_reads": {"RSI": "62 rising"},
+        "confidence": 0.8,
+    }
+    report, _card = sa.technical_agent("XAUUSD", "15m", bars=bars, chart_read=chart_read)
+    assert any("picture" in item for item in report.structure + report.indicators + report.levels)
+    assert any("FVG" in item for item in report.ict)
+    # The picture bias contradicts the rising series -> the technical report says so.
+    assert any("screenshot read is bearish" in item for item in report.contradictions)

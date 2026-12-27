@@ -17,6 +17,7 @@ The result is deliberately split:
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -263,12 +264,47 @@ def audit_reading(
     return audit
 
 
+def _shape_correlation(first: Any, second: Any, *, points: int = 20) -> float | None:
+    """Correlation of two candle series' close paths (resampled to one length)."""
+    a_rows = getattr(first, "candles", None) or []
+    b_rows = getattr(second, "candles", None) or []
+    if len(a_rows) < 3 or len(b_rows) < 3:
+        return None
+
+    def closes(rows: list[dict[str, float]]) -> list[float]:
+        values = [float(row.get("c", 0.0)) for row in rows]
+        if len(values) <= points:
+            return values
+        step = (len(values) - 1) / (points - 1)
+        return [values[round(i * step)] for i in range(points)]
+
+    try:
+        left = closes(a_rows)
+        right = closes(b_rows)
+    except (TypeError, ValueError):
+        return None
+    n = min(len(left), len(right))
+    if n < 3:
+        return None
+    left, right = left[:n], right[:n]
+    la = [left[i] - left[i - 1] for i in range(1, n)]
+    rb = [right[i] - right[i - 1] for i in range(1, n)]
+    mean_a = sum(la) / len(la)
+    mean_b = sum(rb) / len(rb)
+    num = sum((x - mean_a) * (y - mean_b) for x, y in zip(la, rb, strict=True))
+    den = math.sqrt(sum((x - mean_a) ** 2 for x in la) * sum((y - mean_b) ** 2 for y in rb))
+    if den == 0:
+        return None
+    return round(num / den, 3)
+
+
 def consensus(first: Any, second: Any, *, price_tolerance: float = 0.01) -> dict[str, Any]:
     """Compare two independent vision reads of the same screenshot.
 
-    Used when the first read looks weak: if a second provider reaches the same
-    labels and a price within ``price_tolerance`` of the first, the reading is much
-    more trustworthy than either model's own confidence number.
+    Labels (symbol, timeframe, trend, bias), the quoted price and the shape of the
+    transcribed candle series are compared. Two independent reads agreeing is worth
+    more than either model's own confidence number; a disagreement flags the image
+    as ambiguous.
     """
     a = getattr(first, "reading", first)
     b = getattr(second, "reading", second)
@@ -279,9 +315,12 @@ def consensus(first: Any, second: Any, *, price_tolerance: float = 0.01) -> dict
             return None
         return str(left).upper() == str(right).upper()
 
-    same_symbol = _same("symbol")
-    same_timeframe = _same("timeframe")
-    same_trend = _same("trend")
+    checks = {
+        "symbol": _same("symbol"),
+        "timeframe": _same("timeframe"),
+        "trend": _same("trend"),
+        "bias": _same("bias"),
+    }
 
     price_a = _num(getattr(a, "last_price", None))
     price_b = _num(getattr(b, "last_price", None))
@@ -289,29 +328,39 @@ def consensus(first: Any, second: Any, *, price_tolerance: float = 0.01) -> dict
     if price_a and price_b:
         price_gap_pct = abs(price_a - price_b) / max(price_a, price_b) * 100
 
-    agreed_fields = [
-        name
-        for name, value in (
-            ("symbol", same_symbol),
-            ("timeframe", same_timeframe),
-            ("trend", same_trend),
-        )
-        if value is True
-    ]
-    disputed = [name for name, value in (
-        ("symbol", same_symbol),
-        ("timeframe", same_timeframe),
-        ("trend", same_trend),
-    ) if value is False]
+    level_agrees: bool | None = None
+    support_a, support_b = _num(getattr(a, "support", None)), _num(getattr(b, "support", None))
+    resistance_a, resistance_b = _num(getattr(a, "resistance", None)), _num(getattr(b, "resistance", None))
+    if support_a and support_b and resistance_a and resistance_b:
+        gap = max(
+            abs(support_a - support_b) / max(support_a, support_b),
+            abs(resistance_a - resistance_b) / max(resistance_a, resistance_b),
+        ) * 100
+        level_agrees = gap <= price_tolerance * 100
 
+    shape_corr = _shape_correlation(first, second)
+    shape_agrees: bool | None = None if shape_corr is None else shape_corr >= 0.6
+
+    checks["levels"] = level_agrees
+    checks["shape"] = shape_agrees
+
+    agreed_fields = [name for name, value in checks.items() if value is True]
+    disputed = [name for name, value in checks.items() if value is False]
+    decided = len(agreed_fields) + len(disputed)
     price_agrees = price_gap_pct is not None and price_gap_pct <= price_tolerance * 100
+
     # Two independent reads agreeing on labels is meaningful; a single disagreement
     # is enough to say the image was ambiguous.
     agrees = bool(agreed_fields) and not disputed and (price_agrees or price_gap_pct is None)
+    score = round(len(agreed_fields) / decided, 2) if decided else 0.0
+    if price_gap_pct is not None:
+        score = round((score * decided + (1.0 if price_agrees else 0.0)) / (decided + 1), 2)
     return {
         "agrees": agrees,
+        "score": score,
         "agreed_fields": agreed_fields,
         "disputed_fields": disputed,
         "price_gap_pct": None if price_gap_pct is None else round(price_gap_pct, 3),
+        "shape_correlation": shape_corr,
         "providers": [getattr(first, "provider", None), getattr(second, "provider", None)],
     }

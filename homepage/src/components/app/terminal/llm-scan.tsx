@@ -190,6 +190,7 @@ export function LlmReasoning({
   onRead,
   memory,
   plan,
+  wide,
 }: {
   symbol: string;
   timeframe: string;
@@ -217,6 +218,8 @@ export function LlmReasoning({
    * validated is a real order, so the terminal needs it — not just the card.
    */
   onRead?: (verdict: AiVerdict | null) => void;
+  /** Below the chart the read is a full-width board; beside it, a rail. */
+  wide?: boolean;
   /** The read's plan: side, order type, levels. Rendered here, not under the chart. */
   plan?: {
     direction: string;
@@ -479,6 +482,25 @@ export function LlmReasoning({
       : [{ label: "reason", value: reasoning.setup.reason ?? "no gated setup on this bar" }]
     : null;
   const setupOk = Boolean(reasoning?.setup?.available);
+  // The real reasoning behind the read: the desk engine's own `main_reasons`
+  // (why this trade or why none) plus the model's thesis when it answered. These
+  // are the backend's actual sentences — nothing is generated in the browser.
+  const engineReasons = (reasoning?.main_reasons ?? [])
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  const modelThesis = ai?.available && ai.engine === "llm" ? ai.thesis.trim() || null : null;
+  const noSetupNote = ai?.available ? (ai.no_setup_reason ?? "").trim() || null : null;
+  const awaiting = ai?.available
+    ? (ai.awaiting ?? []).map((line) => line.trim()).filter(Boolean).slice(0, 6)
+    : [];
+  const caveats = Array.from(
+    new Set(
+      [...(decision?.warnings ?? []), ...(reasoning?.conflicts ?? [])]
+        .map((line) => line.trim())
+        .filter(Boolean),
+    ),
+  ).slice(0, 4);
   // the calendar feed can repeat a release across countries; one line each
   const nextEvents = (now ? events.filter((event) => event.ts > now) : [])
     .sort((a, b) => a.ts - b.ts)
@@ -649,7 +671,14 @@ export function LlmReasoning({
   );
 
   return (
-    <aside className="reason-rail app-enter deck-scroll relative flex min-h-0 w-full flex-col overflow-y-auto border-t border-[var(--d3-line)] bg-[var(--d3-surface)] pb-1.5 md:h-full md:w-[330px] md:shrink-0 md:border-t-0 md:border-l lg:w-[352px] xl:w-[388px] 2xl:w-[416px]">
+    <aside
+      className={cn(
+        "reason-rail app-enter relative flex w-full flex-col border-t border-[var(--d3-line)] bg-[var(--d3-surface)]",
+        wide
+          ? "flex-none pb-4 max-md:order-[9]"
+          : "deck-scroll min-h-0 overflow-y-auto pb-1.5 md:h-full md:w-[330px] md:shrink-0 md:border-t-0 md:border-l lg:w-[352px] xl:w-[388px] 2xl:w-[416px]",
+      )}
+    >
       {/* ── header ─────────────────────────────────────────────── */}
       <header className="flex items-center gap-2.5 border-b border-[var(--d3-line)] px-3.5 py-3">
         <span
@@ -662,7 +691,7 @@ export function LlmReasoning({
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-[13.5px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
-            Desk reasoning
+            Desk reason
           </h2>
           <p className="mt-1.5 truncate font-mono text-[11px] tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
             {running || asking
@@ -670,7 +699,7 @@ export function LlmReasoning({
               : scanFailed
                 ? "model unavailable"
                 : settled
-                  ? "read settled"
+                  ? "real reasons · levels · desks"
                   : "press analyze to start"}
           </p>
         </div>
@@ -867,7 +896,10 @@ export function LlmReasoning({
           </p>
         </div>
       ) : (
-        <div className="shrink-0 px-3.5 pt-3 pb-4">
+        <div className={cn("shrink-0 pt-3 pb-4", wide ? "px-4" : "px-3.5")}>
+          <div
+            className="contents"
+          >
           {settled && verdictSide ? (
             <div
               className="rounded-xl border p-3.5"
@@ -1077,35 +1109,184 @@ export function LlmReasoning({
             </div>
           ) : null}
 
-          {settled && setupWhy ? (
-            <div className="mt-2.5 rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3.5 py-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
-                  {setupOk ? "Why this trade" : "Why no trade"}
-                </p>
+          {settled && reasoning ? (
+            <div className="mt-2.5 overflow-hidden rounded-2xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)]">
+              <div className="flex items-center gap-2.5 border-b border-[var(--d3-line)] px-3.5 py-2.5">
                 <span
-                  className="font-mono text-[11px] tracking-[0.08em] uppercase"
-                  style={{ color: setupOk ? "var(--d3-jade)" : "var(--accent)" }}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  aria-hidden
+                >
+                  <Brain className="h-[14px] w-[14px]" strokeWidth={2} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-[13.5px] leading-none font-semibold tracking-[-0.005em] text-[var(--d3-text)]">
+                    Real reason
+                  </p>
+                  <p className="mt-1 truncate font-mono text-[10px] leading-none tracking-[0.12em] text-[var(--d3-text-3)] uppercase">
+                    {modelThesis
+                      ? `model thesis · ${ai?.provider ?? "llm"}${ai?.model ? ` / ${ai.model}` : ""}`
+                      : "engine reasoning"}
+                  </p>
+                </div>
+                <span
+                  className="shrink-0 rounded-full border px-2 py-[3px] font-mono text-[10px] tracking-[0.08em] uppercase"
+                  style={{
+                    color: setupOk ? "var(--d3-jade)" : "var(--accent)",
+                    borderColor: setupOk
+                      ? "color-mix(in srgb, var(--d3-jade) 32%, transparent)"
+                      : "color-mix(in srgb, var(--accent) 32%, transparent)",
+                    background: setupOk ? "var(--d3-jade-soft)" : "var(--accent-soft)",
+                  }}
                 >
                   {setupOk ? "gate open" : "gate closed"}
                 </span>
               </div>
-              <dl className="mt-2 space-y-1.5">
-                {setupWhy.map((fact) => (
-                  <div key={fact.label} className="flex gap-2.5">
-                    <dt className="w-[52px] shrink-0 pt-[3px] font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
-                      {fact.label}
-                    </dt>
-                    <dd className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">
-                      {fact.value}
-                    </dd>
+
+              <div className="space-y-3 px-3.5 py-3">
+                {modelThesis ? (
+                  <blockquote
+                    className="relative overflow-hidden rounded-xl border px-3.5 py-3"
+                    style={{
+                      borderColor: "color-mix(in srgb, var(--accent) 26%, var(--d3-line))",
+                      background:
+                        "linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 72%), var(--d3-surface)",
+                    }}
+                  >
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-3 left-0 w-[2px] rounded-r-full bg-[var(--accent)]"
+                    />
+                    <p className="text-[13px] leading-[1.7] text-[var(--d3-text)]">{modelThesis}</p>
+                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+                      <span className="text-[var(--accent)]">model read</span>
+                      <span aria-hidden>·</span>
+                      <span>
+                        {ai?.provider ?? "llm"}
+                        {ai?.model ? ` ${ai.model}` : ""}
+                      </span>
+                      {typeof ai?.elapsed_ms === "number" ? (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span>{ai.elapsed_ms}ms</span>
+                        </>
+                      ) : null}
+                      {ai?.context?.engines_run ? (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span>{ai.context.engines_run} engines</span>
+                        </>
+                      ) : null}
+                    </p>
+                  </blockquote>
+                ) : null}
+
+                {noSetupNote ? (
+                  <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-3.5 py-2.5">
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--accent)] uppercase">
+                      Why no trade
+                    </p>
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--d3-text)]">
+                      {noSetupNote}
+                    </p>
                   </div>
-                ))}
-              </dl>
+                ) : null}
+
+                {engineReasons.length ? (
+                  <div>
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                      Engine reasons
+                    </p>
+                    <ol className="mt-2 space-y-1.5">
+                      {engineReasons.map((reason, index) => (
+                        <li key={index} className="flex gap-2.5">
+                          <span className="mt-[1px] grid h-[18px] w-[18px] shrink-0 place-items-center rounded-md border border-[color-mix(in_srgb,var(--accent)_32%,transparent)] bg-[var(--accent-soft)] font-mono text-[9.5px] leading-none text-[var(--accent)]">
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 text-[12.5px] leading-[1.55] text-[var(--d3-text-2)]">
+                            {reason}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ) : setupWhy ? (
+                  <dl className="space-y-1.5">
+                    {setupWhy.map((fact) => (
+                      <div key={fact.label} className="flex gap-2.5">
+                        <dt className="w-[52px] shrink-0 pt-[3px] font-mono text-[10px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+                          {fact.label}
+                        </dt>
+                        <dd className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">
+                          {fact.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+
+                {setupWhy && engineReasons.length ? (
+                  <div className="flex flex-wrap gap-1.5 border-t border-[var(--d3-line)] pt-2.5">
+                    {setupWhy.map((fact) => (
+                      <span
+                        key={fact.label}
+                        className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface)] px-2 py-1 text-[11px] text-[var(--d3-text-2)]"
+                        title={fact.value}
+                      >
+                        <span className="font-mono text-[9.5px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+                          {fact.label}
+                        </span>
+                        <span className="max-w-[260px] truncate">{fact.value}</span>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
+                {awaiting.length ? (
+                  <div className="rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface)] px-3 py-2.5">
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
+                      Waiting for
+                    </p>
+                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                      {awaiting.map((item, index) => (
+                        <li
+                          key={index}
+                          className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-2 py-1 text-[11.5px] leading-snug text-[var(--d3-text-2)]"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                {caveats.length ? (
+                  <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent)_24%,transparent)] bg-[color-mix(in_srgb,var(--accent)_7%,transparent)] px-3 py-2.5">
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--accent)] uppercase">
+                      Caveats
+                    </p>
+                    <ul className="mt-1.5 space-y-1">
+                      {caveats.map((line, index) => (
+                        <li
+                          key={index}
+                          className="flex gap-1.5 text-[12px] leading-snug text-[var(--d3-text-2)]"
+                        >
+                          <span
+                            aria-hidden
+                            className="mt-[0.55em] h-1 w-1 shrink-0 rounded-full bg-[var(--accent)]"
+                          />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
-          {settled && verdict && !asking ? (
+          </div>
+
+          {settled && verdict && !asking && !modelThesis ? (
             <div
               className={cn(
                 "mt-2.5 rounded-xl border bg-[var(--d3-surface-2)] px-3.5 py-3",
@@ -1115,9 +1296,16 @@ export function LlmReasoning({
               )}
             >
               <p className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase">
-                {scanFailed ? "Model unavailable" : "Why · the model's read"}
+                {scanFailed ? "Model unavailable" : "Desk rules read"}
               </p>
-              <p className="mt-2 text-[13px] leading-[1.7] text-[var(--d3-text-2)]">{verdict.text}</p>
+              <p
+                className={cn(
+                  "mt-2 text-[13px] leading-[1.7] text-[var(--d3-text-2)]",
+                  wide && "max-w-[72ch]",
+                )}
+              >
+                {verdict.text}
+              </p>
             </div>
           ) : null}
 
@@ -1178,7 +1366,13 @@ export function LlmReasoning({
                   ) : null}
                 </div>
               ) : null}
-              <div className="space-y-2">
+              <div
+                className={
+                  wide
+                    ? "grid gap-2 sm:grid-cols-2 2xl:grid-cols-4"
+                    : "space-y-2"
+                }
+              >
                 {BOARD_DESKS.map((desk) => {
                   const dir = deskDirections[desk.key];
                   const Icon = desk.icon;

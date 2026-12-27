@@ -267,3 +267,80 @@ def test_stale_screenshot_levels_are_not_used(vip_account, client, monkeypatch):
     data = response.json()["data"]
     assert data["image"]["stale"]["detected"] is True
     assert "levels_used" not in data["image"]
+
+
+RICH_READING_JSON = """
+{
+  "symbol": "XAUUSD",
+  "timeframe": "15m",
+  "last_price": 4020.5,
+  "trend": "up",
+  "bias": "bullish",
+  "support": 4005.0,
+  "resistance": 4040.0,
+  "structure": "HH/HL uptrend with a recent BOS above 4015",
+  "key_levels": [4015.0, 3990.0],
+  "zones": [{"type": "FVG", "low": 4008.0, "high": 4012.0, "direction": "bull"}],
+  "patterns": ["bullish flag"],
+  "indicators": ["RSI", "EMA 20"],
+  "indicator_reads": {"RSI": "62 rising", "EMA 20": "price above"},
+  "candle_notes": "bullish engulfing closing above prior high",
+  "notes": "Pullback into FVG then continuation.",
+  "confidence": 0.82
+}
+"""
+
+
+def test_chart_reading_keeps_visible_structure_and_indicator_evidence():
+    result = run(read_chart(_router(RICH_READING_JSON), "data:image/png;base64,AAAA"))
+    assert result is not None
+    reading = result.reading
+    assert reading.structure.startswith("HH/HL")
+    assert reading.key_levels == [4015.0, 3990.0]
+    assert reading.zones and reading.zones[0]["type"] == "FVG"
+    assert reading.indicator_reads == {"RSI": "62 rising", "EMA 20": "price above"}
+    assert reading.candle_notes.startswith("bullish engulfing")
+
+
+def test_analyzer_feedback_round_trip_and_memory(vip_account, client):
+    import secrets
+
+    from app.core.db import SessionLocal
+    from app.core.timeutil import now_ms
+    from app.models import AnalyzerFeedback, AnalyzerJob
+
+    user_id = vip_account["registered"]["user"]["id"] if "registered" in vip_account else None
+    if user_id is None:
+        me = client.get("/api/v1/me").json()["data"]["user"]
+        user_id = me["id"]
+    job_id = "job_" + secrets.token_hex(6)
+    with SessionLocal() as db:
+        db.add(
+            AnalyzerJob(
+                id=job_id,
+                user_id=user_id,
+                status="done",
+                stage="verdict",
+                stage_label="Verdict",
+                stage_detail_json="{}",
+                steps_json="[]",
+                steps_planned_json="[]",
+                started=now_ms() - 1000,
+                finished=now_ms(),
+                data_json='{"symbol":"XAUUSD","timeframe":"15m"}',
+            )
+        )
+        db.commit()
+    first = client.post(f"/api/v1/chart-analyzer/jobs/{job_id}/feedback", json={"rating": "down", "note": "stop too tight"})
+    assert first.status_code == 200, first.text
+    again = client.post(f"/api/v1/chart-analyzer/jobs/{job_id}/feedback", json={"rating": "up", "note": "actually good"})
+    assert again.status_code == 200
+    assert again.json()["data"]["rating"] == "up"
+    with SessionLocal() as db:
+        rows = db.query(AnalyzerFeedback).filter(AnalyzerFeedback.job_id == job_id).all()
+        assert len(rows) == 1
+        assert rows[0].symbol == "XAUUSD" and rows[0].rating == "up"
+        from app.services import chart_read
+
+        memory = chart_read.desk_memory(db, "XAUUSD", "15m")
+        assert memory is not None and "ANALYZER FEEDBACK" in memory

@@ -138,6 +138,32 @@ def test_select_returns_a_profile_only_when_providers_exist() -> None:
     assert profile is not None and profile.model == "a"
 
 
+def test_explicit_provider_and_model_are_honoured() -> None:
+    seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.content)["model"]
+        seen.append((request.url.host, model))
+        return completion(model)
+
+    router = make_router(provider("a"), provider("b"), handler=handler)
+    response = asyncio.run(
+        router.complete(
+            ModelRequest(role="chat", system="s", prompt="p", provider="b", model="b-chosen")
+        )
+    )
+    assert response.provider == "b"
+    assert seen == [("b.test", "b-chosen")]
+
+    with pytest.raises(ModelUnavailableError):
+        asyncio.run(
+            router.complete(ModelRequest(role="chat", system="s", prompt="p", provider="nope"))
+        )
+
+
+
+
+
 def test_env_parsing_skips_missing_keys_and_builds_cloudflare_url() -> None:
     env = {
         "LLM_NVIDIA_API_KEY": "nvapi-test",
@@ -167,6 +193,17 @@ def test_router_is_absent_in_tests_without_force(monkeypatch) -> None:
     monkeypatch.setenv("SPT_ENV", "test")
     env = {"LLM_NVIDIA_API_KEY": "nvapi-test", "LLM_ENABLED": "1"}
     assert router_from_env(env) is None
+
+
+def test_chat_role_defaults_to_groq() -> None:
+    env = {
+        "LLM_GROQ_API_KEY": "gsk-test",
+        "LLM_GOOGLE_API_KEY": "gm-test",
+        "LLM_PROVIDER_ORDER": "google,groq",
+    }
+    router = router_from_env(env, force=True)
+    assert router is not None
+    assert router.role_providers.get("chat") == "groq"
 
 
 def test_a_throttled_provider_cools_down_instead_of_being_hammered() -> None:
