@@ -141,121 +141,12 @@ export function AnalysisDock({
 
   return (
     <section className="shrink-0 border-t border-[#f2f5f9]/[0.10] bg-[#141a26]">
-      {/* plan bar: always visible, never covers the chart */}
+      {/* controls only: the read itself (plan, gate, levels) lives in the rail */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2">
-        {plan ? (
-          <>
-            <span
-              className={cn(
-                "flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[12px] tracking-[0.1em] uppercase",
-                plan.direction === "BUY" ? "bg-[#0ecb81]/12 text-[#0ecb81]" : "bg-[#f6465d]/12 text-[#f6465d]",
-              )}
-            >
-              {plan.direction === "BUY" ? "▲" : "▼"} {plan.direction === "BUY" ? "LONG" : "SHORT"}
-              <span className="text-[#8d99a6]">{plan.confidence}%</span>
-            </span>
-            {/* Market or resting: the entry is a different order depending on it. */}
-            <span
-              className={cn(
-                "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[11px] tracking-[0.08em] uppercase",
-                plan.order_type === "LIMIT"
-                  ? "border-[#f0b90b]/35 text-[#f0b90b]"
-                  : "border-[#f2f5f9]/[0.14] text-[#9aa6b5]",
-              )}
-              title={
-                plan.order_type === "LIMIT"
-                  ? "Price has to come to the entry before this fills"
-                  : "Taken at the price when the order is placed"
-              }
-            >
-              {plan.order_type === "LIMIT" ? "limit" : "market"}
-            </span>
-            {plan.order_type === "LIMIT" && typeof plan.spot === "number" && plan.spot > 0 ? (
-              <span
-                className="shrink-0 font-mono text-[11px] tabular-nums text-[#f0b90b]"
-                title={`Last price ${fmtPrice(plan.spot, digits)} — the limit fills when price trades back to the entry`}
-              >
-                wait {Math.abs(((plan.entry - plan.spot) / plan.spot) * 100).toFixed(2)}%
-              </span>
-            ) : null}
-            {decision?.quality ? (
-              <span
-                className={cn(
-                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] uppercase",
-                  decision.quality === "high"
-                    ? "border-[#0ecb81]/35 text-[#0ecb81]"
-                    : decision.quality === "medium"
-                      ? "border-[#f0b90b]/35 text-[#f0b90b]"
-                      : "border-[#ff9f43]/40 text-[#ff9f43]",
-                )}
-                title={decision.tier_label ?? undefined}
-              >
-                {decision.quality === "high" ? "full gate" : decision.quality === "medium" ? "partial gate" : "weak gate"}
-              </span>
-            ) : null}
-            {decision?.grade || typeof decision?.strength === "number" ? (
-              <span
-                className="shrink-0 rounded border border-[#f2f5f9]/[0.14] px-1.5 py-[2px] font-mono text-[11px] text-[#c2c9d2]"
-                title={decision?.tier_label ?? undefined}
-              >
-                {decision?.grade ? `grade ${decision.grade}` : ""}
-                {typeof decision?.strength === "number"
-                  ? `${decision.grade ? " · " : ""}${Math.round(decision.strength * 100)}/100`
-                  : ""}
-              </span>
-            ) : null}
-            {reasoning?.htf?.available ? (
-              <span
-                className={cn(
-                  "shrink-0 rounded border px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] uppercase",
-                  reasoning.htf.agreement === "confirms"
-                    ? "border-[#0ecb81]/30 text-[#0ecb81]"
-                    : reasoning.htf.agreement === "conflicts"
-                      ? "border-[#f6465d]/35 text-[#f6465d]"
-                      : "border-[#f2f5f9]/[0.14] text-[#9aa6b5]",
-                )}
-                title={reasoning.htf.summary ?? undefined}
-              >
-                {reasoning.htf.timeframe} {reasoning.htf.agreement}
-              </span>
-            ) : null}
-            {decision?.trade_ready === true ? (
-              <span className="shrink-0 rounded border border-[#0ecb81]/35 bg-[#0ecb81]/[0.08] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] text-[#0ecb81] uppercase">
-                trade ready
-              </span>
-            ) : null}
-            <ul className="flex min-w-0 items-center gap-2 overflow-hidden font-mono text-[12px] text-[#8d99a6]">
-              {[
-                ["entry", plan.entry],
-                ["stop", plan.stop],
-                ["tp1", plan.tp1],
-                ["tp2", plan.tp2],
-                ...(plan.tp3 != null ? [["tp3", plan.tp3] as const] : []),
-                ...(plan.tp4 != null ? [["tp4", plan.tp4] as const] : []),
-                ...(plan.tp5 != null ? [["tp5", plan.tp5] as const] : []),
-              ].map(([label, value]) => (
-                <li key={String(label)} className="flex shrink-0 items-baseline gap-1">
-                  <span className="tracking-[0.1em] text-[#8d99a6] uppercase">{label}</span>
-                  <span className="tabular-nums text-[#c2c9d2]">{fmtPrice(Number(value), digits)}</span>
-                </li>
-              ))}
-              <li className="shrink-0 font-mono text-[12px] text-[#8d99a6]">
-                R:R 1:{plan.rr}
-              </li>
-            </ul>
-          </>
-        ) : readNote ? (
-          <span className="flex min-w-0 items-center gap-1.5 font-mono text-[12px] tracking-[0.08em] text-[#f0b90b]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f0b90b]" />
-            <span className="shrink-0 uppercase">no trade</span>
-            <span className="truncate text-[#8d99a6] normal-case">{readNote}</span>
-          </span>
-        ) : (
-          <span className="flex items-center gap-1.5 font-mono text-[12px] tracking-[0.1em] text-[#8d99a6] uppercase">
-            <Sparkles className="h-3 w-3 text-[#f0b90b]" />
-            {symbol} · {timeframe}
-          </span>
-        )}
+        <span className="flex items-center gap-1.5 font-mono text-[12px] tracking-[0.1em] text-[#8d99a6] uppercase">
+          <Sparkles className="h-3 w-3 text-[#f0b90b]" />
+          {symbol} · {timeframe}
+        </span>
 
         {/* The models' answer, always visible — including when it disagrees with the
             card, and including NO SETUP, which has no levels to print. */}

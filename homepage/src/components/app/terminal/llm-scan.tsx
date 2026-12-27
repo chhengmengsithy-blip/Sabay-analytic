@@ -146,6 +146,7 @@ export function LlmReasoning({
   onScanStateChange,
   onRead,
   memory,
+  plan,
 }: {
   symbol: string;
   timeframe: string;
@@ -173,6 +174,21 @@ export function LlmReasoning({
    * validated is a real order, so the terminal needs it — not just the card.
    */
   onRead?: (verdict: AiVerdict | null) => void;
+  /** The read's plan: side, order type, levels. Rendered here, not under the chart. */
+  plan?: {
+    direction: string;
+    entry: number;
+    stop: number;
+    tp1: number;
+    tp2: number;
+    tp3?: number | null;
+    tp4?: number | null;
+    tp5?: number | null;
+    rr: number;
+    confidence: number;
+    order_type?: "MARKET" | "LIMIT" | "NONE";
+    spot?: number | null;
+  } | null;
   /** What the desk has measured about itself — shown, because the model reads it. */
   memory?: {
     stats: { closed: number; hits: number; hit_rate: number | null };
@@ -848,6 +864,109 @@ export function LlmReasoning({
                   ))}
                 </div>
               ) : null}
+            </div>
+          ) : null}
+
+          {settled && plan ? (
+            <div className="mt-2.5 rounded-xl border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3.5 py-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] tracking-[0.1em] uppercase",
+                    plan.direction === "BUY"
+                      ? "bg-[var(--d3-jade-soft)] text-[var(--d3-jade)]"
+                      : "bg-[var(--d3-coral-soft)] text-[var(--d3-coral)]",
+                  )}
+                >
+                  {plan.direction === "BUY" ? "▲" : "▼"}{" "}
+                  {plan.direction === "BUY" ? "LONG" : "SHORT"}
+                  <span className="text-[var(--d3-text-3)]">{plan.confidence}%</span>
+                </span>
+                <span className="rounded border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+                  {plan.order_type === "LIMIT" ? "limit" : "market"}
+                </span>
+                {reasoning?.decision?.quality ? (
+                  <span
+                    className="rounded border px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] uppercase"
+                    style={{
+                      color:
+                        reasoning.decision.quality === "high"
+                          ? "var(--d3-jade)"
+                          : reasoning.decision.quality === "medium"
+                            ? "var(--accent)"
+                            : "var(--d3-coral)",
+                      borderColor: "var(--d3-line)",
+                    }}
+                    title={reasoning.decision.tier_label ?? undefined}
+                  >
+                    {reasoning.decision.quality === "high"
+                      ? "full gate"
+                      : reasoning.decision.quality === "medium"
+                        ? "partial gate"
+                        : "weak gate"}
+                  </span>
+                ) : null}
+                {reasoning?.decision?.grade || typeof reasoning?.decision?.strength === "number" ? (
+                  <span className="rounded border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[11px] text-[var(--d3-text-2)]">
+                    {reasoning?.decision?.grade ? `grade ${reasoning.decision.grade}` : ""}
+                    {typeof reasoning?.decision?.strength === "number"
+                      ? `${reasoning?.decision?.grade ? " · " : ""}${Math.round(reasoning.decision.strength * 100)}/100`
+                      : ""}
+                  </span>
+                ) : null}
+                {reasoning?.htf?.available ? (
+                  <span
+                    className="rounded border border-[var(--d3-line)] px-1.5 py-[2px] font-mono text-[11px] tracking-[0.06em] uppercase"
+                    style={{
+                      color:
+                        reasoning.htf.agreement === "confirms"
+                          ? "var(--d3-jade)"
+                          : reasoning.htf.agreement === "conflicts"
+                            ? "var(--d3-coral)"
+                            : "var(--d3-text-3)",
+                    }}
+                    title={reasoning.htf.summary ?? undefined}
+                  >
+                    {reasoning.htf.timeframe} {reasoning.htf.agreement}
+                  </span>
+                ) : null}
+                {plan.order_type === "LIMIT" && typeof plan.spot === "number" && plan.spot > 0 ? (
+                  <span
+                    className="font-mono text-[11px] tabular-nums text-[var(--accent)]"
+                    title={`Last price ${fmtPrice(plan.spot, digits)} — the limit fills when price trades back to the entry`}
+                  >
+                    wait {Math.abs(((plan.entry - plan.spot) / plan.spot) * 100).toFixed(2)}%
+                  </span>
+                ) : null}
+              </div>
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                {(
+                  [
+                    ["entry", plan.entry],
+                    ["stop", plan.stop],
+                    ["tp1", plan.tp1],
+                    ["tp2", plan.tp2],
+                    ...(plan.tp3 != null ? [["tp3", plan.tp3]] : []),
+                    ...(plan.tp4 != null ? [["tp4", plan.tp4]] : []),
+                    ...(plan.tp5 != null ? [["tp5", plan.tp5]] : []),
+                  ] as [string, number][]
+                ).map(([label, value]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-2">
+                    <dt className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+                      {label}
+                    </dt>
+                    <dd className="font-mono text-[12px] tabular-nums text-[var(--d3-text)]">
+                      {fmtPrice(value, digits)}
+                    </dd>
+                  </div>
+                ))}
+                <div className="flex items-baseline justify-between gap-2">
+                  <dt className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
+                    r:r
+                  </dt>
+                  <dd className="font-mono text-[12px] tabular-nums text-[var(--d3-text)]">1:{plan.rr}</dd>
+                </div>
+              </dl>
             </div>
           ) : null}
 

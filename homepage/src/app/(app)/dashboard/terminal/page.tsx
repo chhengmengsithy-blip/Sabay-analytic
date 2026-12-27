@@ -1071,6 +1071,25 @@ export default function TerminalPage() {
     setBestNote(null);
   }, [symbol]);
 
+  // The plan the desk is reading: shown in the reason rail so the chart column
+  // carries the controls only.
+  const planChip = planReady
+    ? {
+        direction: decision!.direction,
+        entry: planEntry,
+        stop: planStop,
+        tp1: planTp1,
+        tp2: planTp2,
+        tp3: planTp3,
+        tp4: planTp4,
+        tp5: planTp5,
+        rr: executionPlan?.rr || decision!.rr,
+        confidence: decision!.confidence,
+        order_type: planOrderType,
+        spot,
+      }
+    : null;
+
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden max-md:h-auto max-md:overflow-visible bg-[#12161d] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
       <div className="flex min-h-0 flex-1 max-md:flex-col">
@@ -1599,24 +1618,7 @@ export default function TerminalPage() {
                 : null
             }
             modelVerdict={modelVerdictChip}
-            plan={
-              planReady
-                ? {
-                    direction: decision!.direction,
-                    entry: planEntry,
-                    stop: planStop,
-                    tp1: planTp1,
-                    tp2: planTp2,
-                    tp3: planTp3,
-                    tp4: planTp4,
-                    tp5: planTp5,
-                    rr: executionPlan?.rr || decision!.rr,
-                    confidence: decision!.confidence,
-                    order_type: planOrderType,
-                    spot,
-                  }
-                : null
-            }
+            plan={planChip}
           />
 
           {/* the only chrome at the bottom: source of the bars, then the clock. */}
@@ -1637,6 +1639,7 @@ export default function TerminalPage() {
           symbol={symbol}
           timeframe={timeframe}
           digits={digits}
+          plan={planChip}
           reasoning={reasoning}
           agents={agents}
           agentsBusy={agentsBusy}
