@@ -26,6 +26,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SignalBrief } from "@/components/app/terminal/signal-brief";
 import s from "./llm-scan.module.css";
 import { fmtPrice } from "@/lib/market";
 import { isNoSetup } from "@/lib/analysis-types";
@@ -186,6 +187,7 @@ export function LlmReasoning({
   // desk reports are evidence, so they sit behind a toggle instead of pushing the
   // reason off the screen.
   const [reportsOpen, setReportsOpen] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(false);
   // Off by default: the six-agent panel takes 12-30 s on free-tier models, the
   // single synthesis takes ~2 s. The trader chooses which wait to pay for.
   const [deep] = useState(false);
@@ -891,6 +893,32 @@ export function LlmReasoning({
               </p>
               <p className="mt-2 text-[13px] leading-[1.7] text-[var(--d3-text-2)]">{verdict.text}</p>
             </div>
+          ) : null}
+
+          {settled && reasoning ? (
+            <section className="mt-4">
+              <button
+                type="button"
+                onClick={() => setBriefOpen((open) => !open)}
+                aria-expanded={briefOpen}
+                className="flex w-full items-baseline justify-between rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--d3-surface-2)]"
+              >
+                <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-2)] uppercase">
+                  Signal brief
+                </span>
+                <span className="font-mono text-[11px] text-[var(--d3-text-3)]">
+                  {briefOpen ? "hide" : "setup · checks · levels · market"}
+                </span>
+              </button>
+              <div
+                className={cn(
+                  "mt-2 overflow-hidden rounded-xl border border-[var(--d3-line)]",
+                  briefOpen ? "block" : "hidden",
+                )}
+              >
+                <SignalBrief reasoning={reasoning} digits={digits} stacked />
+              </div>
+            </section>
           ) : null}
 
           {reasoning || agents ? (

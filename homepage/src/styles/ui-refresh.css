@@ -557,3 +557,55 @@ textarea:focus {
     animation: none !important;
   }
 }
+
+/* ── signal brief: the same four sheets, two homes ─────────────────────
+   The brief was written for the dark chart column. It now lives in the
+   light reason rail, so its palette comes from tokens: the dark defaults
+   stay for anywhere it is still docked, the rail re-points them. */
+
+.signal-brief {
+  --sb-bg: #12161d;
+  --sb-sheet: rgba(16, 21, 28, 0.7);
+  --sb-line: rgba(242, 245, 249, 0.08);
+  --sb-line-strong: rgba(242, 245, 249, 0.25);
+  --sb-text: #d5dbd1;
+  --sb-text-2: #c2c9d2;
+  --sb-text-3: #9aa6b5;
+  --sb-muted: #8d99a6;
+  --sb-muted-2: #7c8794;
+  --sb-bull: #0ecb81;
+  --sb-bear: #f6465d;
+  --sb-gold: #f0b90b;
+  --sb-gold-soft: rgba(240, 185, 11, 0.05);
+  --sb-warn: #ff9f43;
+  --sb-warn-ink: #e8c79a;
+  --sb-info: #4aa3ff;
+  --sb-on-accent: #141a26;
+}
+
+.reason-rail .signal-brief {
+  --sb-bg: var(--d3-surface);
+  --sb-sheet: var(--d3-surface-2);
+  --sb-line: var(--d3-line);
+  --sb-line-strong: color-mix(in srgb, var(--d3-line) 60%, var(--d3-text-3));
+  --sb-text: var(--d3-text);
+  --sb-text-2: var(--d3-text);
+  --sb-text-3: var(--d3-text-2);
+  --sb-muted: var(--d3-text-2);
+  --sb-muted-2: var(--d3-text-3);
+  --sb-bull: var(--d3-jade);
+  --sb-bear: var(--d3-coral);
+  --sb-gold: var(--accent);
+  --sb-gold-soft: var(--accent-soft);
+  --sb-warn: var(--accent);
+  --sb-warn-ink: var(--accent);
+  --sb-on-accent: var(--d3-surface);
+}
+
+/* A 350px column cuts sentences in half; let the brief's rows wrap instead. */
+.reason-rail .signal-brief .truncate {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

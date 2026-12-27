@@ -9,7 +9,6 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Loader2, Sparkles, Zap } from "lucide-react";
-import { SignalBrief } from "@/components/app/terminal/signal-brief";
 import styles from "@/components/app/terminal/analysis-dock.module.css";
 import { cn } from "@/lib/utils";
 import { fmtPrice } from "@/lib/market";
@@ -289,26 +288,9 @@ export function AnalysisDock({
                           </button>
           </div>
           <AnalyzeButton busy={busy} blocked={blocked} onClick={onAnalyze} />
-          <button
-            type="button"
-            onClick={() => onOpen(!open)}
-            aria-label={open ? "Hide the signal brief" : "Show the signal brief"}
-            aria-expanded={open}
-            title={open ? "Hide the signal brief" : "Signal brief: setup, checks, levels and market read"}
-            className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1 rounded-[10px] border px-2 font-mono text-[11px] tracking-[0.08em] uppercase transition-colors",
-              open
-                ? "border-[#f0b90b]/45 bg-[#f0b90b]/[0.08] text-[#f0b90b]"
-                : "border-[#f2f5f9]/[0.14] text-[#8d99a6] hover:border-[#f2f5f9]/[0.28] hover:text-[#f2f5f9]",
-            )}
-          >
-            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
-            {open ? "Hide" : "Brief"}
-          </button>
         </div>
       </div>
 
-      <div className={cn("min-h-0", open ? "deck-scroll flex max-h-[42vh] flex-col overflow-y-auto" : "hidden")}>
       {/* status line: what the desk is doing, nothing to switch between */}
       <div className="flex items-center gap-2 border-t border-[#f2f5f9]/[0.08] px-3 py-1.5">
         <span className="flex items-center gap-1 rounded border border-[#f2f5f9]/[0.12] px-1 py-[1px] font-mono text-[12px] text-[#8d99a6]">
@@ -339,9 +321,6 @@ export function AnalysisDock({
         </span>
       </div>
 
-      {/* the deterministic read behind the card: setup, checks, levels, market */}
-      {reasoning ? <SignalBrief reasoning={reasoning} digits={digits} /> : null}
-
       {/* footer hint */}
       <div className="flex items-center gap-1.5 border-t border-[#f2f5f9]/[0.09] px-2.5 py-1.5">
         <span className="font-mono text-[12px] tracking-[0.08em] text-[#8d99a6] uppercase">Session read</span>
@@ -351,7 +330,6 @@ export function AnalysisDock({
         <span className="ml-auto font-mono text-[12px] text-[#9aa6b5]">
           {lastScan ? `${lastScan.ms}ms · analysis, not advice` : "analysis, not advice"}
         </span>
-      </div>
       </div>
     </section>
   );
