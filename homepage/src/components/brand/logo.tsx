@@ -13,79 +13,14 @@ import { cn } from "@/lib/utils";
 
 function BrandMarkSvg() {
   return (
-    <svg
-      viewBox="0 0 64 64"
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/sabay-mark-512.png"
+      alt=""
       aria-hidden
-      focusable="false"
-      className="block h-full w-full select-none"
-    >
-      <defs>
-        <linearGradient id="sabay-tile" x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#22314b" />
-          <stop offset="0.45" stopColor="#0e1828" />
-          <stop offset="1" stopColor="#060b14" />
-        </linearGradient>
-        <linearGradient id="sabay-gold" x1="18" y1="12" x2="46" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#fff6d8" />
-          <stop offset="0.32" stopColor="#ffe3a0" />
-          <stop offset="0.68" stopColor="#e3ac45" />
-          <stop offset="1" stopColor="#a9761a" />
-        </linearGradient>
-        <linearGradient id="sabay-gold-hi" x1="20" y1="12" x2="38" y2="36" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.85" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="sabay-rim" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffe9b0" stopOpacity="0.85" />
-          <stop offset="0.5" stopColor="#ffe9b0" stopOpacity="0.18" />
-          <stop offset="1" stopColor="#d99b2a" stopOpacity="0.55" />
-        </linearGradient>
-        <radialGradient id="sabay-warm" cx="0.5" cy="0.5" r="0.6">
-          <stop offset="0" stopColor="#f5bd3c" stopOpacity="0.18" />
-          <stop offset="1" stopColor="#f5bd3c" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sabay-tile)" />
-      <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sabay-warm)" />
-      <rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="url(#sabay-rim)" strokeWidth="1.2" />
-      <g stroke="url(#sabay-gold)" strokeWidth="2.1" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M35 43 L40.5 37.5 L44.5 41 L52.5 29.5" />
-        <path d="M46.8 29.2 L52.8 29.2 L52.5 35.2" />
-      </g>
-      <g fill="url(#sabay-gold)" stroke="url(#sabay-gold)" strokeWidth="0.9" strokeLinecap="round" opacity="0.92">
-        <line x1="18.2" y1="40.5" x2="18.2" y2="49.2" />
-        <rect x="16.8" y="42.6" width="2.8" height="3.8" rx="0.4" />
-        <line x1="22.4" y1="38.4" x2="22.4" y2="46.4" />
-        <rect x="21" y="40.4" width="2.8" height="3.6" rx="0.4" />
-        <line x1="26.4" y1="42" x2="26.4" y2="51" />
-        <rect x="25" y="44.2" width="2.8" height="4.2" rx="0.4" />
-      </g>
-      <path
-        d="M44.2 18.6C40.9 14.6 35.6 12.9 29.6 13.6C21.4 14.6 16.8 19.2 17.3 24.6C17.8 30.2 23.4 32.1 31.2 33.7C39.2 35.3 45 37.4 45.4 42.9C45.8 48.9 39.8 52.2 31.6 52.2C25.2 52.2 19.7 49.8 16.6 45.4"
-        fill="none"
-        stroke="#02050a"
-        strokeOpacity="0.55"
-        strokeWidth="8"
-        strokeLinecap="round"
-        transform="translate(0 1.4)"
-      />
-      <path
-        d="M44.2 18.6C40.9 14.6 35.6 12.9 29.6 13.6C21.4 14.6 16.8 19.2 17.3 24.6C17.8 30.2 23.4 32.1 31.2 33.7C39.2 35.3 45 37.4 45.4 42.9C45.8 48.9 39.8 52.2 31.6 52.2C25.2 52.2 19.7 49.8 16.6 45.4"
-        fill="none"
-        stroke="url(#sabay-gold)"
-        strokeWidth="6.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M44.2 18.6C40.9 14.6 35.6 12.9 29.6 13.6C21.4 14.6 16.8 19.2 17.3 24.6C17.8 30.2 23.4 32.1 31.2 33.7C39.2 35.3 45 37.4 45.4 42.9C45.8 48.9 39.8 52.2 31.6 52.2C25.2 52.2 19.7 49.8 16.6 45.4"
-        fill="none"
-        stroke="url(#sabay-gold-hi)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        transform="translate(-0.6 -0.7)"
-        opacity="0.65"
-      />
-    </svg>
+      draggable={false}
+      className="block h-full w-full scale-[1.02] select-none object-contain"
+    />
   );
 }
 
