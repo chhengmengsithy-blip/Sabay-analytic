@@ -80,8 +80,10 @@ export function Wordmark({
   size?: number;
 }) {
   const sabay = cn(
-    "font-display text-[1em] leading-none font-extrabold tracking-[0.005em]",
-    tone === "ink" ? "text-[#101b2e]" : "text-ink-50",
+    "font-display bg-clip-text text-[1em] leading-none font-extrabold tracking-[0.005em] text-transparent",
+    tone === "ink"
+      ? "bg-gradient-to-br from-[#0c1729] via-[#243a5c] to-[#0c1729]"
+      : "bg-gradient-to-b from-[#fff7dc] via-[#ffe2a4] to-[#d8a138]",
   );
   const analytics = cn(
     "font-mono text-[0.56em] leading-none font-medium tracking-[0.32em] uppercase",
