@@ -17,10 +17,10 @@ import { LogoMark, Wordmark } from "@/components/brand/logo";
 const PATH =
   "M0 78 C 30 73 48 52 72 54 C 96 56 106 72 132 66 C 156 60 164 36 192 38 C 216 40 226 56 250 48 C 272 41 280 24 306 26 C 328 28 344 18 366 14";
 
-export const BOOT_DURATION_MS = 1100;
-export const REDUCED_DURATION_MS = 400;
+export const BOOT_DURATION_MS = 380;
+export const REDUCED_DURATION_MS = 120;
 /** How long the boot screen stays up before the workspace reveals itself. */
-export const BOOT_TOTAL_MS = BOOT_DURATION_MS + 200;
+export const BOOT_TOTAL_MS = BOOT_DURATION_MS + 120;
 
 export function BootLoader() {
   const [progress, setProgress] = useState(0);
