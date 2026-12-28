@@ -367,9 +367,9 @@ def providers_from_env(env: dict[str, str] | None = None) -> list[ProviderConfig
 # cloudflare's llama-3.3-70b writes the longest coherent summaries, nvidia reads
 # structure well but narrates, xkiro sits in between, blaze is queue-dependent.
 DEFAULT_ROLE_PROVIDERS: dict[str, str] = {
-    # The chart analyst reads a screenshot: Qwen 3.8 Max on xKiro is the strong
-    # vision reader configured for it (vision model, not the fast text model).
-    "chart_analyst": "xkiro",
+    # The chart analyst reads a screenshot: Google Gemini is the stronger
+    # vision reader (old Google setup restored).
+    "chart_analyst": "google",
     "technical_analyst": "groq",
     "ict_analyst": "nvidia",
     "structure_analyst": "google",
