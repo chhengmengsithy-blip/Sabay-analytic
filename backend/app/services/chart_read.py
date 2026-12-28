@@ -312,8 +312,8 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v20"
-GOLD_PRECISION_LABEL = "Chart Analyzer v20 · Gold Precision"
+GOLD_PRECISION_PROFILE = "gold-precision-v23"
+GOLD_PRECISION_LABEL = "Chart Analyzer v23 · Gold Precision"
 
 
 def gold_precision_verdict(
@@ -1641,8 +1641,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "20.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v20",
+        "analyzer_version": "23.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v23",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,

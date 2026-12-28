@@ -541,9 +541,9 @@ export function VerdictCard({
                     {signal.gold_precision ? (
                       <Chip
                         tone={signal.gold_precision.trade_ready ? BULL : WARN}
-                        title={signal.gold_precision.reason ?? "Gold Precision v20: stricter gold-only Chart Analyzer gate"}
+                        title={signal.gold_precision.reason ?? "Gold Precision v23: stricter gold-only Chart Analyzer gate"}
                       >
-                        Gold Precision v20{signal.gold_precision.trade_ready ? " · ready" : " · plan"}
+                        Gold Precision v23{signal.gold_precision.trade_ready ? " · ready" : " · plan"}
                       </Chip>
                     ) : null}
                   </div>

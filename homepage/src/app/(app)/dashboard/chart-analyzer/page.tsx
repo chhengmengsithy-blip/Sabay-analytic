@@ -271,9 +271,9 @@ export default function ChartAnalyzerPage() {
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span
-              title={[result?.analyzer_version ?? result?.engine_version, result?.analyzer_label ?? result?.engine_label].filter(Boolean).join(" · ") || "Chart Analyzer v20"}
+              title={[result?.analyzer_version ?? result?.engine_version, result?.analyzer_label ?? result?.engine_label].filter(Boolean).join(" · ") || "Chart Analyzer v23"}
             >
-              <Badge tone="gold">{result?.analyzer_label ?? result?.engine_label ?? "Chart Analyzer v20"}</Badge>
+              <Badge tone="gold">{result?.analyzer_label ?? result?.engine_label ?? "Chart Analyzer v23"}</Badge>
             </span>
             <Async query={me}>
               {(data) => (
