@@ -340,3 +340,29 @@ def test_gold_precision_v19_live_guard_only_vetoes_opposite_or_rejected_reads() 
         signal, outcome("BUY"), "confirms", vision_agrees=False
     )
     assert bad_vision["passed"] is False and "vision" in bad_vision["reasons"][0]
+
+def test_gold_precision_v24_blocks_unaligned_or_tight_5m_stops() -> None:
+    from app.services import chart_read, structural
+
+    card = {
+        "trade_ready": True,
+        "grade": "A",
+        "strength_score": 78,
+        "direction": "SELL",
+        "htf_trend": "down",
+        "stop_atr": 1.3,
+    }
+    ok = chart_read.gold_precision_verdict("XAUUSD", structural.TIER_GATED, card, "5m")
+    assert ok is not None and ok["trade_ready"] is True
+
+    bad_htf = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_GATED, {**card, "htf_trend": "undecided"}, "5m"
+    )
+    assert bad_htf is not None and bad_htf["trade_ready"] is False
+    assert "15m trend down" in (bad_htf["reason"] or "")
+
+    tight = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_GATED, {**card, "stop_atr": 0.9}, "5m"
+    )
+    assert tight is not None and tight["trade_ready"] is False
+    assert "1.2x ATR" in (tight["reason"] or "")

@@ -312,8 +312,8 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v23"
-GOLD_PRECISION_LABEL = "Chart Analyzer v23 · Gold Precision"
+GOLD_PRECISION_PROFILE = "gold-precision-v24"
+GOLD_PRECISION_LABEL = "Chart Analyzer v24 · Gold Precision"
 
 
 def gold_precision_verdict(
@@ -377,6 +377,31 @@ def gold_precision_verdict(
             "Gold Precision: only gated grade-A or readable-undecided aligned-trigger "
             f"setups publish; this is {tier} ({grade or 'ungraded'})."
         )
+    # Gold Precision v24: 5-minute gold sells (and buys) must align with the
+    # higher-timeframe trend, and their stop must clear the swing by at least
+    # 1.2x ATR. This filters the exact cohort that got swept in the 5m sell
+    # stop-out: an undecided/opposed 15m trend with a stop inside candle noise.
+    if ok and str(symbol).upper() == "XAUUSD" and timeframe == "5m":
+        side = str(card.get("direction") or "").upper()
+        htf = str(card.get("htf_trend") or "").lower()
+        wanted_htf = "down" if side == "SELL" else "up" if side == "BUY" else ""
+        if wanted_htf and htf != wanted_htf:
+            ok = False
+            reason = (
+                f"Gold Precision v24: 5m {side.lower()} needs the 15m trend {wanted_htf}; "
+                f"it is {htf or 'undecided'} — wait for alignment or use a higher timeframe."
+            )
+        else:
+            try:
+                stop_atr = float(card.get("stop_atr")) if card.get("stop_atr") is not None else None
+            except (TypeError, ValueError):
+                stop_atr = None
+            if stop_atr is not None and stop_atr < 1.2:
+                ok = False
+                reason = (
+                    f"Gold Precision v24: 5m gold stops below 1.2x ATR ({stop_atr:.2f}x) "
+                    "sit inside candle noise — widen the stop or skip the setup."
+                )
     return {
         "profile": GOLD_PRECISION_PROFILE,
         "label": GOLD_PRECISION_LABEL,
@@ -1641,8 +1666,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "23.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v23",
+        "analyzer_version": "24.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v24",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,
