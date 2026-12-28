@@ -366,3 +366,11 @@ def test_gold_precision_v24_blocks_unaligned_or_tight_5m_stops() -> None:
     )
     assert tight is not None and tight["trade_ready"] is False
     assert "1.2x ATR" in (tight["reason"] or "")
+
+    # The v24 guard covers every timeframe, not only 5m.
+    for tf, htf_name in (("15m", "1h"), ("1h", "4h"), ("4h", "1d")):
+        blocked = chart_read.gold_precision_verdict(
+            "XAUUSD", structural.TIER_GATED, {**card, "htf_trend": "undecided"}, tf
+        )
+        assert blocked is not None and blocked["trade_ready"] is False
+        assert f"{htf_name} trend down" in (blocked["reason"] or "")

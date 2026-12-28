@@ -377,19 +377,22 @@ def gold_precision_verdict(
             "Gold Precision: only gated grade-A or readable-undecided aligned-trigger "
             f"setups publish; this is {tier} ({grade or 'ungraded'})."
         )
-    # Gold Precision v24: 5-minute gold sells (and buys) must align with the
-    # higher-timeframe trend, and their stop must clear the swing by at least
-    # 1.2x ATR. This filters the exact cohort that got swept in the 5m sell
-    # stop-out: an undecided/opposed 15m trend with a stop inside candle noise.
-    if ok and str(symbol).upper() == "XAUUSD" and timeframe == "5m":
+    # Gold Precision v24: every timeframe's gold setup must align with its next
+    # higher-timeframe trend, and its stop must clear the swing by at least
+    # 1.2x ATR. This filters swept stops and counter-trend gold entries across
+    # 5m, 15m, 30m, 1h and 4h — not just one chart timeframe.
+    if ok and str(symbol).upper() == "XAUUSD":
         side = str(card.get("direction") or "").upper()
         htf = str(card.get("htf_trend") or "").lower()
         wanted_htf = "down" if side == "SELL" else "up" if side == "BUY" else ""
+        htf_label = structural.htf_timeframe(timeframe) if timeframe else None
+        htf_name = htf_label or "higher timeframe"
         if wanted_htf and htf != wanted_htf:
             ok = False
             reason = (
-                f"Gold Precision v24: 5m {side.lower()} needs the 15m trend {wanted_htf}; "
-                f"it is {htf or 'undecided'} — wait for alignment or use a higher timeframe."
+                f"Gold Precision v24: {timeframe or 'this'} gold {side.lower()} needs the "
+                f"{htf_name} trend {wanted_htf}; it is {htf or 'undecided'} — wait for "
+                "alignment or use a higher timeframe."
             )
         else:
             try:
@@ -399,8 +402,8 @@ def gold_precision_verdict(
             if stop_atr is not None and stop_atr < 1.2:
                 ok = False
                 reason = (
-                    f"Gold Precision v24: 5m gold stops below 1.2x ATR ({stop_atr:.2f}x) "
-                    "sit inside candle noise — widen the stop or skip the setup."
+                    f"Gold Precision v24: {timeframe or 'this'} gold stops below 1.2x ATR "
+                    f"({stop_atr:.2f}x) sit inside candle noise — widen the stop or skip the setup."
                 )
     return {
         "profile": GOLD_PRECISION_PROFILE,
