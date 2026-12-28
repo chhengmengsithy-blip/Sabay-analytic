@@ -312,8 +312,43 @@ def _htf_block(symbol: str, timeframe: str, chart_timeframe: str) -> dict[str, A
     }
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v24"
-GOLD_PRECISION_LABEL = "Chart Analyzer v24 · Gold Precision"
+V25_MIN_STOP_ATR = 1.2
+
+
+def symbol_alignment_guard(
+    symbol: str, card: dict[str, Any], timeframe: str | None = None
+) -> dict[str, Any]:
+    """v25 symbol-wide precision guard (every symbol, every timeframe).
+
+    The setup must agree with its next higher timeframe and its stop must clear
+    the swing by at least 1.2x ATR. Missing fields are neutral, never a fail,
+    so a card without a direction/trend still passes here.
+    """
+    side = str(card.get("direction") or "").upper()
+    htf = str(card.get("htf_trend") or "").lower()
+    wanted = "down" if side == "SELL" else "up" if side == "BUY" else ""
+    htf_label = structural.htf_timeframe(timeframe) if timeframe else None
+    htf_name = htf_label or "higher timeframe"
+    reasons: list[str] = []
+    if wanted and htf != wanted:
+        reasons.append(
+            f"{str(symbol).upper()} {timeframe or 'setup'} {side.lower()} needs the "
+            f"{htf_name} trend {wanted}; it is {htf or 'undecided'}"
+        )
+    try:
+        stop_atr = float(card.get("stop_atr")) if card.get("stop_atr") is not None else None
+    except (TypeError, ValueError):
+        stop_atr = None
+    if stop_atr is not None and stop_atr < V25_MIN_STOP_ATR:
+        reasons.append(
+            f"{str(symbol).upper()} {timeframe or 'setup'} stop below 1.2x ATR "
+            f"({stop_atr:.2f}x) sits inside candle noise"
+        )
+    return {"passed": not reasons, "reasons": reasons, "stop_atr": stop_atr}
+
+
+GOLD_PRECISION_PROFILE = "gold-precision-v25"
+GOLD_PRECISION_LABEL = "Chart Analyzer v25 · Gold Precision"
 
 
 def gold_precision_verdict(
@@ -377,34 +412,14 @@ def gold_precision_verdict(
             "Gold Precision: only gated grade-A or readable-undecided aligned-trigger "
             f"setups publish; this is {tier} ({grade or 'ungraded'})."
         )
-    # Gold Precision v24: every timeframe's gold setup must align with its next
-    # higher-timeframe trend, and its stop must clear the swing by at least
-    # 1.2x ATR. This filters swept stops and counter-trend gold entries across
-    # 5m, 15m, 30m, 1h and 4h — not just one chart timeframe.
+    # Gold Precision v25: the symbol-wide alignment/stop guard applies to gold
+    # on every timeframe (5m, 15m, 30m, 1h, 4h). It is the same guard published
+    # for every symbol by signal_from_setup.
     if ok and str(symbol).upper() == "XAUUSD":
-        side = str(card.get("direction") or "").upper()
-        htf = str(card.get("htf_trend") or "").lower()
-        wanted_htf = "down" if side == "SELL" else "up" if side == "BUY" else ""
-        htf_label = structural.htf_timeframe(timeframe) if timeframe else None
-        htf_name = htf_label or "higher timeframe"
-        if wanted_htf and htf != wanted_htf:
+        guard = symbol_alignment_guard(symbol, card, timeframe)
+        if not guard["passed"]:
             ok = False
-            reason = (
-                f"Gold Precision v24: {timeframe or 'this'} gold {side.lower()} needs the "
-                f"{htf_name} trend {wanted_htf}; it is {htf or 'undecided'} — wait for "
-                "alignment or use a higher timeframe."
-            )
-        else:
-            try:
-                stop_atr = float(card.get("stop_atr")) if card.get("stop_atr") is not None else None
-            except (TypeError, ValueError):
-                stop_atr = None
-            if stop_atr is not None and stop_atr < 1.2:
-                ok = False
-                reason = (
-                    f"Gold Precision v24: {timeframe or 'this'} gold stops below 1.2x ATR "
-                    f"({stop_atr:.2f}x) sit inside candle noise — widen the stop or skip the setup."
-                )
+            reason = "Gold Precision v25: " + "; ".join(guard["reasons"]) + "."
     return {
         "profile": GOLD_PRECISION_PROFILE,
         "label": GOLD_PRECISION_LABEL,
@@ -500,7 +515,11 @@ def signal_from_setup(
     risk_distance = abs(entry - stop)
     order_type = str(card.get("order_type") or "MARKET")
     precision = gold_precision_verdict(symbol, setup.tier, card, timeframe)
-    trade_ready = precision["trade_ready"] if precision is not None else bool(card.get("trade_ready", True))
+    guard = symbol_alignment_guard(symbol, card, timeframe)
+    if precision is not None:
+        trade_ready = bool(precision["trade_ready"]) and bool(guard["passed"])
+    else:
+        trade_ready = bool(card.get("trade_ready", True)) and bool(guard["passed"])
     signal_kind = "TRADE_NOW" if order_type == "MARKET" else "WAIT_FOR_ENTRY"
     gated_ready = setup.tier == structural.TIER_GATED and trade_ready
     aligned_ready = (
@@ -555,6 +574,7 @@ def signal_from_setup(
         "warnings": [
             *(card.get("warnings") or []),
             *([precision["reason"]] if precision and precision.get("reason") else []),
+            *([] if precision is not None else [f"v25 symbol guard: {r}" for r in guard["reasons"]]),
         ],
         "rsi14": card.get("rsi14"),
         "adx14": card.get("adx14"),
@@ -1669,8 +1689,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "24.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v24",
+        "analyzer_version": "25.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v25",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,

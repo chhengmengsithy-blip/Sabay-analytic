@@ -374,3 +374,14 @@ def test_gold_precision_v24_blocks_unaligned_or_tight_5m_stops() -> None:
         )
         assert blocked is not None and blocked["trade_ready"] is False
         assert f"{htf_name} trend down" in (blocked["reason"] or "")
+
+
+def test_v25_symbol_guard_covers_non_gold_symbols_and_timeframes() -> None:
+    from app.services import chart_read
+
+    card = {"direction": "BUY", "htf_trend": "up", "stop_atr": 1.9}
+    assert chart_read.symbol_alignment_guard("BTCUSDT", card, "15m")["passed"] is True
+    bad = chart_read.symbol_alignment_guard("BTCUSDT", {**card, "htf_trend": "down"}, "15m")
+    assert bad["passed"] is False and "1h trend up" in bad["reasons"][0]
+    tight = chart_read.symbol_alignment_guard("EURUSD", {**card, "stop_atr": 0.9}, "1h")
+    assert tight["passed"] is False and "1.2x ATR" in tight["reasons"][0]

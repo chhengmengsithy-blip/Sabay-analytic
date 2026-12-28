@@ -182,13 +182,13 @@ TIER_ENGINE = "engine"
 #: including 30m and for every trade-ready B+ rung (gated, aligned trigger, pullback),
 #: and up to five posts per sweep. Deterministic.
 ENGINE_NAME = "SABAY Engine"
-ENGINE_VERSION = "24.0.0"
-ENGINE_LABEL = "SABAY Engine v24.0"
+ENGINE_VERSION = "25.0.0"
+ENGINE_LABEL = "SABAY Engine v25.0"
 
 #: Written into ``Signal.why_json`` by every publisher that goes through the ladder,
 #: so the record can report the gate-era cohort apart from the signals that were
 #: published before the gate existed. Legacy v1 rows keep ``gate-ladder``.
-GATE_ENGINE = "gate-ladder-v24"
+GATE_ENGINE = "gate-ladder-v25"
 GATE_ENGINE_LEGACY = "gate-ladder"
 
 TIER_LABELS: dict[str, str] = {
