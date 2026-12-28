@@ -183,6 +183,7 @@ def test_a_trend_without_a_trigger_publishes_a_labelled_pullback_limit():
     price = bars[-1]["c"]
     assert card["entry"] <= price
     assert price - card["entry"] <= 0.9 * card["atr"] + 1e-6
+    assert price - card["entry"] >= structural.MIN_LIMIT_DISTANCE_ATR * card["atr"] - 1e-6
     assert "limit" in card["trigger_note"]
     assert card["stop"] < card["entry"] < card["tp1"] < card["tp2"]
     assert card["quality"] == "medium"

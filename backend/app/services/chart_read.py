@@ -1463,6 +1463,39 @@ async def run(
                     if risk_distance and level is not None
                     else None
                 )
+    # Any limit order (structural or adopted from a candidate) must rest far
+    # enough from the live price to be a real waiting order. If it is closer
+    # than MIN_LIMIT_DISTANCE_ATR, move the plan away from price as a block so
+    # the R multiples stay intact instead of filling the moment MT5 opens.
+    if (
+        signal_block is not None
+        and str(signal_block.get("order_type") or "").upper() == "LIMIT"
+        and live_now
+        and atr_now
+    ):
+        direction = str(signal_block.get("direction") or "").upper()
+        min_gap = float(atr_now) * structural.MIN_LIMIT_DISTANCE_ATR
+        entry = float(signal_block["entry"])
+        gap = (live_now - entry) if direction == "BUY" else (entry - live_now)
+        if direction in {"BUY", "SELL"} and gap < min_gap:
+            delta = min_gap - gap
+            shift = -delta if direction == "BUY" else delta
+            for key in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5"):
+                if signal_block.get(key) is not None:
+                    signal_block[key] = round(float(signal_block[key]) + shift, digits)
+            signal_block["entry_vs_price_pct"] = (
+                round((signal_block["entry"] - live_now) / live_now * 100, 4) if live_now else None
+            )
+            signal_block["limit_guard"] = {
+                "moved": True,
+                "min_atr": structural.MIN_LIMIT_DISTANCE_ATR,
+                "note": "limit entry was moved away from live price to avoid an instant fill",
+            }
+            signal_block.setdefault("warnings", []).append(
+                f"Limit entry moved away from live price to at least "
+                f"{structural.MIN_LIMIT_DISTANCE_ATR:.1f}x ATR: a limit too close to price fills too fast."
+            )
+            candidate_report = _evaluate(signal_block)
     if candidate_report is not None:
         evidence.add(
             "inferred",

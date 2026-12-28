@@ -143,6 +143,11 @@ REJECT_WICK_ATR = 0.2
 #: validation sets: replay 15 trades, 86.7% win, E[R] +1.60R -> +1.83R, both
 #: halves improved; independent archive 38 trades, 68.4% -> 71.1% win, E[R]
 #: +0.97R -> +1.21R, both halves improved. The 2.4-2.6 ATR band is a plateau.
+#: Minimum distance a resting pullback limit must keep from the live price.
+#: If price is already sitting on the mean, the old limit could be a few cents
+#: away and fill the moment the trader opened MT5 — a limit that close is not a
+#: waiting order. Keep it at least 0.6xATR away (and no more than 0.9xATR).
+MIN_LIMIT_DISTANCE_ATR = 0.6
 STOP_MIN_ATR = 1.8
 STOP_SWING_BUFFER_ATR = 0.35
 STOP_MAX_ATR = 2.5
@@ -1151,11 +1156,14 @@ def evaluate_any(
         # The trend qualifies but nothing has triggered: the plan is a limit at the
         # 20 EMA, never a market order paying for a move that has not happened.
         distance = min(abs(price - ema20), atr * 0.9)
+        # A limit resting a few cents from the live price fills instantly; keep
+        # the pullback at least MIN_LIMIT_DISTANCE_ATR away so it is a real wait.
+        distance = max(distance, atr * MIN_LIMIT_DISTANCE_ATR)
         entry = price - distance if side == "BUY" else price + distance
         note = (
             f"no trigger yet, so the plan rests a limit at {entry:.{digits}f}, "
-            f"{distance / atr:.2f}xATR off the price and toward the 20 EMA at "
-            f"{ema20:.{digits}f}, instead of paying {price:.{digits}f} now"
+            f"{distance / atr:.2f}xATR off the price (minimum {MIN_LIMIT_DISTANCE_ATR:.1f}xATR) "
+            f"and toward the 20 EMA at {ema20:.{digits}f}, instead of paying {price:.{digits}f} now"
         )
         card = _card(
             side=side,
