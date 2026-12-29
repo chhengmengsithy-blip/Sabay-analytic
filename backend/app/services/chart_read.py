@@ -506,8 +506,6 @@ def non_actionable_reason(signal: dict[str, Any] | None, live_now: float | None)
     """
     if signal is None:
         return "No setup is available."
-    if not bool(signal.get("trade_ready")):
-        return "This read did not pass every gate; no entry is published."
     side = str(signal.get("direction") or "").upper()
     order = str(signal.get("order_type") or "").upper()
     if side not in {"BUY", "SELL"} or order not in {"MARKET", "LIMIT"}:
@@ -521,6 +519,8 @@ def non_actionable_reason(signal: dict[str, Any] | None, live_now: float | None)
     except (TypeError, ValueError):
         return "The entry price is not readable."
     if order == "MARKET":
+        if not bool(signal.get("trade_ready")):
+            return "The market entry did not pass every gate; no TRADE NOW is published."
         if abs(entry_price - float(live_now)) > tolerance:
             return "The market entry has drifted from live price; no entry is published."
         return None
@@ -530,6 +530,38 @@ def non_actionable_reason(signal: dict[str, Any] | None, live_now: float | None)
     if side == "SELL" and entry_price < float(live_now) - tolerance:
         return "A SELL entry below live price is a sell stop, not a limit; no signal is published."
     return None
+
+
+def to_waiting_limit(
+    signal: dict[str, Any], live_now: float | None, atr: float | None, digits: int
+) -> dict[str, Any]:
+    """Turn a non-trade-ready market read into a true waiting limit order."""
+    side = str(signal.get("direction") or "").upper()
+    if side not in {"BUY", "SELL"} or live_now is None or not atr or signal.get("entry") is None:
+        return signal
+    min_gap = float(atr) * structural.MIN_LIMIT_DISTANCE_ATR
+    target = float(live_now) - min_gap if side == "BUY" else float(live_now) + min_gap
+    try:
+        delta = target - float(signal["entry"])
+    except (TypeError, ValueError):
+        return signal
+    for key in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5"):
+        if signal.get(key) is not None:
+            signal[key] = round(float(signal[key]) + delta, digits)
+    signal["order_type"] = "LIMIT"
+    signal["kind"] = "WAIT_FOR_ENTRY"
+    signal["trade_ready"] = False
+    signal["entry_vs_price_pct"] = round((signal["entry"] - float(live_now)) / float(live_now) * 100, 4)
+    signal["limit_guard"] = {
+        "moved": True,
+        "min_atr": structural.MIN_LIMIT_DISTANCE_ATR,
+        "note": "a market entry that did not pass every gate became a waiting limit",
+    }
+    signal.setdefault("warnings", []).append(
+        "No trade-ready market entry; published as a waiting limit at least "
+        f"{structural.MIN_LIMIT_DISTANCE_ATR:.1f}x ATR from live price, never a stop order."
+    )
+    return signal
 
 
 def signal_from_setup(
@@ -1540,9 +1572,14 @@ async def run(
                 f"{structural.MIN_LIMIT_DISTANCE_ATR:.1f}x ATR: a limit too close to price fills too fast."
             )
             candidate_report = _evaluate(signal_block)
-    # v26 publication rule: no PLAN, RESTING or stop-order entries. Only a
-    # trade-ready MARKET "TRADE NOW" or a correctly-sided LIMIT may reach the UI.
+    # v26 publication rule: every scan yields a signal, but only two forms.
+    # A market read that failed a gate becomes a true waiting limit (never a
+    # buy/sell stop); a correctly-sided limit may always be published.
     if signal_block is not None:
+        order = str(signal_block.get("order_type") or "").upper()
+        if order == "MARKET" and not bool(signal_block.get("trade_ready")):
+            signal_block = to_waiting_limit(signal_block, live_now, atr_now, digits)
+            candidate_report = _evaluate(signal_block)
         reason = non_actionable_reason(signal_block, live_now)
         if reason:
             withheld_reason = reason

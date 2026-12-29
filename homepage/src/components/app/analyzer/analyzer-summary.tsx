@@ -184,7 +184,7 @@ export function AnalyzerSummary({
                 ) : null}
               </div>
               <h2 className="mt-2.5 text-[22px] leading-tight font-semibold tracking-[-0.025em] text-[var(--d3-text)]">
-                {ready ? `${side} setup is trade-ready` : `${side} plan — waiting for confirmation`}
+                {ready ? `${side} setup is trade-ready` : `${side} limit signal — waiting for price`}
               </h2>
               <p className="mt-1 max-w-2xl text-[13px] leading-relaxed break-words text-[var(--d3-text-2)]">
                 {ready

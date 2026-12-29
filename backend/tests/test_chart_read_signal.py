@@ -99,18 +99,22 @@ def test_non_actionable_reasons_block_plans_and_stop_orders() -> None:
     ) or "")
 
 
-def test_a_choppy_series_withholds_the_plan(monkeypatch):
-    """v26: weak reads are explained, not priced as PLAN/buy-stop signals."""
-    _prepare(monkeypatch, _bars(drift=0.0, wobble=0.04))
+def test_a_choppy_series_publishes_a_true_limit_not_a_plan(monkeypatch):
+    """v26: every scan has a signal; weak reads become a waiting limit, not a plan/stop."""
+    series = _bars(drift=0.0, wobble=0.04)
+    _prepare(monkeypatch, series)
     data = _read()
 
-    assert data["signal"] is None
-    assert data["signal_withheld"]
-    card = data["card"]
-    assert card["kind"] == "REFUSED"
-    assert card["entry"] is None and card["stop"] is None and card["tp1"] is None
-    stages = {stage["name"]: stage["status"] for stage in data["stages"]}
-    assert any(name.startswith("Desk signal") and status == "withheld" for name, status in stages.items())
+    signal = data["signal"]
+    assert signal is not None, data.get("signal_withheld")
+    assert data["signal_withheld"] is None
+    assert signal["order_type"] == "LIMIT"
+    assert data["card"]["kind"] == "LIMIT"
+    live = series[-1]["c"]
+    if signal["direction"] == "BUY":
+        assert signal["entry"] <= live
+    else:
+        assert signal["entry"] >= live
 
 
 def test_the_history_backfill_covers_what_the_structural_gate_reads():
@@ -141,14 +145,12 @@ def test_the_analyzer_only_publishes_trade_now_or_true_limit(monkeypatch):
         _prepare(monkeypatch, series)
         data = _read(symbol="BTCUSDT")
         signal = data["signal"]
-        if signal is None:
-            assert data["signal_withheld"]
-            assert data["card"]["kind"] == "REFUSED"
-            assert data["card"]["entry"] is None
-            continue
-        assert signal["trade_ready"] is True, name
+        assert signal is not None, f"{name}: {data['signal_withheld']}"
+        assert data["signal_withheld"] is None, name
         assert signal["order_type"] in {"MARKET", "LIMIT"}, name
-        live = data["snapshot"]["bars"][-1]["c"]
+        if signal["order_type"] == "MARKET":
+            assert signal["trade_ready"] is True, name
+        live = series[-1]["c"]
         if signal["direction"] == "BUY":
             assert signal["entry"] <= live * 1.0005, name
         else:
