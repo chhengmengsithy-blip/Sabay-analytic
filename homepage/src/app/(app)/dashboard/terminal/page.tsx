@@ -1007,7 +1007,7 @@ export default function TerminalPage() {
         orderType: planOrderType,
         entryZone: limitBand,
         tierLabel: decision.tier_label ?? null,
-        engineLabel: decision.engine_label ?? "SABAY Engine v23.0",
+        engineLabel: decision.engine_label ?? "SABAY Engine v25.0",
         grade: decision.grade ?? null,
         strength: decision.strength ?? null,
         tradeReady: decision.trade_ready ?? null,

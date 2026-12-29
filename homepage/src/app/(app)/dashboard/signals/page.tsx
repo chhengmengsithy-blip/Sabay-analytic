@@ -45,8 +45,8 @@ export default function SignalsPage() {
         title={symbol === "All" ? "The desk feed · all symbols" : `The desk feed · ${symbol}`}
         sub={
           symbol === "All"
-            ? "SABAY Engine v23.0 · Every published setup across every symbol, with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
-            : `SABAY Engine v23.0 · Published setups, win rate, closed, open and unfilled results for ${symbol} only.`
+            ? "SABAY Engine v25.0 · Every published setup across every symbol, with its own outcome, including the ones that never filled. Unfilled entries are not results and are never counted as wins."
+            : `SABAY Engine v25.0 · Published setups, win rate, closed, open and unfilled results for ${symbol} only.`
         }
         right={
           <Badge tone="jade">
