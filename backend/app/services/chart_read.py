@@ -497,6 +497,41 @@ def gold_precision_live_checks(
     return {"passed": not reasons, "reasons": reasons, "checks": checks}
 
 
+def non_actionable_reason(signal: dict[str, Any] | None, live_now: float | None) -> str | None:
+    """Why a priced read may not be published as an order.
+
+    Chart Analyzer publishes only two actionable forms: MARKET "TRADE NOW" and a
+    true LIMIT (BUY below market / SELL above market). A weak plan, a market entry
+    that drifted off price, or a stop entry masquerading as a limit is withheld.
+    """
+    if signal is None:
+        return "No setup is available."
+    if not bool(signal.get("trade_ready")):
+        return "This read did not pass every gate; no entry is published."
+    side = str(signal.get("direction") or "").upper()
+    order = str(signal.get("order_type") or "").upper()
+    if side not in {"BUY", "SELL"} or order not in {"MARKET", "LIMIT"}:
+        return "Only BUY/SELL market or limit entries are published."
+    entry = signal.get("entry")
+    if entry is None or live_now is None:
+        return "No live price is available to verify the entry."
+    try:
+        entry_price = float(entry)
+        tolerance = max(abs(float(live_now)) * 0.0005, 0.00000001)
+    except (TypeError, ValueError):
+        return "The entry price is not readable."
+    if order == "MARKET":
+        if abs(entry_price - float(live_now)) > tolerance:
+            return "The market entry has drifted from live price; no entry is published."
+        return None
+    # A BUY above market is a BUY STOP, and a SELL below market is a SELL STOP.
+    if side == "BUY" and entry_price > float(live_now) + tolerance:
+        return "A BUY entry above live price is a buy stop, not a limit; no signal is published."
+    if side == "SELL" and entry_price < float(live_now) - tolerance:
+        return "A SELL entry below live price is a sell stop, not a limit; no signal is published."
+    return None
+
+
 def signal_from_setup(
     setup: structural.Setup,
     *,
@@ -1505,6 +1540,18 @@ async def run(
                 f"{structural.MIN_LIMIT_DISTANCE_ATR:.1f}x ATR: a limit too close to price fills too fast."
             )
             candidate_report = _evaluate(signal_block)
+    # v26 publication rule: no PLAN, RESTING or stop-order entries. Only a
+    # trade-ready MARKET "TRADE NOW" or a correctly-sided LIMIT may reach the UI.
+    if signal_block is not None:
+        reason = non_actionable_reason(signal_block, live_now)
+        if reason:
+            withheld_reason = reason
+            signal_block = None
+            for stage in stages:
+                if str(stage.get("name") or "").startswith("Desk signal"):
+                    stage["status"] = "withheld"
+            evidence.add("uncertain", "publication", reason, value=None)
+
     if candidate_report is not None:
         evidence.add(
             "inferred",
@@ -1644,11 +1691,8 @@ async def run(
         card_payload.update(
             {
                 "kind": "TRADE_NOW"
-                if (
-                    signal_block.get("kind") == "TRADE_NOW"
-                    and signal_block.get("trade_ready", True)
-                )
-                else "PLAN",
+                if str(signal_block.get("order_type") or "").upper() == "MARKET"
+                else "LIMIT",
                 "direction": signal_block.get("direction"),
                 "entry": signal_block.get("entry"),
                 "stop": signal_block.get("stop"),
@@ -1702,8 +1746,35 @@ async def run(
                 card_payload["llm_conflict"] = True
             else:
                 card_payload["llm_conflict"] = False
-    elif agent_outcome is not None and agent_outcome.final.decision == "NO_SETUP":
-        card_payload["kind"] = "REFUSED"
+    else:
+        # No priced order is shown when the read is not actionable. Keep the
+        # commentary but clear the levels so no PLAN/buy-stop can be traded.
+        refusal = (
+            withheld_reason
+            or card_payload.get("refusal_reason")
+            or "No trade-ready market or limit setup on this bar."
+        )
+        card_payload.update(
+            {
+                "kind": "REFUSED",
+                "direction": analysis.NO_SETUP,
+                "entry": None,
+                "stop": None,
+                "tp1": None,
+                "tp2": None,
+                "tp3": None,
+                "tp4": None,
+                "tp5": None,
+                "rr": None,
+                "confidence": None,
+                "refused": True,
+                "refusal_reason": refusal,
+                "tier": None,
+                "tier_label": None,
+                "order_type": None,
+                "trade_ready": False,
+            }
+        )
     if signal_block is not None and not dq["usable"]:
         signal_block["publication_blocked"] = list(dq["reasons"] or ["data quality"])
         signal_block["quality"] = "low"

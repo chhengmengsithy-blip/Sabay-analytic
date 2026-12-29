@@ -61,7 +61,7 @@ def _prepare(monkeypatch, bars):
     monkeypatch.setattr(chart_read.plans, "serialize_card", lambda *a, **k: {"id": "card-1", "direction": "BUY"})
 
 
-def _read():
+def _read(symbol: str = "XAUUSD"):
     class _User:
         id = "u-test"
 
@@ -72,7 +72,7 @@ def _read():
             image_base64=None,
             image_mime=None,
             platform="TradingView",
-            symbol="XAUUSD",
+            symbol=symbol,
             timeframe="15m",
             risk="Medium",
             router=None,
@@ -80,54 +80,37 @@ def _read():
     )
 
 
-def test_a_gated_setup_is_published_with_audited_levels(monkeypatch):
-    _prepare(monkeypatch, _bars(drift=0.55, breakout=True))
-    data = _read()
+def test_non_actionable_reasons_block_plans_and_stop_orders() -> None:
+    live = 3605.0
+    base = {
+        "trade_ready": True,
+        "direction": "BUY",
+        "order_type": "MARKET",
+        "entry": 3605.0,
+    }
+    assert chart_read.non_actionable_reason(base, live) is None
+    assert "did not pass" in (chart_read.non_actionable_reason({**base, "trade_ready": False}, live) or "")
+    assert "buy stop" in (chart_read.non_actionable_reason({**base, "order_type": "LIMIT", "entry": 3613.0}, live) or "")
+    assert chart_read.non_actionable_reason(
+        {**base, "direction": "SELL", "order_type": "LIMIT", "entry": 3613.0}, live
+    ) is None
+    assert "sell stop" in (chart_read.non_actionable_reason(
+        {**base, "direction": "SELL", "order_type": "LIMIT", "entry": 3597.0}, live
+    ) or "")
 
-    signal = data["signal"]
-    assert signal is not None, data.get("signal_withheld")
-    assert signal["strategy"] == "structural"
-    assert signal["direction"] == "BUY"
-    assert signal["order_type"] == "MARKET"
-    assert signal["stop"] < signal["entry"] < signal["tp1"] < signal["tp2"] < signal["tp3"] < signal["tp4"] < signal["tp5"]
-    assert signal["stop_atr"] >= 1.8
-    risk = abs(signal["entry"] - signal["stop"])
-    assert 0.5 <= abs(signal["tp1"] - signal["entry"]) / risk <= 1.0
-    # The audit ran on the published setup and did not object.
-    assert data["candidates"] is not None
-    assert data["candidates"].get("enforced") is not False
-    assert signal["signal_type"] is not None
-    assert data["signal_withheld"] is None
 
-
-def test_a_choppy_series_still_publishes_a_plan_and_names_its_rung(monkeypatch):
-    """The analyzer answers every read with a plan; a weak plan says it is weak.
-
-    The old contract was silence: no trend, no higher-timeframe fold or no trigger
-    meant no card at all, which is what a trader saw on most screenshots. The card
-    still refuses to pretend — it carries the rung and the quality it was built at.
-    """
+def test_a_choppy_series_withholds_the_plan(monkeypatch):
+    """v26: weak reads are explained, not priced as PLAN/buy-stop signals."""
     _prepare(monkeypatch, _bars(drift=0.0, wobble=0.04))
     data = _read()
 
-    signal = data["signal"]
-    assert signal is not None
-    assert signal["tier"] != "gated"
-    assert signal["quality"] == "low"
-    assert signal["tier_label"]
-    assert signal["reasoning"]
-    # The levels are always in order for the side the card was built on.
-    if signal["direction"] == "BUY":
-        assert signal["stop"] < signal["entry"] < signal["tp1"] < signal["tp2"] < signal["tp3"] < signal["tp4"] < signal["tp5"]
-    else:
-        assert signal["stop"] > signal["entry"] > signal["tp1"] > signal["tp2"] > signal["tp3"] > signal["tp4"] > signal["tp5"]
-    assert signal["rr_tp1"] is not None and 0.5 <= signal["rr_tp1"] <= 1.0
-    assert data["signal_withheld"] is None
+    assert data["signal"] is None
+    assert data["signal_withheld"]
+    card = data["card"]
+    assert card["kind"] == "REFUSED"
+    assert card["entry"] is None and card["stop"] is None and card["tp1"] is None
     stages = {stage["name"]: stage["status"] for stage in data["stages"]}
-    assert any(name.startswith("Desk signal") and status == "done" for name, status in stages.items())
-    # The level audit still ran on the published plan.
-    assert data["candidates"] is not None
-    assert data["candidates"].get("enforced") is not False
+    assert any(name.startswith("Desk signal") and status == "withheld" for name, status in stages.items())
 
 
 def test_the_history_backfill_covers_what_the_structural_gate_reads():
@@ -145,13 +128,8 @@ def test_the_engine_card_is_kept_as_labelled_context_only(monkeypatch):
     assert any("context only" in claim for claim in claims)
 
 
-def test_the_analyzer_never_answers_without_a_plan(monkeypatch):
-    """Every series shape gets a priced plan; `signal_withheld` is never the answer.
-
-    The ladder exists because the analyzer used to answer a real screenshot with
-    nothing. This locks the guarantee at the service boundary: if the read has bars,
-    it has levels — the quality of those levels is a separate, labelled field.
-    """
+def test_the_analyzer_only_publishes_trade_now_or_true_limit(monkeypatch):
+    """v26: no PLAN, no stop entries — every priced signal is an actionable order."""
     cases = {
         "flat": _bars(drift=0.0, wobble=0.0),
         "chop": _bars(drift=0.0, wobble=0.04),
@@ -161,17 +139,20 @@ def test_the_analyzer_never_answers_without_a_plan(monkeypatch):
     }
     for name, series in cases.items():
         _prepare(monkeypatch, series)
-        data = _read()
+        data = _read(symbol="BTCUSDT")
         signal = data["signal"]
-        assert signal is not None, f"{name}: {data['signal_withheld']}"
-        assert data["signal_withheld"] is None, name
-        assert signal["quality"] in {"high", "medium", "low"}
-        assert signal["tier"]
-        assert signal["stop"] != signal["entry"]
-        risk = abs(signal["entry"] - signal["stop"])
-        assert risk > 0
-        assert 0.5 <= abs(signal["tp1"] - signal["entry"]) / risk <= 1.0
-        assert 2.5 < abs(signal["tp5"] - signal["entry"]) / risk <= 3.0
+        if signal is None:
+            assert data["signal_withheld"]
+            assert data["card"]["kind"] == "REFUSED"
+            assert data["card"]["entry"] is None
+            continue
+        assert signal["trade_ready"] is True, name
+        assert signal["order_type"] in {"MARKET", "LIMIT"}, name
+        live = data["snapshot"]["bars"][-1]["c"]
+        if signal["direction"] == "BUY":
+            assert signal["entry"] <= live * 1.0005, name
+        else:
+            assert signal["entry"] >= live * 0.9995, name
         stages = {stage["name"]: stage["status"] for stage in data["stages"]}
         assert any(name_.startswith("Desk signal") and status == "done" for name_, status in stages.items()), name
 

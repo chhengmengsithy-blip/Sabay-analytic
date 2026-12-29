@@ -237,8 +237,12 @@ export default function ChartAnalyzerPage() {
     priced && final && livePrice && final.entry
       ? (() => {
           const pct = ((final.entry as number) - livePrice) / livePrice * 100;
+          const side = final.decision as "BUY" | "SELL";
+          // A BUY above price is a buy stop; a SELL below price is a sell stop.
+          // Neither is a limit signal, so neither is shown.
+          if (side === "BUY" ? pct > 0.05 : pct < -0.05) return null;
           return {
-            direction: final.decision as "BUY" | "SELL",
+            direction: side,
             entry: final.entry as number,
             stop: final.stop as number,
             tp1: final.tp1 as number,
