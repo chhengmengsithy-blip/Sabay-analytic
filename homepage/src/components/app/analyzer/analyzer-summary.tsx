@@ -162,7 +162,7 @@ export function AnalyzerSummary({
                       : "border-[var(--d3-line-2)] text-[var(--d3-text-2)]",
                   )}
                 >
-                  {ready ? "Trade-ready" : "Plan only"}
+                  {ready ? "Trade-ready" : signal.order_type === "LIMIT" ? "Limit signal" : "Waiting"}
                 </span>
                 <span
                   className={cn(

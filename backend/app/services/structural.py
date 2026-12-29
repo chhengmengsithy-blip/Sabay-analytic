@@ -146,8 +146,8 @@ REJECT_WICK_ATR = 0.2
 #: Minimum distance a resting pullback limit must keep from the live price.
 #: If price is already sitting on the mean, the old limit could be a few cents
 #: away and fill the moment the trader opened MT5 — a limit that close is not a
-#: waiting order. Keep it at least 0.6xATR away (and no more than 0.9xATR).
-MIN_LIMIT_DISTANCE_ATR = 0.6
+#: waiting order. Keep it at least 0.8xATR away (and no more than 0.9xATR).
+MIN_LIMIT_DISTANCE_ATR = 0.8
 STOP_MIN_ATR = 1.8
 STOP_SWING_BUFFER_ATR = 0.35
 STOP_MAX_ATR = 2.5

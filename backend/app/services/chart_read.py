@@ -540,7 +540,21 @@ def to_waiting_limit(
     if side not in {"BUY", "SELL"} or live_now is None or not atr or signal.get("entry") is None:
         return signal
     min_gap = float(atr) * structural.MIN_LIMIT_DISTANCE_ATR
-    target = float(live_now) - min_gap if side == "BUY" else float(live_now) + min_gap
+    ema20 = signal.get("ema20")
+    if side == "BUY":
+        target = float(live_now) - min_gap
+        try:
+            if ema20 is not None and float(ema20) < target:
+                target = float(ema20)
+        except (TypeError, ValueError):
+            pass
+    else:
+        target = float(live_now) + min_gap
+        try:
+            if ema20 is not None and float(ema20) > target:
+                target = float(ema20)
+        except (TypeError, ValueError):
+            pass
     try:
         delta = target - float(signal["entry"])
     except (TypeError, ValueError):
@@ -636,6 +650,8 @@ def signal_from_setup(
         "trigger": card["trigger"],
         "stop_atr": card["stop_atr"],
         "htf_trend": card["htf_trend"],
+        "ema20": card.get("ema20"),
+        "ema50": card.get("ema50"),
         "strategy": "structural",
         "tier": setup.tier,
         "tier_label": structural.TIER_LABELS.get(setup.tier, setup.tier),
