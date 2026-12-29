@@ -282,7 +282,8 @@ def test_gold_precision_v17_only_allows_gated_grade_a_or_aligned_trigger() -> No
     aligned = chart_read.gold_precision_verdict(
         "XAUUSD", structural.TIER_ALIGNED_TRIGGER, {**base, "grade": "B", "strength_score": 65}
     )
-    assert aligned is not None and aligned["trade_ready"] is True
+    assert aligned is not None and aligned["trade_ready"] is False
+    assert "gated grade-A" in (aligned["reason"] or "")
     pullback = chart_read.gold_precision_verdict(
         "XAUUSD", structural.TIER_PULLBACK, {**base, "grade": "A"}
     )
@@ -385,3 +386,24 @@ def test_v25_symbol_guard_covers_non_gold_symbols_and_timeframes() -> None:
     assert bad["passed"] is False and "1h trend up" in bad["reasons"][0]
     tight = chart_read.symbol_alignment_guard("EURUSD", {**card, "stop_atr": 0.9}, "1h")
     assert tight["passed"] is False and "1.2x ATR" in tight["reasons"][0]
+
+
+def test_gold_quality_v26_blocks_lower_rungs_and_grades_on_every_timeframe() -> None:
+    from app.services import chart_read, structural
+
+    card = {
+        "trade_ready": True,
+        "grade": "B",
+        "strength_score": 65,
+        "direction": "SELL",
+        "htf_trend": "down",
+        "stop_atr": 1.9,
+    }
+    for tf in ("5m", "15m", "30m", "1h", "4h"):
+        verdict = chart_read.gold_precision_verdict("XAUUSD", structural.TIER_GATED, card, tf)
+        assert verdict is not None and verdict["trade_ready"] is False
+        assert "grade A" in (verdict["reason"] or "")
+    gated_a = chart_read.gold_precision_verdict(
+        "XAUUSD", structural.TIER_GATED, {**card, "grade": "A", "strength_score": 80}, "1h"
+    )
+    assert gated_a is not None and gated_a["trade_ready"] is True

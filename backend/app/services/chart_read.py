@@ -347,8 +347,8 @@ def symbol_alignment_guard(
     return {"passed": not reasons, "reasons": reasons, "stop_atr": stop_atr}
 
 
-GOLD_PRECISION_PROFILE = "gold-precision-v25"
-GOLD_PRECISION_LABEL = "Chart Analyzer v25 · Gold Precision"
+GOLD_PRECISION_PROFILE = "gold-precision-v26"
+GOLD_PRECISION_LABEL = "Chart Analyzer v26 · Gold Precision"
 
 
 def gold_precision_verdict(
@@ -419,7 +419,16 @@ def gold_precision_verdict(
         guard = symbol_alignment_guard(symbol, card, timeframe)
         if not guard["passed"]:
             ok = False
-            reason = "Gold Precision v25: " + "; ".join(guard["reasons"]) + "."
+            reason = "Gold Precision v26: " + "; ".join(guard["reasons"]) + "."
+        elif tier != structural.TIER_GATED or grade != "A":
+            # v26 Gold Quality: the historical losers were momentum/C/D reads and
+            # lower rungs published as trade-ready. On every timeframe gold now
+            # needs a gated grade-A setup; anything else stays a watch-only plan.
+            ok = False
+            reason = (
+                "Gold Quality v26: only gated grade-A setups are trade-ready on any "
+                f"timeframe; this is {tier} ({grade or 'ungraded'}) — keep it as a plan."
+            )
     return {
         "profile": GOLD_PRECISION_PROFILE,
         "label": GOLD_PRECISION_LABEL,
@@ -1722,8 +1731,8 @@ async def run(
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
         "engine_label": structural.ENGINE_LABEL,
-        "analyzer_version": "25.0.0",
-        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v25",
+        "analyzer_version": "26.0.0",
+        "analyzer_label": GOLD_PRECISION_LABEL if symbol.upper() == "XAUUSD" else "Chart Analyzer v26",
         "stages": stages,
         "snapshot": live_snapshot.as_payload(),
         "data_quality": quality,

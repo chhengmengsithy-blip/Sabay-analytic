@@ -541,9 +541,9 @@ export function VerdictCard({
                     {signal.gold_precision ? (
                       <Chip
                         tone={signal.gold_precision.trade_ready ? BULL : WARN}
-                        title={signal.gold_precision.reason ?? "Gold Precision v25: stricter gold-only Chart Analyzer gate"}
+                        title={signal.gold_precision.reason ?? "Gold Precision v26: stricter gold-only Chart Analyzer gate"}
                       >
-                        Gold Precision v25{signal.gold_precision.trade_ready ? " · ready" : " · plan"}
+                        Gold Precision v26{signal.gold_precision.trade_ready ? " · ready" : " · plan"}
                       </Chip>
                     ) : null}
                   </div>
@@ -710,7 +710,7 @@ export function VerdictCard({
                 </span>
                 {signal.engine_label || signal.engine ? (
                   <span title={[signal.engine, signal.engine_version].filter(Boolean).join(" · ")}>
-                    · {signal.engine_label ?? "SABAY Engine v25.0"}
+                    · {signal.engine_label ?? "SABAY Engine v26.0"}
                   </span>
                 ) : null}
               </div>
