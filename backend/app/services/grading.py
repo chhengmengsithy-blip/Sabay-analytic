@@ -712,6 +712,24 @@ def track_record(db: DBSession, window: str = "all", symbol: str | None = None) 
             }
             for s in sorted(rows, key=lambda x: x.opened_at, reverse=True)[:12]
         ],
+        # The last closed results, newest close first — the honest "last 5" strip
+        # under the headline numbers (open and pending rows are not in it).
+        "recent_closed": [
+            {
+                "id": s.id,
+                "symbol": s.symbol,
+                "timeframe": s.timeframe,
+                "direction": s.direction,
+                "entry": s.entry,
+                "target": s.target,
+                "stop": s.stop,
+                "state": s.state,
+                "r_multiple": s.r_multiple,
+                "opened_at": s.opened_at,
+                "closed_at": s.closed_at,
+            }
+            for s in sorted(results, key=lambda x: x.closed_at or x.opened_at or 0, reverse=True)[:5]
+        ],
         "rule": (
             "filled trades only; market orders fill at the publication quote and limit "
             "orders only on a touch; a bar touching both stop and target is a stop; "

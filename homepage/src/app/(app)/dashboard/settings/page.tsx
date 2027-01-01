@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, KeyRound, Lock, LogOut, ShieldCheck, Trash2, UserRound } from "lucide-react";
+import { Download, KeyRound, Lock, LogOut, Send, ShieldCheck, Trash2, UserRound } from "lucide-react";
 
 import { ActionError, Async, errorMessage } from "@/components/app/async";
 import { Badge, Field, PageHead, Panel, SectionTitle, Toggle } from "@/components/app/ui";
@@ -27,6 +27,11 @@ type SettingsPayload = {
 export default function SettingsPage() {
   const me = useApi(() => deskApi.me(), []);
   const config = useApi(() => deskApi.settings(), []);
+  const telegram = useApi(() => deskApi.telegram(), []);
+  const [tgChatId, setTgChatId] = useState("");
+  const [tgBusy, setTgBusy] = useState<"link" | "test" | "unlink" | null>(null);
+  const [tgNote, setTgNote] = useState<string | null>(null);
+  const [tgError, setTgError] = useState<string | null>(null);
   const [prefs, setPrefs] = useState<SettingsPayload["settings"]["notifications"] | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -177,6 +182,53 @@ export default function SettingsPage() {
     }
   }
 
+  async function linkTelegram() {
+    setTgBusy("link");
+    setTgNote(null);
+    setTgError(null);
+    try {
+      const result = await deskApi.telegramLink(tgChatId.trim());
+      setTgChatId("");
+      setTgNote(result.title ? `Connected to ${result.title} (chat ${result.chat_id}).` : `Connected to chat ${result.chat_id}.`);
+      telegram.reload();
+      config.reload();
+    } catch (cause) {
+      setTgError(errorMessage(cause));
+    } finally {
+      setTgBusy(null);
+    }
+  }
+
+  async function unlinkTelegram() {
+    setTgBusy("unlink");
+    setTgNote(null);
+    setTgError(null);
+    try {
+      await deskApi.telegramUnlink();
+      setTgNote("Telegram disconnected. Alerts stay in the app only.");
+      telegram.reload();
+      config.reload();
+    } catch (cause) {
+      setTgError(errorMessage(cause));
+    } finally {
+      setTgBusy(null);
+    }
+  }
+
+  async function testTelegram() {
+    setTgBusy("test");
+    setTgNote(null);
+    setTgError(null);
+    try {
+      const result = await deskApi.telegramTest();
+      setTgNote(`Test message delivered (message ${result.message_id}).`);
+    } catch (cause) {
+      setTgError(errorMessage(cause));
+    } finally {
+      setTgBusy(null);
+    }
+  }
+
   async function disableTwoFactor() {
     setError(null);
     setTwoFaNote(null);
@@ -255,7 +307,7 @@ export default function SettingsPage() {
               return (
                 <>
                   <Toggle label="Email alerts" hint="Plan levels, fills and weekly summaries." on={value.email} onToggle={() => save({ ...value, email: !value.email })} />
-                  <Toggle label="Telegram alerts" hint={data.settings.telegram.linked ? "Bot is linked." : "Link the bot in the Telegram tab first."} on={value.telegram} onToggle={() => save({ ...value, telegram: !value.telegram })} />
+                  <Toggle label="Telegram alerts" hint={data.settings.telegram.linked ? "Bot is linked." : "Link the bot in the Telegram panel below."} on={value.telegram} onToggle={() => save({ ...value, telegram: !value.telegram })} />
                   <Toggle label="Regime change alerts" hint="Trend flips on a watchlist symbol." on={value.regime_change} onToggle={() => save({ ...value, regime_change: !value.regime_change })} />
                   <Toggle label="Plan level alerts" hint="Re-checks when price reaches an armed plan." on={value.plan_level} onToggle={() => save({ ...value, plan_level: !value.plan_level })} />
                   {!value.plan_level ? (
@@ -266,6 +318,119 @@ export default function SettingsPage() {
                 </>
               );
             }}
+          </Async>
+        </Panel>
+      </div>
+
+      <div id="telegram" className="scroll-mt-24">
+        <Panel>
+          <SectionTitle
+            right={
+              <span className="flex items-center gap-2">
+                <Send className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <Async query={telegram}>
+                  {(tg) => (
+                    <Badge tone={tg.linked ? "jade" : tg.configured ? "gold" : "warn"}>
+                      {tg.linked ? "linked" : tg.configured ? "ready to link" : "not configured"}
+                    </Badge>
+                  )}
+                </Async>
+              </span>
+            }
+          >
+            Telegram alerts
+          </SectionTitle>
+          <Async query={telegram}>
+            {(tg) => (
+              <div className="space-y-4">
+                {!tg.configured ? (
+                  <p className="rounded-md border border-warn-400/30 bg-warn-400/[0.06] px-3 py-2.5 text-[13.5px] leading-relaxed text-[var(--warn)]">
+                    Telegram delivery is not configured on this server yet (SPT_TELEGRAM_BOT_TOKEN is missing). In-app alerts still
+                    work; linking and test sending stay off until the server has a bot token.
+                  </p>
+                ) : null}
+
+                {tg.linked ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-medium text-[var(--d3-text)]">Linked to chat {tg.chat_id}</p>
+                      <p className="mt-0.5 text-[12.5px] text-[var(--d3-text-3)]">
+                        Plan alerts, re-check results, signal outcomes and news leans arrive here.
+                      </p>
+                    </div>
+                    <div className="ml-auto flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void testTelegram()}
+                        disabled={tgBusy !== null}
+                        className="rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--accent)] disabled:opacity-50"
+                      >
+                        {tgBusy === "test" ? "Sending…" : "Send test"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void unlinkTelegram()}
+                        disabled={tgBusy !== null}
+                        className="rounded-lg border border-[var(--d3-line-2)] px-3 py-1.5 text-[12.5px] text-[var(--d3-text-2)] disabled:opacity-50"
+                      >
+                        {tgBusy === "unlink" ? "Working…" : "Disconnect"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,260px)_auto] sm:items-end">
+                    <Field label="Telegram chat id">
+                      <input
+                        value={tgChatId}
+                        onChange={(event) => setTgChatId(event.target.value)}
+                        placeholder="e.g. 123456789"
+                        inputMode="numeric"
+                        disabled={!tg.configured}
+                        className="w-full rounded-lg border border-[var(--d3-line-2)] bg-[var(--d3-surface-2)] px-3 py-2 text-[13.5px] text-[var(--d3-text)] outline-none focus:border-[var(--accent)] disabled:opacity-50"
+                      />
+                    </Field>
+                    <button
+                      type="button"
+                      onClick={() => void linkTelegram()}
+                      disabled={!tg.configured || tgBusy !== null || !tgChatId.trim()}
+                      className="h-[38px] rounded-lg bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--ink-solid-on)] disabled:opacity-50"
+                    >
+                      {tgBusy === "link" ? "Verifying…" : "Connect Telegram"}
+                    </button>
+                  </div>
+                )}
+
+                {tgNote ? <p className="text-[13px] text-[var(--bull)]">{tgNote}</p> : null}
+                {tgError ? <p className="text-[13px] text-[var(--bear)]">{tgError}</p> : null}
+
+                <div className="grid gap-3 lg:grid-cols-2">
+                  <div>
+                    <p className="d3-label text-[12px] text-[var(--d3-text-3)]">How to connect</p>
+                    <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[13px] leading-relaxed text-[var(--d3-text-2)]">
+                      <li>Open the desk&apos;s Telegram bot and press Start.</li>
+                      <li>Find your chat id (e.g. send the bot a message and ask @userinfobot, or read getUpdates).</li>
+                      <li>Paste the chat id above and press Connect — the desk verifies the chat before saving anything.</li>
+                    </ol>
+                  </div>
+                  <div>
+                    <p className="d3-label text-[12px] text-[var(--d3-text-3)]">Alert formats the desk sends</p>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {tg.messages.map((message, index) => (
+                        <li key={index} className="rounded-md border border-[var(--d3-line)] bg-[var(--d3-surface-2)] px-2.5 py-1.5">
+                          <span className="font-mono text-[11px] tracking-[0.08em] text-[var(--d3-text-3)] uppercase">
+                            {message.kind}
+                          </span>
+                          <p className="mt-0.5 text-[12.5px] leading-relaxed text-[var(--d3-text-2)]">{message.body}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                <p className="font-mono text-[11px] leading-relaxed text-[var(--d3-text-3)]">
+                  Never share your password in Telegram. The desk never asks for it there.
+                </p>
+              </div>
+            )}
           </Async>
         </Panel>
       </div>

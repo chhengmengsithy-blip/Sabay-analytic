@@ -11,19 +11,20 @@ from typing import Any
 import numpy as np
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core.config import limits_for
 from app.core.db import SessionLocal
 from app.core.deps import DB, CurrentUser, OptionalUser, client_ip, rate_limit
 from app.core.errors import ApiError
 from app.core.plans import require_feature
+from app.core.security import new_id
 from app.core.timeutil import floor_candle, now_ms
 from app.engines.indicators.momentum import macd, rsi
 from app.engines.indicators.moving_averages import ema
 from app.engines.indicators.volatility import atr
 from app.engines.llm.providers import router_from_env
-from app.models import AnalyzerFeedback, AnalyzerJob, Card, CardEvent, User, UserSettings
+from app.models import Alert, AnalyzerFeedback, AnalyzerJob, Card, CardEvent, User, UserSettings
 from app.schemas import AnalyzeIn, AnalyzerIn
 from app.services import (
     chart_read,
@@ -53,6 +54,25 @@ def _owned(db, user, card_id: str) -> Card:
     return card
 
 
+def _card_alerts(db, card: Card) -> list[dict[str, Any]]:
+    rows = db.scalars(
+        select(Alert).where(Alert.card_id == card.id).order_by(Alert.created_at.asc())
+    ).all()
+    return [
+        {
+            "id": a.id,
+            "symbol": a.symbol,
+            "kind": a.kind,
+            "level": a.level,
+            "state": a.state,
+            "card_id": a.card_id,
+            "created_at": a.created_at,
+            "fired_at": a.fired_at,
+        }
+        for a in rows
+    ]
+
+
 @router.post("/cards/analyze")
 def analyze(body: AnalyzeIn, request: Request, user: CurrentUser, db: DB):
     """One press of Analyze. A PLAN costs no daily signal; TRADE NOW does."""
@@ -68,7 +88,14 @@ def analyze(body: AnalyzeIn, request: Request, user: CurrentUser, db: DB):
         risk=body.risk or (prefs.risk if prefs else None),
         mode=body.mode or (prefs.mode if prefs else None),
     )
-    return {"ok": True, "data": {"card": plans.serialize_card(card, cached=cached, snapshot=snap), "cached": cached}}
+    return {
+        "ok": True,
+        "data": {
+            "card": plans.serialize_card(card, cached=cached, snapshot=snap),
+            "cached": cached,
+            "alerts": _card_alerts(db, card),
+        },
+    }
 
 
 @router.get("/cards")
@@ -97,6 +124,87 @@ def get_card(card_id: str, user: CurrentUser, db: DB):
         "data": {
             "card": plans.serialize_card(card, snapshot=usage.snapshot(db, user).as_dict()),
             "events": [{"kind": e.kind, "detail": e.detail, "at": e.created_at} for e in events],
+            "alerts": _card_alerts(db, card),
+        },
+    }
+
+
+@router.post("/cards/{card_id}/arm")
+def arm_card_alerts(card_id: str, user: CurrentUser, db: DB):
+    """Arm plan alerts at the entry/level, the stop and TP1 (idempotent).
+
+    Mirrors the Zoqira card action: one press arms alerts at the three levels a
+    trader watches. Alerts already armed for this card are kept, missing ones
+    are added while the plan's alert allowance lasts. Nothing is placed with a
+    broker.
+    """
+    card = _owned(db, user, card_id)
+    if card.kind == "REFUSED":
+        raise ApiError("conflict", "This read is refused; there is no plan to arm.")
+    limit = limits_for(user).alerts
+    existing_rows = db.scalars(select(Alert).where(Alert.card_id == card.id)).all()
+    existing_levels = [
+        (a.kind, float(a.level)) for a in existing_rows
+    ]
+    entry_level = float(card.alert_at or card.entry)
+    wanted: list[tuple[str, float, str]] = [
+        ("Plan level", entry_level, "entry"),
+        ("Price", float(card.stop), "stop"),
+        ("Price", float(card.tp1), "tp1"),
+    ]
+    used = int(db.scalar(select(func.count()).select_from(Alert).where(Alert.user_id == user.id)) or 0)
+    missing: list[tuple[str, float, str]] = []
+    kept: list[str] = []
+    for kind, level, label in wanted:
+        already = any(
+            k == kind and abs(lvl - level) <= max(1e-9, abs(level) * 1e-7)
+            for k, lvl in existing_levels
+        )
+        if already:
+            kept.append(label)
+        else:
+            missing.append((kind, level, label))
+    if missing and used + len(missing) > limit:
+        raise ApiError(
+            "quota_exceeded",
+            f"Alert limit reached for your plan ({used}/{limit}); "
+            f"free a slot or upgrade to arm {len(missing)} more.",
+            {"limit": limit, "used": used, "needed": len(missing)},
+        )
+    now = now_ms()
+    added: list[dict[str, Any]] = []
+    for kind, level, label in missing:
+        row = Alert(
+            id=new_id("alr"),
+            user_id=user.id,
+            symbol=card.symbol,
+            kind=kind,
+            level=level,
+            state="armed",
+            card_id=card.id,
+            created_at=now,
+        )
+        db.add(row)
+        added.append({"id": row.id, "kind": kind, "level": level, "label": label, "state": "armed"})
+        existing_levels.append((kind, level))
+    if added:
+        plans._event(
+            db,
+            card,
+            "alerts_armed",
+            "alerts armed at " + ", ".join(label for _, _, label in missing),
+        )
+    db.flush()
+    return {
+        "ok": True,
+        "data": {
+            "card": plans.serialize_card(card, snapshot=usage.snapshot(db, user).as_dict()),
+            "alerts": _card_alerts(db, card),
+            "added": added,
+            "already_armed": kept,
+            "count": len(added),
+            "used": used + len(added),
+            "limit": limit,
         },
     }
 

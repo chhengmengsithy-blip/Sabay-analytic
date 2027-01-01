@@ -14,7 +14,7 @@
  * as a measured line to the limit tag.
  */
 
-import { ArrowDownRight, ArrowUpRight, Crosshair, Radar, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Crosshair, Radar, ShieldAlert, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtPrice } from "@/lib/market";
 
@@ -333,6 +333,50 @@ export function PlanOnlyCard({
           {plan.tp3 != null ? ` · TP3 ${fmtPrice(plan.tp3, plan.digits)}` : ""}
         </span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The desk refused to publish entries right now (news blackout, stop-out
+ * cooldown, risk rejection). It says so plainly instead of showing a plan that
+ * should not be taken.
+ */
+export function RefusedCard({
+  title,
+  reason,
+  detail,
+  className,
+}: {
+  title: string;
+  reason: string;
+  detail?: string | null;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "pointer-events-auto w-[252px] overflow-hidden rounded-[var(--d3-r)] border border-[var(--warn)]/35 bg-[var(--d3-surface)]/95 shadow-[var(--shadow-2)] backdrop-blur-[8px]",
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2 border-b border-[var(--d3-line)] px-2.5 py-2">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[var(--warn)]/15 text-[var(--warn)]">
+          <ShieldAlert className="h-3.5 w-3.5" />
+        </span>
+        <span className="min-w-0 leading-tight">
+          <span className="block font-mono text-[11px] tracking-[0.12em] text-[var(--warn)] uppercase">
+            no entries now
+          </span>
+          <span className="mt-0.5 block font-mono text-[11px] leading-snug text-[var(--d3-text-3)]">{title}</span>
+        </span>
+      </div>
+      <p className="px-2.5 py-2 text-[11.5px] leading-relaxed text-[var(--d3-text-2)]">{reason}</p>
+      {detail ? (
+        <p className="border-t border-[var(--d3-line)] px-2.5 py-1.5 font-mono text-[11px] leading-relaxed text-[var(--d3-text-3)]">
+          {detail}
+        </p>
+      ) : null}
     </div>
   );
 }

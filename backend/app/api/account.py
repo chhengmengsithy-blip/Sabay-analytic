@@ -598,6 +598,7 @@ def telegram(user: CurrentUser, db: DB):
     return {
         "ok": True,
         "data": {
+            "configured": notify.telegram_configured(),
             "linked": bool(row and row.telegram_chat_id),
             "chat_id": row.telegram_chat_id if row else None,
             "messages": [

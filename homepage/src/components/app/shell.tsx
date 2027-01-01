@@ -10,6 +10,7 @@ import {
   CircleUserRound,
   CreditCard,
   Crosshair,
+  FileText,
   FlaskConical,
   LayoutDashboard,
   Newspaper,
@@ -18,6 +19,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  TrendingUp,
 } from "lucide-react";
 import { cn, formatPrice } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
@@ -40,6 +42,8 @@ const GROUPS = [
       { href: "/dashboard/terminal", label: "Terminal", icon: Crosshair },
       { href: "/dashboard/chart", label: "Chart", icon: CandlestickChart },
       { href: "/dashboard/signals", label: "Signals", icon: Radio },
+      { href: "/dashboard/trades", label: "My Trades", icon: FileText },
+      { href: "/dashboard/track-record", label: "Track record", icon: TrendingUp },
     ],
   },
   {
@@ -67,6 +71,8 @@ const SECTION_LABELS: Record<string, string> = {
   "/dashboard/terminal": "Terminal",
   "/dashboard/chart": "Chart",
   "/dashboard/signals": "Desk feed",
+  "/dashboard/trades": "My Trades",
+  "/dashboard/track-record": "Track record",
   "/dashboard/chart-analyzer": "Chart analyzer",
   "/dashboard/news-signals": "News signals",
   "/dashboard/news": "News",

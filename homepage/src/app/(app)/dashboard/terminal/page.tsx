@@ -35,14 +35,16 @@ import { TradingViewLogo } from "@/components/app/terminal/tradingview-logo";
 import { AnalysisDock, type ScanRow, type ScanState } from "@/components/app/terminal/analysis-dock";
 import { LlmReasoning, type AiVerdict } from "@/components/app/terminal/llm-scan";
 import { ChartAi } from "@/components/app/terminal/chart-ai";
-import { NoPositionCard, PlanOnlyCard, PositionCard } from "@/components/app/terminal/position-card";
+import { NoPositionCard, PlanOnlyCard, PositionCard, RefusedCard } from "@/components/app/terminal/position-card";
+import { PlanLifecycle, type LifecycleFeedback } from "@/components/app/terminal/plan-lifecycle";
+import { CardDetail, type CardDetailData } from "@/components/app/terminal/card-detail";
 import { ScanPanel, type ScanStage } from "@/components/app/terminal/scan-panel";
 import { fmtChange, fmtPrice, useLiveMarket } from "@/lib/market";
 import { isNoSetup } from "@/lib/analysis-types";
 import type { ChartDrawing } from "@/lib/chart-drawings";
 import type { AgentReport, AiRead, BestSetup, EconEvent, PlanUsage, Reasoning, SixAgentOutcome } from "@/lib/analysis-types";
 import { AUTO_PLAYBOOK, MODES, RISKS, SYMBOLS, TIMEFRAMES, type StrategyRow } from "@/lib/desk-constants";
-import { deskApi } from "@/lib/desk-api";
+import { DeskApiError, deskApi, type Card, type CardAlert } from "@/lib/desk-api";
 import { cn } from "@/lib/utils";
 
 type CandlesPayload = {
@@ -229,6 +231,19 @@ export default function TerminalPage() {
   // desk validated is a real order, so it drives the plan, the chart and the ticket.
   const [aiVerdict, setAiVerdict] = useState<AiVerdict | null>(null);
   const aiLevels = aiVerdict?.levels ?? null;
+  // The published card (POST /cards/analyze) is the workflow object behind the
+  // read: its lifecycle, alerts, journal and detail sheet all come from it.
+  const [deskCard, setDeskCard] = useState<Card | null>(null);
+  const [cardAlerts, setCardAlerts] = useState<CardAlert[]>([]);
+  const [cardCached, setCardCached] = useState(false);
+  const [cardBusy, setCardBusy] = useState<"arm" | "journal" | "recheck" | null>(null);
+  const [cardFeedback, setCardFeedback] = useState<LifecycleFeedback>(null);
+  const [journalSaved, setJournalSaved] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detail, setDetail] = useState<CardDetailData | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState<"Indicators" | "Smart-money read" | "Market structure" | "Timeline">("Indicators");
   // When the current scan was requested. The panel's clock is `now - this`, so it
   // measures the real wait rather than counting down a decorative timer.
   const [scanStartedAt, setScanStartedAt] = useState<number | null>(null);
@@ -602,6 +617,13 @@ export default function TerminalPage() {
       setAnalyzing(true);
       setScanToken((value) => value + 1);
       setError(null);
+      setDeskCard(null);
+      setCardAlerts([]);
+      setCardCached(false);
+      setCardFeedback(null);
+      setJournalSaved(false);
+      setDetail(null);
+      setDetailOpen(false);
       // A manual Analyze is a fresh read: the previous Best setup banner must not
       // outlive it and contradict the verdict on screen. The Best setup flow owns
       // the banner it just set, so it passes keepBestNote.
@@ -635,13 +657,30 @@ export default function TerminalPage() {
         // is awaited rather than fired off, so "done" means done.
         setScanPhase("scanning");
         await runAgents(tf);
-        // Carry the desk's plan to the Signal feed. The card engine owns the gate
-        // (a gated setup becomes a TRADE_NOW signal, a weaker rung is recorded as a
-        // PLAN), and one card exists per candle, so pressing Analyze again on the
-        // same bar cannot duplicate the row. A quota refusal is not an error here:
-        // the read is already on screen.
+        // Carry the desk's plan to the Signal feed and keep the published card:
+        // it owns the lifecycle, alerts, journal and detail sheet. The card engine
+        // decides the final kind (a gated setup becomes TRADE_NOW, a weaker rung
+        // or a guarded read stays PLAN/REFUSED) and one card exists per candle, so
+        // pressing Analyze again on the same bar cannot duplicate the row.
         if (data.decision.direction === "BUY" || data.decision.direction === "SELL") {
-          void deskApi.analyze(symbol, tf, "terminal").catch(() => undefined);
+          try {
+            const published = await deskApi.analyze(symbol, tf, "terminal", {
+              playbook: scan.playbook,
+              risk: scan.risk,
+              mode: scan.mode,
+            });
+            setDeskCard(published.card);
+            setCardAlerts(published.alerts ?? []);
+            setCardCached(Boolean(published.cached));
+            if (published.card.usage) {
+              setPlanUsage((prev) => (prev ? { ...prev, usage: published.card.usage! } : prev));
+            }
+          } catch (cause) {
+            if (cause instanceof DeskApiError && cause.code === "quota_exceeded") {
+              setQuotaHit({ message: cause.message, feature: "signal_limit" });
+            }
+            // The read is already on screen; a publish refusal is reported without erasing it.
+          }
         }
         setLastScan({ at: Date.now(), ms: Date.now() - started });
         setHistory((prev) =>
@@ -674,7 +713,7 @@ export default function TerminalPage() {
     // The playbook is part of the request, so it belongs in the dependency list:
     // a stale closure here would analyse with the previously selected strategy.
     // `runAgents` is awaited inside, so it has to be current too.
-    [symbol, timeframe, scan.risk, scan.playbook, setScanToken, runAgents, loadUsage],
+    [symbol, timeframe, scan.risk, scan.playbook, scan.mode, setScanToken, runAgents, loadUsage],
   );
 
   /* Best setup: the backend runs three timeframes through the engines and lets
@@ -760,6 +799,13 @@ export default function TerminalPage() {
     setAgentsError(null);
     setScanPhase("idle");
     setQuotaHit(null);
+    setDeskCard(null);
+    setCardAlerts([]);
+    setCardCached(false);
+    setCardFeedback(null);
+    setJournalSaved(false);
+    setDetail(null);
+    setDetailOpen(false);
   }, [symbol, timeframe]);
 
   useEffect(() => {
@@ -886,11 +932,15 @@ export default function TerminalPage() {
   // Focus mode unmounts the dock: there is no report to wait for then, and no
   // "working" line on screen either.
   const scanSettled = scanPhase === "done" && (focus || !aiScanning);
-  const planReady = tradeable && scanSettled;
-  // Only a trade-ready read is presented as a signal. Everything else is a plan:
-  // a "wait for the pullback" plan shown with the signal card is how a weak read
-  // gets read as an entry.
-  const signalReady = planReady && decision?.trade_ready === true;
+  const cardOnChart = Boolean(deskCard && deskCard.symbol === symbol && deskCard.timeframe === timeframe);
+  const cardRefused = Boolean(cardOnChart && deskCard!.kind === "REFUSED");
+  const cardPlanMatch = Boolean(
+    cardOnChart && deskCard!.kind !== "REFUSED" && decision && deskCard!.direction === decision.direction,
+  );
+  const planReady = tradeable && scanSettled && !cardRefused;
+  // Only a trade-ready read is presented as a signal. The published card has the
+  // final word on that (a cooldown or blackout downgrades it to PLAN / REFUSED).
+  const signalReady = planReady && (cardPlanMatch ? deskCard!.kind === "TRADE_NOW" : decision?.trade_ready === true);
   // A read has landed for this exact symbol + timeframe and the scan has finished.
   // From that point the chart belongs to the verdict: a NO SETUP read must leave
   // no BUY/SELL plate on the bars, and the fallback indicator boxes must not
@@ -953,24 +1003,29 @@ export default function TerminalPage() {
   // resting plan (executionPlan) wins when it exists; a validated model limit
   // keeps the card's stop and targets; otherwise the read's own decision is used.
   const spot = quote?.price ?? payload?.candles.at(-1)?.c ?? null;
-  const planEntry = modelLimit?.entry ?? executionPlan?.entry ?? decision?.entry ?? 0;
-  const planStop = modelLimit ? (decision?.stop ?? 0) : (executionPlan?.stop ?? decision?.stop ?? 0);
-  const planTp1 = modelLimit ? (decision?.tp1 ?? 0) : (executionPlan?.tp1 ?? decision?.tp1 ?? 0);
-  const planTp2 = modelLimit ? (decision?.tp2 ?? 0) : (executionPlan?.tp2 ?? decision?.tp2 ?? 0);
-  const planTp3 = executionPlan?.tp3 ?? decision?.tp3 ?? null;
-  const planOrderType: "MARKET" | "LIMIT" | "NONE" =
-    modelLimit?.order_type ??
-    (executionPlan?.kind === "RESTING"
+  const planEntry = cardPlanMatch ? deskCard!.entry : (modelLimit?.entry ?? executionPlan?.entry ?? decision?.entry ?? 0);
+  const planStop = cardPlanMatch ? deskCard!.stop : modelLimit ? (decision?.stop ?? 0) : (executionPlan?.stop ?? decision?.stop ?? 0);
+  const planTp1 = cardPlanMatch ? deskCard!.tp1 : modelLimit ? (decision?.tp1 ?? 0) : (executionPlan?.tp1 ?? decision?.tp1 ?? 0);
+  const planTp2 = cardPlanMatch ? deskCard!.tp2 : modelLimit ? (decision?.tp2 ?? 0) : (executionPlan?.tp2 ?? decision?.tp2 ?? 0);
+  const planTp3 = cardPlanMatch ? (deskCard!.tp3 ?? null) : (executionPlan?.tp3 ?? decision?.tp3 ?? null);
+  const planOrderType: "MARKET" | "LIMIT" | "NONE" = cardPlanMatch
+    ? deskCard!.kind === "RESTING"
       ? "LIMIT"
-      : executionPlan?.kind === "TRADE_NOW"
+      : deskCard!.kind === "TRADE_NOW"
         ? "MARKET"
-        : (decision?.order_type ?? "NONE"));
+        : (decision?.order_type ?? "NONE")
+    : (modelLimit?.order_type ??
+      (executionPlan?.kind === "RESTING"
+        ? "LIMIT"
+        : executionPlan?.kind === "TRADE_NOW"
+          ? "MARKET"
+          : (decision?.order_type ?? "NONE")));
 
   // The band a resting limit was armed in, when the engine gave one: drawn as a
   // shaded zone on the chart; the exact entry line still sits inside it.
   const limitBand = useMemo<[number, number] | null>(() => {
     if (planOrderType !== "LIMIT") return null;
-    const zone = executionPlan?.zone;
+    const zone = (cardPlanMatch ? deskCard!.entry_zone : null) ?? executionPlan?.zone;
     if (zone && Number.isFinite(zone[0]) && Number.isFinite(zone[1]) && zone[0] !== zone[1]) return zone;
     const dz = decision?.entry_zone;
     if (dz && Number.isFinite(dz.top) && Number.isFinite(dz.bottom) && dz.top !== dz.bottom) {
@@ -989,24 +1044,26 @@ export default function TerminalPage() {
         tp1: planTp1,
         tp2: planTp2,
         tp3: planTp3,
-        rr: executionPlan?.rr || decision.rr,
+        rr: cardPlanMatch ? deskCard!.rr : executionPlan?.rr || decision.rr,
         confidence: decision.confidence ?? 0,
         digits,
         spot,
-        orderKind: (executionPlan?.kind ?? reasoning?.execution?.kind ?? null) as
+        orderKind: (cardPlanMatch
+          ? deskCard!.kind
+          : (executionPlan?.kind ?? reasoning?.execution?.kind ?? null)) as
           | "TRADE_NOW"
           | "RESTING"
           | "PLAN"
           | null,
         orderType: planOrderType,
         entryZone: limitBand,
-        tierLabel: decision.tier_label ?? null,
-        engineLabel: decision.engine_label ?? "SABAY Engine v26.0",
-        grade: decision.grade ?? null,
-        strength: decision.strength ?? null,
-        tradeReady: decision.trade_ready ?? null,
-        warnings: decision.warnings ?? [],
-        exitPolicy: "scale out TP1, runner to TP2, final target TP3",
+        tierLabel: (cardPlanMatch ? deskCard!.tier_label : decision.tier_label) ?? null,
+        engineLabel: (cardPlanMatch ? deskCard!.engine_label : decision.engine_label) ?? "SABAY Engine v26.0",
+        grade: (cardPlanMatch ? deskCard!.grade : decision.grade) ?? null,
+        strength: (cardPlanMatch ? deskCard!.strength : decision.strength) ?? null,
+        tradeReady: cardPlanMatch ? deskCard!.kind === "TRADE_NOW" : (decision.trade_ready ?? null),
+        warnings: (cardPlanMatch && deskCard!.cautions?.length ? deskCard!.cautions : decision.warnings) ?? [],
+        exitPolicy: (cardPlanMatch ? deskCard!.exit_policy : null) ?? "scale out TP1, runner to TP2, final target TP3",
       }
     : null;
 
@@ -1111,7 +1168,7 @@ export default function TerminalPage() {
         tp1: planTp1,
         tp2: planTp2,
         tp3: planTp3,
-        rr: executionPlan?.rr || decision!.rr,
+        rr: cardPlanMatch ? deskCard!.rr : executionPlan?.rr || decision!.rr,
         confidence: decision!.confidence,
         order_type: planOrderType,
         spot,
@@ -1197,6 +1254,122 @@ export default function TerminalPage() {
       scan.risk,
     ],
   );
+
+  // Honest freshness line from the card cache: a fresh answer or the same read
+  // inside the current candle (which only refreshes after the candle closes).
+  const freshNote = cardCached
+    ? "Same analysis as a moment ago — a new read comes after this candle closes."
+    : lastScan
+      ? `Fresh analysis — answered in ${(lastScan.ms / 1000).toFixed(1)} s.`
+      : null;
+
+  const loadDetail = useCallback(async (cardId: string) => {
+    setDetailLoading(true);
+    setDetailError(null);
+    try {
+      const res = await deskApi.card(cardId);
+      setDetail(res as CardDetailData);
+    } catch (cause) {
+      setDetailError(cause instanceof Error ? cause.message : "Card details unavailable.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }, []);
+
+  const openDetails = () => {
+    if (!deskCard) return;
+    setDetailTab("Indicators");
+    setDetailOpen(true);
+    void loadDetail(deskCard.id);
+  };
+
+  const armPlanAlerts = async () => {
+    if (!deskCard) return;
+    setCardBusy("arm");
+    setCardFeedback(null);
+    try {
+      const res = await deskApi.armCard(deskCard.id);
+      setDeskCard(res.card);
+      setCardAlerts(res.alerts ?? []);
+      const labels = res.added.map((row) => row.label).filter(Boolean);
+      setCardFeedback({
+        tone: "ok",
+        text: labels.length
+          ? `Alerts armed at ${labels.join(", ")}.`
+          : "Alerts were already armed at entry, stop and TP1.",
+      });
+      if (detailOpen) void loadDetail(deskCard.id);
+    } catch (cause) {
+      setCardFeedback({ tone: "err", text: cause instanceof Error ? cause.message : "Alerts could not be armed." });
+    } finally {
+      setCardBusy(null);
+    }
+  };
+
+  const addToJournal = async () => {
+    if (!deskCard) return;
+    setCardBusy("journal");
+    setCardFeedback(null);
+    try {
+      const lines = [
+        `Desk read: ${deskCard.kind.replace("_", " ")} ${deskCard.direction} ${deskCard.symbol} ${deskCard.timeframe}`,
+        `Entry ${deskCard.entry} · Stop ${deskCard.stop} · TP1 ${deskCard.tp1} · TP2 ${deskCard.tp2}${
+          deskCard.tp3 != null ? ` · TP3 ${deskCard.tp3}` : ""
+        } · R:R 1:${deskCard.rr}`,
+        `Valid until ${deskCard.valid_until_label} · Cancelled if ${deskCard.cancel_if}`,
+        `Engine ${deskCard.engine_label ?? deskCard.engine ?? "SABAY"}${deskCard.grade ? ` · grade ${deskCard.grade}` : ""}${
+          typeof deskCard.strength === "number" ? ` · ${Math.round(deskCard.strength * 100)}/100` : ""
+        }`,
+        deskCard.reasoning,
+        deskCard.structure,
+        deskCard.smart_money,
+        deskCard.cautions.length ? `Cautions: ${deskCard.cautions.join(" | ")}` : "",
+      ].filter(Boolean);
+      await deskApi.addJournal({
+        symbol: deskCard.symbol,
+        side: deskCard.direction,
+        setup: `${deskCard.kind.replace("_", " ")} ${deskCard.direction} ${deskCard.symbol} ${deskCard.timeframe}`.slice(
+          0,
+          60,
+        ),
+        body: lines.join("\n").slice(0, 3900),
+      });
+      setJournalSaved(true);
+      setCardFeedback({ tone: "ok", text: "Saved to your journal." });
+    } catch (cause) {
+      setCardFeedback({ tone: "err", text: cause instanceof Error ? cause.message : "Could not save to the journal." });
+    } finally {
+      setCardBusy(null);
+    }
+  };
+
+  const recheckCard = async () => {
+    if (!deskCard) return;
+    setCardBusy("recheck");
+    setCardFeedback(null);
+    try {
+      const res = await deskApi.recheck(deskCard.id);
+      setDeskCard(res.card);
+      setCardFeedback({ tone: res.outcome === "live" ? "ok" : "warn", text: res.message });
+      if (detailOpen) void loadDetail(deskCard.id);
+    } catch (cause) {
+      const quota = cause instanceof DeskApiError && cause.code === "quota_exceeded";
+      setCardFeedback({
+        tone: quota ? "warn" : "err",
+        text: cause instanceof Error ? cause.message : "Re-check failed.",
+      });
+    } finally {
+      setCardBusy(null);
+    }
+  };
+
+  const refusedTitle = deskCard?.refusal_reason?.startsWith("news_blackout")
+    ? "news-window guard"
+    : deskCard?.refusal_reason?.startsWith("cooldown")
+      ? "stop-streak cooldown"
+      : "risk validation";
+  const refusedReason =
+    deskCard?.cautions?.[0] ?? "The desk refused this read; no entries are published right now.";
 
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden max-md:h-auto max-md:overflow-visible bg-[#12161d] text-[#d5dbd1] [-webkit-font-smoothing:subpixel-antialiased] [text-rendering:optimizeLegibility]">
@@ -1478,7 +1651,7 @@ export default function TerminalPage() {
               dock and the header do not need. Sized to the viewport so the
               terminal fills the screen on first paint; the read sits beneath. */}
           <div className="relative h-[calc(100dvh-330px)] min-h-[440px] flex-none max-md:h-[64vh] max-md:min-h-[420px] bg-[#10151c] [background-image:radial-gradient(120%_80%_at_50%_-10%,rgba(53,199,154,0.055),transparent_60%)]">
-            <div className="absolute top-2 left-2 z-20">
+            <div className="absolute top-2 left-2 z-20 flex w-[252px] flex-col gap-2">
               {quotaHit ? (
                 <div className="w-[16.5rem] rounded-xl border border-[#f6465d]/35 bg-[#12100f]/95 px-3 py-2.5 backdrop-blur-sm">
                   <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-[0.12em] text-[#f6465d] uppercase">
@@ -1506,23 +1679,48 @@ export default function TerminalPage() {
                   symbol={symbol}
                   timeframe={timeframe}
                 />
+              ) : cardRefused && deskCard ? (
+                <RefusedCard
+                  title={`${symbol} · ${timeframe} · ${refusedTitle}`}
+                  reason={refusedReason}
+                  detail={
+                    scanSettled
+                      ? "No entry is published until the window clears. The read is shown for context only."
+                      : "The desk is still reading the chart…"
+                  }
+                />
               ) : signalReady && positionPlan ? (
                 <PositionCard plan={positionPlan} />
               ) : planReady && positionPlan && decision ? (
                 <PlanOnlyCard
                   plan={positionPlan}
                   reason={
+                    (cardPlanMatch ? deskCard?.cautions?.[0] : null) ??
                     decision.warnings?.[0] ??
                     decision.tier_label ??
                     "This read is a plan, not a trade-ready signal."
                   }
-                  grade={decision.grade}
-                  strength={decision.strength}
+                  grade={cardPlanMatch ? deskCard?.grade : decision.grade}
+                  strength={cardPlanMatch ? deskCard?.strength : decision.strength}
                   quality={decision.quality}
                 />
               ) : (
                 <NoPositionCard busy={analyzing} />
               )}
+              {deskCard && cardOnChart && scanSettled && !scanActive && !quotaHit ? (
+                <PlanLifecycle
+                  card={deskCard}
+                  alerts={cardAlerts}
+                  digits={digits}
+                  busy={cardBusy}
+                  feedback={cardFeedback}
+                  journalSaved={journalSaved}
+                  onArm={() => void armPlanAlerts()}
+                  onJournal={() => void addToJournal()}
+                  onDetails={openDetails}
+                  onRecheck={() => void recheckCard()}
+                />
+              ) : null}
             </div>
             {sizingOpen ? (
               <div
@@ -1706,6 +1904,7 @@ export default function TerminalPage() {
                   : null
                 : null
             }
+            freshNote={freshNote}
             modelVerdict={modelVerdictChip}
             plan={planChip}
           />
@@ -1769,6 +1968,16 @@ export default function TerminalPage() {
         />
         )}
       </div>
+      <CardDetail
+        open={detailOpen}
+        detail={detail}
+        loading={detailLoading}
+        error={detailError}
+        digits={digits}
+        tab={detailTab}
+        onTab={setDetailTab}
+        onClose={() => setDetailOpen(false)}
+      />
     </div>
   );
 }

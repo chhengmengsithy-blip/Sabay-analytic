@@ -569,7 +569,7 @@ function RecordBody({ data }: { data: RecordDetail }) {
 function RecordPanel({ record }: { record: ReturnType<typeof useApi<TrackRecord>> }) {
   return (
     <Panel className="p-0">
-      <Head title="Record · 30 days" right={<MoreLink href="/dashboard/signals">Full record</MoreLink>} />
+      <Head title="Record · 30 days" right={<MoreLink href="/dashboard/track-record">Full record</MoreLink>} />
       <div className="border-t border-[var(--d3-line)] p-5 sm:p-6">
         <Async query={record}>{(data) => <RecordBody data={data} />}</Async>
       </div>

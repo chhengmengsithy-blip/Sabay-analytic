@@ -91,6 +91,7 @@ export function AnalysisDock({
   onOpen,
   plan,
   readNote,
+  freshNote,
   modelVerdict,
 }: {
   symbol: string;
@@ -124,6 +125,8 @@ export function AnalysisDock({
     spot?: number | null;
   } | null;
   readNote?: string | null;
+  /** Honest freshness line: fresh answer time, or the same-candle note. */
+  freshNote?: string | null;
   /** The models' own five-way answer, shown beside the desk card. */
   modelVerdict?: { label: string; tone: "buy" | "sell" | "none"; note: string | null } | null;
 }) {
@@ -191,12 +194,14 @@ export function AnalysisDock({
             {error}
           </span>
         ) : (
-          <span className="font-mono text-[12px] text-[#8d99a6]">
+          <span className="min-w-0 truncate font-mono text-[12px] text-[#8d99a6]" title={freshNote ?? undefined}>
             {busy
               ? "Reading the chart…"
-              : lastScan
-                ? `Read ${new Date(lastScan.at).toLocaleTimeString()}`
-                : "Press Analyze or Best setup."}
+              : freshNote
+                ? freshNote
+                : lastScan
+                  ? `Read ${new Date(lastScan.at).toLocaleTimeString()}`
+                  : "Press Analyze or Best setup."}
           </span>
         )}
         <span

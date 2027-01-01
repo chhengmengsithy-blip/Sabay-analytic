@@ -164,10 +164,33 @@ export type Card = {
   warnings?: string[];
   exit_policy?: string | null;
   rechecks_left: number;
+  rechecks_used?: number;
   cached: boolean;
   refused: boolean;
   refusal_reason: string | null;
   usage: Usage | null;
+  source?: string;
+  candle_ts?: number;
+  created_at?: number;
+  strategy_check?: string | null;
+  lane_bench?: Record<string, unknown> | null;
+};
+
+export type CardAlert = {
+  id: string;
+  symbol: string;
+  kind: string;
+  level: number;
+  state: string;
+  card_id: string | null;
+  created_at: number;
+  fired_at: number | null;
+};
+
+export type CardEventRow = {
+  kind: string;
+  detail: string;
+  at: number;
 };
 
 export type TrackRecord = {
@@ -196,7 +219,7 @@ export type TrackRecord = {
   /** Cumulative R after each closed result, in close order. */
   equity: number[];
   /** Per-instrument totals over the same window. */
-  by_symbol: Array<{ symbol: string; trades: number; wins: number; total_r: number }>;
+  by_symbol: Array<{ symbol: string; trades: number; wins: number; total_r: number; win_rate?: number }>;
   /** The headline is live published signals only; the demo fixture is reported apart. */
   live_only: boolean;
   demo: {
@@ -239,6 +262,19 @@ export type TrackRecord = {
     opened_at: number;
     closed_at: number | null;
   }>;
+  recent_closed?: Array<{
+    id: string;
+    symbol: string;
+    timeframe: string;
+    direction: string;
+    entry: number;
+    target: number;
+    stop: number;
+    state: string;
+    r_multiple: number | null;
+    opened_at: number;
+    closed_at: number | null;
+  }>;
 };
 
 export type SignalRow = {
@@ -256,6 +292,7 @@ export type SignalRow = {
   cautions: string[];
   playbook: string;
   filled: boolean;
+  tp1?: number | null;
   r_multiple: number | null;
   opened_at: number;
   closed_at: number | null;
@@ -291,8 +328,19 @@ export type TradeRow = {
   r_multiple: number | null;
   opened_at: number;
   closed_at: number | null;
-  exit_price: number | null;
+  exit?: number | null;
+  exit_price?: number | null;
   note: string | null;
+};
+
+export type JournalRow = {
+  id: string;
+  trade_id: string | null;
+  symbol: string;
+  side: string;
+  setup: string;
+  body: string;
+  created_at: number;
 };
 
 export type Strategy = {
@@ -676,12 +724,29 @@ export const deskApi = {
       method: "POST",
       body: JSON.stringify({ handoff }),
     }),
-  analyze: (symbol: string, timeframe: string, source: "terminal" | "best_setup" | "chart_analyzer" = "terminal") =>
-    request<{ card: Card; cached: boolean }>("/cards/analyze", {
+  analyze: (
+    symbol: string,
+    timeframe: string,
+    source: "terminal" | "best_setup" | "chart_analyzer" = "terminal",
+    extra?: { playbook?: string; risk?: string; mode?: string },
+  ) =>
+    request<{ card: Card; cached: boolean; alerts: CardAlert[] }>("/cards/analyze", {
       method: "POST",
-      body: JSON.stringify({ symbol, timeframe, source }),
+      body: JSON.stringify({ symbol, timeframe, source, ...(extra ?? {}) }),
     }),
   cards: (limit = 20) => request<{ cards: Card[]; count: number }>(`/cards?limit=${limit}`),
+  card: (id: string) =>
+    request<{ card: Card; events: CardEventRow[]; alerts: CardAlert[] }>(`/cards/${id}`),
+  armCard: (id: string) =>
+    request<{
+      card: Card;
+      alerts: CardAlert[];
+      added: Array<{ id: string; kind: string; level: number; label: string; state: string }>;
+      already_armed: string[];
+      count: number;
+      used: number;
+      limit: number;
+    }>(`/cards/${id}/arm`, { method: "POST" }),
   recheck: (id: string) => request<{ outcome: string; message: string; card: Card; rechecks_left?: number }>(`/cards/${id}/recheck`, { method: "POST" }),
   dismiss: (id: string) => request<{ card: Card }>(`/cards/${id}/dismiss`, { method: "POST" }),
   signals: (limit = 30, symbol?: string) =>
@@ -755,7 +820,7 @@ export const deskApi = {
       max_drawdown_r: number;
       open: Array<Record<string, unknown>>;
       equity: number[];
-      by_symbol: Array<{ symbol: string; trades: number; wins: number; total_r: number }>;
+      by_symbol: Array<{ symbol: string; trades: number; wins: number; total_r: number; win_rate?: number }>;
       rule: string;
     }>("/performance"),
   settings: () =>
@@ -805,10 +870,18 @@ export const deskApi = {
   push: () => request<{ pushed: boolean }>("/account/export").catch(() => ({ pushed: false })),
 
   /* ── trades and journal ─────────────────────────────────────────── */
-  /** Record a position from the ticket. Reading the book back has no UI any more;
-   *  the `GET/PATCH/DELETE /trades` routes stay on the API for scripts. */
+  trades: () => request<{ trades: TradeRow[]; count: number }>("/trades"),
   createTrade: (body: Record<string, unknown>) =>
     request<{ trade: TradeRow }>("/trades", { method: "POST", body: JSON.stringify(body) }),
+  closeTrade: (id: string, body: { exit: number; state: string }) =>
+    request<{ trade: TradeRow }>(`/trades/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteTrade: (id: string) => request<{ deleted: string }>(`/trades/${id}`, { method: "DELETE" }),
+  journal: () => request<{ entries: JournalRow[] }>("/journal"),
+  addJournal: (body: { symbol: string; side: string; setup: string; body: string; trade_id?: string | null }) =>
+    request<{ entry: { id: string; symbol: string; created_at: number } }>("/journal", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 
   /* ── content ────────────────────────────────────────────────────── */
   strategies: () => request<StrategyCatalog>("/strategies"),
@@ -1515,10 +1588,21 @@ export const deskApi = {
       body: JSON.stringify({ code }),
     }),
   telegram: () =>
-    request<{ linked: boolean; chat_id: string | null; messages: Array<{ kind: string; body: string }> }>("/telegram"),
-  telegramLink: (code: string) =>
-    request<{ linked: boolean }>("/telegram/link", { method: "POST", body: JSON.stringify({ code }) }),
-  telegramTest: () => request<{ sent: boolean; message: string }>("/telegram/test", { method: "POST" }),
+    request<{
+      configured: boolean;
+      linked: boolean;
+      chat_id: string | null;
+      messages: Array<{ kind: string; body: string }>;
+    }>("/telegram"),
+  telegramLink: (chatId: string) =>
+    request<{ linked: boolean; chat_id: string; title?: string }>("/telegram/link", {
+      method: "POST",
+      body: JSON.stringify({ chat_id: chatId }),
+    }),
+  telegramTest: () =>
+    request<{ delivered: boolean; chat_id: string; message_id: number; message: string }>("/telegram/test", {
+      method: "POST",
+    }),
   telegramUnlink: () => request<{ linked: boolean }>("/telegram/unlink", { method: "POST" }),
 
   /* ── account ────────────────────────────────────────────────────── */

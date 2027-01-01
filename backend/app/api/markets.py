@@ -223,16 +223,26 @@ def analysis_read(
         payload["events"] = analysis.markers_from_calendar(events, now - 3 * 86_400_000, now + 3 * 86_400_000)
     else:
         payload["events"] = []
-    # The plan's daily signals are spent here, and only by a tradeable read: a
-    # NO_SETUP desk read costs nothing, because there is no card to trade. The
-    # key is the closed bar, so pressing Analyze again on the same bar is a
-    # refresh rather than a second signal. A plan at zero is refused with 402
-    # before the read is handed out, not after.
+    # This endpoint is the free read; the published card (POST /cards/analyze)
+    # is the one that spends a signal, and only when the card is trade-ready.
+    # A PLAN or NO_SETUP read therefore costs nothing, and a Terminal press
+    # cannot be charged twice for the same setup. A plan at zero is refused
+    # here with 402 before the read is handed out, not after.
     if user is not None:
-        if not analysis.is_refused(payload["decision"]["direction"]):
-            quota = usage.consume_signal(db, user, key=f"{info.id}:{timeframe}:{payload.get('as_of')}")
-        else:
-            quota = usage.snapshot(db, user)
+        quota = usage.snapshot(db, user)
+        trade_ready = bool(payload["decision"].get("trade_ready")) and not analysis.is_refused(
+            payload["decision"]["direction"]
+        )
+        if trade_ready and quota.signals_left <= 0:
+            raise ApiError(
+                "quota_exceeded",
+                "You have reached your plan's daily signal limit. Resets midnight GMT+7.",
+                {
+                    "limit": quota.signals_limit,
+                    "used": quota.signals_used,
+                    "reason": "signal_limit",
+                },
+            )
         payload["quota"] = quota.as_dict()
     return {"ok": True, "data": payload}
 
