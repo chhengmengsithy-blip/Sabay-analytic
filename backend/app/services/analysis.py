@@ -510,20 +510,20 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
 
     # ── levels: the structural card supplies them, nothing is re-derived ──
     if direction == NO_SETUP or setup_card is None:
-        entry = stop = tp1 = tp2 = tp3 = tp4 = tp5 = round(close, info.digits)
+        entry = stop = tp1 = tp2 = tp3 = round(close, info.digits)
         order = {"order_type": "NONE", "entry": entry, "zone": None, "why": "no setup, so no order"}
     else:
         entry = setup_card["entry"]
         stop = setup_card["stop"]
         tp1 = setup_card["tp1"]
         tp2 = setup_card["tp2"]
-        if all(setup_card.get(key) is not None for key in ("tp3", "tp4", "tp5")):
-            tp3, tp4, tp5 = setup_card["tp3"], setup_card["tp4"], setup_card["tp5"]
+        if setup_card.get("tp3") is not None:
+            tp3 = setup_card["tp3"]
         else:
             from app.engines.targets import TP_R, ladder_prices
 
             _levels = ladder_prices(direction, entry, abs(entry - stop), TP_R)
-            tp1, tp2, tp3, tp4, tp5 = (round(value, info.digits) for value in _levels)
+            tp1, tp2, tp3 = (round(value, info.digits) for value in _levels)
         order = {
             # A pullback rung waits at a level; every other rung is filled at price.
             "order_type": str(setup_card.get("order_type") or "MARKET"),
@@ -548,8 +548,6 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
             tp1=tp1,
             tp2=tp2,
             tp3=tp3,
-            tp4=tp4,
-            tp5=tp5,
             price=close,
             atr=atr,
         )
@@ -562,8 +560,6 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
                     "tp1": tp1,
                     "tp2": tp2,
                     "tp3": tp3,
-                    "tp4": tp4,
-                    "tp5": tp5,
                     "order_type": order["order_type"],
                 },
                 price=close,
@@ -571,7 +567,7 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
                 digits=info.digits,
             )
             entry, stop, tp1, tp2 = repaired["entry"], repaired["stop"], repaired["tp1"], repaired["tp2"]
-            tp3, tp4, tp5 = repaired["tp3"], repaired["tp4"], repaired["tp5"]
+            tp3 = repaired["tp3"]
             order["entry"] = entry
             audit = engine_checks.audit_levels(
                 direction=direction,
@@ -580,8 +576,6 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
                 tp1=tp1,
                 tp2=tp2,
                 tp3=tp3,
-                tp4=tp4,
-                tp5=tp5,
                 price=close,
                 atr=atr,
             )
@@ -626,11 +620,9 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
         reasons.append(
             f"{order['why']}. The stop is {market.pretty(abs(entry - stop), info.digits)} away "
             f"({setup_card['stop_atr'] if setup_card else '?'}xATR, behind the swing), "
-            f"with a five-target ladder: TP1 {audit.get('rr_tp1')}R, "
+            f"with a three-target ladder: TP1 {round(abs(tp1 - entry) / max(abs(entry - stop), 1e-9), 2)}R, "
             f"TP2 {round(abs(tp2 - entry) / max(abs(entry - stop), 1e-9), 2)}R, "
-            f"TP3 {round(abs(tp3 - entry) / max(abs(entry - stop), 1e-9), 2)}R, "
-            f"TP4 {round(abs(tp4 - entry) / max(abs(entry - stop), 1e-9), 2)}R, "
-            f"TP5 {round(abs(tp5 - entry) / max(abs(entry - stop), 1e-9), 2)}R."
+            f"TP3 {round(abs(tp3 - entry) / max(abs(entry - stop), 1e-9), 2)}R."
         )
     else:
         reasons.append(
@@ -668,14 +660,10 @@ def analyze(symbol: str = "XAUUSD", timeframe: str = "15m", risk: str = "Medium"
             "tp1": tp1,
             "tp2": tp2,
             "tp3": tp3,
-            "tp4": tp4,
-            "tp5": tp5,
-            "rr": round(abs(tp5 - entry) / max(abs(entry - stop), 1e-9), 2),
+            "rr": round(abs(tp3 - entry) / max(abs(entry - stop), 1e-9), 2),
             "rr_tp1": round(abs(tp1 - entry) / max(abs(entry - stop), 1e-9), 2),
             "rr_tp2": round(abs(tp2 - entry) / max(abs(entry - stop), 1e-9), 2),
             "rr_tp3": round(abs(tp3 - entry) / max(abs(entry - stop), 1e-9), 2),
-            "rr_tp4": round(abs(tp4 - entry) / max(abs(entry - stop), 1e-9), 2),
-            "rr_tp5": round(abs(tp5 - entry) / max(abs(entry - stop), 1e-9), 2),
             "atr": round(atr, info.digits),
             "order_type": order["order_type"],
             "entry_zone": order["zone"],

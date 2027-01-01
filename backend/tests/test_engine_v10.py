@@ -15,11 +15,10 @@ def test_engine_v11_constants_are_set():
     assert structural.MIN_TRADE_READY_STRENGTH == 60
     assert structural.REJECT_TOUCH_ATR == 0.8
     assert structural.STOP_MAX_ATR == 2.5
-    assert 0.5 <= structural.TP1_R <= 1.0
-    assert 1.0 <= structural.TP2_R <= 1.5
-    assert 1.5 < structural.TP3_R <= 2.0
-    assert 2.0 < structural.TP4_R <= 2.5
-    assert 2.5 < structural.TP5_R <= 3.0
+    assert 0.5 < structural.TP1_R < 1.0
+    assert 1.0 < structural.TP2_R < 1.5
+    assert structural.TP3_R == 2.0
+    assert not hasattr(structural, "TP4_R") and not hasattr(structural, "TP5_R")
     assert frozenset({"5m", "15m", "30m", "1h", "4h"}) == structural.TRADE_READY_TIMEFRAMES
     assert structural.MAX_ADX == 34.0
     assert structural.MAX_HTF_STRETCH_ATR == 1.2

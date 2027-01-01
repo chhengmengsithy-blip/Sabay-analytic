@@ -6,7 +6,8 @@ variance at six samples — it is a systematically wrong card on that horizon.
 
 The rule is deliberately narrow and self-cancelling:
 
-* only closed, graded outcomes count (``tp2`` / ``tp1_sl`` / ``sl``);
+* only closed, graded outcomes count (``tp3`` / ``tp2`` / ``tp2_sl`` /
+  ``tp1_sl`` / ``sl`` / ``timed_out``); open milestones do not;
 * a lane is benched only with at least :data:`MIN_LANE_SAMPLE` outcomes,
   expectancy below :data:`BENCH_EXPECTANCY_R`, and a hit rate below
   :data:`BENCH_WIN_RATE`;
@@ -31,7 +32,7 @@ BENCH_EXPECTANCY_R = -0.10
 #: And below this hit rate it is not merely unlucky with big winners.
 BENCH_WIN_RATE = 0.40
 
-_RESULTS = {"tp2", "tp1_sl", "sl", "timed_out"}
+_RESULTS = {"tp3", "tp2", "tp2_sl", "tp1_sl", "sl", "timed_out"}
 
 
 def is_demo(row: Any) -> bool:

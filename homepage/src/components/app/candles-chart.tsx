@@ -136,8 +136,6 @@ export type ChartPosition = {
   tp1: number;
   tp2?: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   digits?: number;
   /** When the read was taken: the box starts there, not at the left edge. */
   from_ms?: number | null;
@@ -726,8 +724,6 @@ export function CandleChart({
             { n: 1, value: pos.tp1 },
             { n: 2, value: pos.tp2 },
             { n: 3, value: pos.tp3 },
-            { n: 4, value: pos.tp4 },
-            { n: 5, value: pos.tp5 },
           ]
             .filter((item): item is { n: number; value: number } => item.value != null && Number.isFinite(item.value))
             .map((item) => ({ ...item, y: yOf(item.value) }));
@@ -967,8 +963,6 @@ export function CandleChart({
               { n: 1, value: drawing.tp1 },
               { n: 2, value: drawing.tp2 },
               { n: 3, value: drawing.tp3 },
-              { n: 4, value: drawing.tp4 },
-              { n: 5, value: drawing.tp5 },
             ]
               .filter((item): item is { n: number; value: number } => isNum(item.value))
               .map((item) => ({ ...item, y: yOfPrice(item.value) }))

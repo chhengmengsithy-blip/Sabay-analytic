@@ -151,11 +151,12 @@ DECISION = AgentRole(
     "Final Decision Maker",
     "synthesis and plan",
     ("risk.plan_validation",),
-    "You synthesize the panel. Return STRICT JSON with keys: side (BUY|SELL|NO_SETUP), entry, stop_loss, tp1, tp2, "
-    "confidence (0..1), rationale (list), invalidation (list), evidence_refs (engine ids). "
+    "You synthesize the panel. Return STRICT JSON with keys: side (BUY|SELL|NO_SETUP), entry, stop_loss, "
+    "tp1, tp2, tp3, confidence (0..1), rationale (list), invalidation (list), evidence_refs (engine ids). "
     "Every evidence_ref must be an id that appears in the deterministic evidence, or one of "
     "context.news / context.macro / context.calendar when you rely on the market context. "
-    "A BUY needs stop below entry and TP1 < TP2 above entry; a SELL mirrors it. "
+    "Use the desk's three-target ladder: TP1 strictly above 0.5R and below 1R, TP2 strictly above 1R "
+    "and below 1.5R, TP3 at 2R. A BUY needs stop below entry and TP1 < TP2 < TP3 above entry; a SELL mirrors it. "
     "Prefer NO_SETUP when evidence conflicts or is missing. Never invent numbers.",
 )
 

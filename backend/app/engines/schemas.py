@@ -285,11 +285,9 @@ class TradingPlan(BaseModel):
     stop_loss: float = Field(gt=0)
     tp1: float = Field(gt=0)
     tp2: float = Field(gt=0)
-    #: Five-target ladder. TP3..TP5 are optional only so legacy two-target
-    #: payloads stay readable; every plan the desk produces fills all five.
+    #: Three-target ladder. TP3 is required by the risk validator; it is optional
+    #: on the schema only so a missing level reports a validation issue, not a crash.
     tp3: float | None = Field(default=None, gt=0)
-    tp4: float | None = Field(default=None, gt=0)
-    tp5: float | None = Field(default=None, gt=0)
     confidence: float | None = Field(default=None, ge=0, le=1)
     rationale: list[str] = Field(default_factory=list)
     invalidation: list[str] = Field(default_factory=list)

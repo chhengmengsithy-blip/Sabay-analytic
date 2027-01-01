@@ -30,7 +30,7 @@ from app.engines.learning_models import EngineLesson
 from app.models import AgentRead, Signal
 
 #: A read is finished when the market took it somewhere and the grader said where.
-CLOSED_STATES = ("tp1", "tp2", "sl", "tp1_sl", "timed_out")
+CLOSED_STATES = ("tp1", "tp2_hit", "tp2_sl", "tp2", "tp3", "sl", "tp1_sl", "timed_out")
 #: Below this, a lesson is shown but not marked validated.
 LESSON_MAX_AGE_MS = 120 * 24 * 3600 * 1000
 MIN_VALIDATED = 8
@@ -72,7 +72,7 @@ def stats(rows: list[Signal]) -> dict[str, Any]:
     # Win/loss is defined on realised R: a win is r_multiple > 0. "Reached TP1 or
     # better" is reported separately because tp1_sl closed positive after a partial,
     # not as a TP1 hit, and timed_out at market is not a target hit at all.
-    hits = sum(1 for row in rows if row.state in ("tp1", "tp2", "tp1_sl"))
+    hits = sum(1 for row in rows if row.state in ("tp1", "tp2_hit", "tp2_sl", "tp2", "tp3", "tp1_sl"))
     wins = sum(1 for row in rows if float(row.r_multiple or 0.0) > 0)
     rs = [float(row.r_multiple or 0.0) for row in rows]
     gross_profit = sum(r for r in rs if r > 0)

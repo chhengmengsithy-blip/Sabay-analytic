@@ -322,8 +322,6 @@ export function SignalBrief({
               <KV label="TP 1" value={fmtPrice(d.tp1, digits)} tone={BULL} nowrap />
               <KV label="TP 2" value={fmtPrice(d.tp2, digits)} tone={BULL} nowrap />
               {d.tp3 != null ? <KV label="TP 3" value={fmtPrice(d.tp3, digits)} tone={BULL} nowrap /> : null}
-              {d.tp4 != null ? <KV label="TP 4" value={fmtPrice(d.tp4, digits)} tone={BULL} nowrap /> : null}
-              {d.tp5 != null ? <KV label="TP 5" value={fmtPrice(d.tp5, digits)} tone={BULL} nowrap /> : null}
             </div>
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               <KV

@@ -44,13 +44,9 @@ type Levels = {
   tp1: number;
   tp2: number;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr_tp1: number | null;
   rr_tp2: number | null;
   rr_tp3?: number | null;
-  rr_tp4?: number | null;
-  rr_tp5?: number | null;
   source?: string;
   factors?: { met: number; total: number };
   reasoning?: string;
@@ -242,8 +238,6 @@ function PriceLadder({ signal }: { signal: Levels }) {
     { key: "tp1", label: "TP 1", value: signal.tp1 },
     { key: "tp2", label: "TP 2", value: signal.tp2 },
     { key: "tp3", label: "TP 3", value: signal.tp3 },
-    { key: "tp4", label: "TP 4", value: signal.tp4 },
-    { key: "tp5", label: "TP 5", value: signal.tp5 },
   ].filter((item): item is { key: string; label: string; value: number } => typeof item.value === "number" && Number.isFinite(item.value));
   const values = [signal.stop, signal.entry, ...targets.map((item) => item.value)].filter((value) => Number.isFinite(value));
   if (values.length < 4) return null;
@@ -424,8 +418,6 @@ export function VerdictCard({
   const tp1Pct = tpPct(signal?.tp1);
   const tp2Pct = tpPct(signal?.tp2);
   const tp3Pct = tpPct(signal?.tp3);
-  const tp4Pct = tpPct(signal?.tp4);
-  const tp5Pct = tpPct(signal?.tp5);
   const strengthPct = signal && typeof signal.strength === "number" ? Math.round(signal.strength * 100) : null;
 
   return (
@@ -560,8 +552,6 @@ export function VerdictCard({
                     ["TP 1", signal.rr_tp1],
                     ["TP 2", signal.rr_tp2],
                     ["TP 3", signal.rr_tp3],
-                    ["TP 4", signal.rr_tp4],
-                    ["TP 5", signal.rr_tp5],
                   ] as const)
                     .filter(([, rr]) => rr != null)
                     .map(([label, rr]) => (
@@ -643,24 +633,6 @@ export function VerdictCard({
                     note={`${tp3Pct !== null ? `+${tp3Pct.toFixed(2)}%` : ""}${signal.rr_tp3 != null ? ` · 1:${signal.rr_tp3}` : ""}`}
                   />
                 ) : null}
-                {signal.tp4 != null ? (
-                  <LevelCell
-                    label="TP 4"
-                    value={signal.tp4}
-                    tone={"color-mix(in srgb, var(--bull) 52%, var(--d3-text))"}
-                    digits={digits}
-                    note={`${tp4Pct !== null ? `+${tp4Pct.toFixed(2)}%` : ""}${signal.rr_tp4 != null ? ` · 1:${signal.rr_tp4}` : ""}`}
-                  />
-                ) : null}
-                {signal.tp5 != null ? (
-                  <LevelCell
-                    label="TP 5"
-                    value={signal.tp5}
-                    tone="var(--bull)"
-                    digits={digits}
-                    note={`${tp5Pct !== null ? `+${tp5Pct.toFixed(2)}%` : ""}${signal.rr_tp5 != null ? ` · 1:${signal.rr_tp5}` : ""}`}
-                  />
-                ) : null}
               </div>
 
               {/* ── the caveats, each said once ── */}
@@ -706,7 +678,7 @@ export function VerdictCard({
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--d3-text-3)]">
                 <span>
-                  R:R 1:{signal.rr_tp1 ?? "—"} / 1:{signal.rr_tp2 ?? "—"} / 1:{signal.rr_tp3 ?? "—"} / 1:{signal.rr_tp4 ?? "—"} / 1:{signal.rr_tp5 ?? "—"}
+                  R:R 1:{signal.rr_tp1 ?? "—"} / 1:{signal.rr_tp2 ?? "—"} / 1:{signal.rr_tp3 ?? "—"}
                 </span>
                 {signal.engine_label || signal.engine ? (
                   <span title={[signal.engine, signal.engine_version].filter(Boolean).join(" · ")}>

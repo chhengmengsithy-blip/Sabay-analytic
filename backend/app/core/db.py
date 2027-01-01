@@ -137,16 +137,10 @@ _ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
     # settled. Nullable: historical rows stay unknown rather than being invented.
     ("signals", "mfe_r", "FLOAT"),
     ("signals", "mae_r", "FLOAT"),
-    # Five-target ladder (TP3-TP5); legacy rows stay NULL and are derived on read.
+    # Three-target ladder (TP3 is the 2R final target); legacy rows stay NULL and are derived on read.
     ("cards", "tp3", "FLOAT"),
-    ("cards", "tp4", "FLOAT"),
-    ("cards", "tp5", "FLOAT"),
     ("trades", "tp3", "FLOAT"),
-    ("trades", "tp4", "FLOAT"),
-    ("trades", "tp5", "FLOAT"),
     ("agent_reads", "tp3", "FLOAT"),
-    ("agent_reads", "tp4", "FLOAT"),
-    ("agent_reads", "tp5", "FLOAT"),
     # Added with per-milestone results: which outcome was already announced.
     ("signals", "result_state", "VARCHAR(16)"),
     # Added with the profile page: the account logo is a preset id, not a URL.
@@ -190,6 +184,10 @@ def _add_missing_columns() -> None:
             if is_pg and ddl.upper() == "INTEGER":
                 ddl = "BIGINT"
             conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+        if is_pg:
+            # Chart Analyzer provenance uses chart_analyzer_image/live (21 chars);
+            # the original VARCHAR(16) was too narrow for Postgres.
+            conn.execute(text("ALTER TABLE signals ALTER COLUMN source TYPE VARCHAR(32)"))
         # Seeded history has no card and no user: mark it so it can be excluded.
         conn.execute(
             text(

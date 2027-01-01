@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.services import engine, market
 
 
@@ -32,9 +34,14 @@ def test_levels_are_internally_consistent():
             candle_ts=1_700_000_000_000 + candle * 900_000,
         )
         if card.direction == "BUY":
-            assert card.stop < card.entry < card.tp1 < card.tp2 < card.tp3 < card.tp4 < card.tp5
+            assert card.stop < card.entry < card.tp1 < card.tp2 < card.tp3
         else:
-            assert card.tp5 < card.tp4 < card.tp3 < card.tp2 < card.tp1 < card.entry < card.stop
+            assert card.tp3 < card.tp2 < card.tp1 < card.entry < card.stop
+        risk = abs(card.entry - card.stop)
+        assert 0.5 < abs(card.tp1 - card.entry) / risk < 1.0
+        assert 1.0 < abs(card.tp2 - card.entry) / risk < 1.5
+        assert abs(abs(card.tp3 - card.entry) / risk - 2.0) <= 0.02
+        assert not hasattr(card, "tp4") and not hasattr(card, "tp5")
         assert card.factors_met <= card.factors_total
         # a refused card is refused for one reason only
         assert (card.kind == "REFUSED") == card.refused
@@ -130,7 +137,7 @@ def test_gold_stop_clears_the_noise_and_targets_stay_in_order():
         assert abs(card.entry - card.stop) >= atr * 1.8 * 0.98
         # targets scale with the stop, so the runner still clears the floor
         assert card.rr >= engine.cfg.min_rr
-        assert abs(card.tp5 - card.entry) > abs(card.entry - card.stop)
+        assert abs(card.tp3 - card.entry) == pytest.approx(2.0 * abs(card.entry - card.stop), rel=0.02)
 
 
 def test_a_structure_level_is_only_honoured_beyond_the_noise():

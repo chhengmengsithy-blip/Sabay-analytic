@@ -35,25 +35,27 @@ def plan(**overrides) -> TradingPlan:
         "side": "BUY",
         "entry": 2400.0,
         "stop_loss": 2390.0,
-        "tp1": 2420.0,
-        "tp2": 2440.0,
+        "tp1": 2406.0,
+        "tp2": 2411.0,
+        "tp3": 2420.0,
     }
     payload.update(overrides)
     return TradingPlan(**payload)
 
 
-def test_valid_buy_plan_with_two_targets() -> None:
+def test_valid_buy_plan_with_three_targets() -> None:
     result = validate_trading_plan(plan(), atr_value=8.0)
     assert result.valid is True
     assert result.status == "success"
-    assert result.metrics["rr_tp1"] == 2.0
-    assert result.metrics["rr_tp2"] == 4.0
-    assert result.metrics["break_even_win_rate"] == round(1 / 3, 4)
+    assert result.metrics["rr_tp1"] == 0.6
+    assert result.metrics["rr_tp2"] == 1.1
+    assert result.metrics["rr_tp3"] == 2.0
+    assert result.metrics["break_even_win_rate"] == round(1 / 1.6, 4)
 
 
 def test_valid_sell_plan() -> None:
     result = validate_trading_plan(
-        plan(side="SELL", entry=2400.0, stop_loss=2410.0, tp1=2380.0, tp2=2360.0), atr_value=8.0
+        plan(side="SELL", entry=2400.0, stop_loss=2410.0, tp1=2394.0, tp2=2389.0, tp3=2380.0), atr_value=8.0
     )
     assert result.valid is True
 
@@ -71,13 +73,13 @@ def pytest_raises_validation():
 
 
 def test_duplicate_targets_are_rejected() -> None:
-    result = validate_trading_plan(plan(tp1=2420.0, tp2=2420.0))
+    result = validate_trading_plan(plan(tp1=2406.0, tp2=2406.0))
     assert result.valid is False
     assert any(issue.code == "duplicate_targets" for issue in result.issues)
 
 
 def test_incorrect_target_order_is_rejected() -> None:
-    result = validate_trading_plan(plan(tp1=2440.0, tp2=2420.0))
+    result = validate_trading_plan(plan(tp1=2411.0, tp2=2406.0))
     assert result.valid is False
     assert any(issue.code == "target_order" for issue in result.issues)
 
@@ -88,10 +90,11 @@ def test_stop_on_wrong_side_is_rejected() -> None:
     assert any(issue.code == "invalid_stop" for issue in result.issues)
 
 
-def test_reward_risk_floor_is_enforced() -> None:
-    result = validate_trading_plan(plan(tp1=2410.0, tp2=2415.0))
+def test_three_target_bands_are_enforced() -> None:
+    result = validate_trading_plan(plan(tp1=2405.0, tp2=2415.0))
     assert result.valid is False
-    assert any(issue.code == "reward_risk_below_floor" for issue in result.issues)
+    assert any(issue.code == "tp1_out_of_band" for issue in result.issues)
+    assert any(issue.code == "tp2_out_of_band" for issue in result.issues)
 
 
 def test_spread_validation() -> None:
@@ -146,7 +149,7 @@ def test_risk_engine_runs_and_reports_no_execution() -> None:
     assert valid.results["valid"] is True
     assert "never places orders" in valid.results["execution"]
 
-    invalid = engine.run(market, options={"plan": plan(tp1=2401.0, tp2=2402.0).model_dump()})
+    invalid = engine.run(market, options={"plan": plan(tp1=2401.0, tp2=2402.0, tp3=2403.0).model_dump()})
     assert invalid.results["valid"] is False
     assert invalid.results["issues"]
 

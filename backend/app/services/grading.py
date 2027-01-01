@@ -4,14 +4,16 @@ The rules are deliberately unflattering, because a track record is only worth
 reading if it is hard to flatter:
 
 * An entry that never filled is **not** a result. It is listed, never counted.
-* A trade that timed out without touching stop or target is not a result either.
+* A filled trade that reaches the horizon is marked to market and counted as
+  ``timed_out``; an unfilled plan remains outside the result set.
 * When one bar touches both the stop and a target, the **stop** wins.
-* TP1 is a scale-out: half the position is banked there and the stop moves to
-  entry, so a runner stopped after TP1 still books the TP1 half (``tp1_sl``).
-  The full target (TP2) books both halves.
+* The current ladder scales out in thirds: TP1 banks one third and moves the stop
+  to entry, TP2 banks the next third and leaves a runner to TP3. A runner stopped
+  after TP1 books ``tp1_sl``; after TP2 it books ``tp2_sl``. Legacy two-target
+  rows bank half at TP1 and grade the runner to TP2.
 * Anything we cannot decide from price data is reported *beside* the rate, never
   inside it, in either direction.
-* Older signals recorded without a TP2 keep the single-target rule.
+* Older signals recorded without TP2/TP3 keep their legacy single/two-target rule.
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ log = logging.getLogger("spt.grading")
 HORIZON_MS = 24 * 60 * 60 * 1000  # legacy default; every timeframe uses horizon_ms()
 #: Bars a trade may stay open before it is marked to market and closed.
 HORIZON_BARS = 30
-RESULT_STATES = ("tp2", "tp1_sl", "sl", "timed_out")
+RESULT_STATES = ("tp3", "tp2", "tp2_sl", "tp1_sl", "sl", "timed_out")
 #: Signal kinds that are market orders (filled at the publication quote).
 MARKET_KINDS = {"TRADE_NOW", "SIGNAL", "BUY", "SELL"}
 
@@ -128,6 +130,7 @@ def grade_signal(
     spread: float | None = None,
     slippage: float | None = None,
     target2: float | None = None,
+    target3: float | None = None,
 ) -> dict[str, Any]:
     """Replay one signal against price and decide what happened. Pure function.
 
@@ -142,10 +145,10 @@ def grade_signal(
       closed at the last close (``timed_out``) and ARE counted in results.
     * A bar touching both stop and target is a stop (conservative).
     * Friction (spread + slippage in R) is subtracted from every filled result.
-    * When a runner target (TP2) is supplied, the desk's measured scale-out policy
-      applies: close half at TP1 (``signal.target``), move the stop to entry, and
-      run the remainder to TP2. Measured on the real replay series this lifts
-      expectancy from +0.59R to +0.69R per trade without changing win rate.
+    * A three-target signal (``target2`` TP2 + ``target3`` TP3) banks one third at
+      each level, moves the stop to entry after TP1, and keeps the final third to
+      TP3. A legacy two-target signal (only ``target2``) keeps the original
+      half-at-TP1 / runner-to-TP2 scale-out.
     """
     now = at_ms if at_ms is not None else now_ms()
     horizon = horizon_ms(signal.timeframe)
@@ -170,43 +173,54 @@ def grade_signal(
     # 1) fill
     filled = False
     fill_index: int | None = None
+    eval_start: int | None = None
     if mode == "MARKET":
         for index, bar in enumerate(bars):
             if int(bar["t"]) + step > signal.opened_at:
                 filled = True
                 fill_index = index
+                # A spanning bar contains pre-publication action. Fill at the
+                # publication quote, but grade exits from the next clean bar on.
+                eval_start = index if int(bar["t"]) >= signal.opened_at else index + 1
                 break
         if not filled:
             state = "not_filled" if now >= signal.opened_at + horizon else "pending"
             return {"state": state, "filled": False, "closed_at": None, "r_multiple": None}
     else:
-        fill_deadline = signal.opened_at + min(horizon, cfg.plan_ttl_minutes * 60_000)
+        plan_ttl = market.plan_ttl_ms(signal.timeframe, cfg.plan_ttl_minutes)
+        fill_deadline = signal.opened_at + min(horizon, plan_ttl)
         for index, bar in enumerate(bars):
+            # A limit cannot fill on the pre-publication part of a spanning bar.
+            if int(bar["t"]) < signal.opened_at:
+                continue
             if int(bar["t"]) > fill_deadline:
                 break
             touched = (float(bar["l"]) <= entry) if buy else (float(bar["h"]) >= entry)
             if touched:
                 filled = True
                 fill_index = index
+                eval_start = index
                 break
         if not filled:
-            state = "not_filled" if now >= signal.opened_at + min(horizon, cfg.plan_ttl_minutes * 60_000) else "pending"
+            state = "not_filled" if now >= signal.opened_at + min(horizon, plan_ttl) else "pending"
             return {"state": state, "filled": False, "closed_at": None, "r_multiple": None}
 
-    assert fill_index is not None
-    fill_at = int(bars[fill_index]["t"])
+    assert fill_index is not None and eval_start is not None
+    fill_at = max(int(bars[fill_index]["t"]), int(signal.opened_at))
     risk = abs(entry - stop)
     runner = _runner_target(entry, stop, target, target2, buy)
+    tp3 = _runner_target(entry, stop, runner, target3, buy) if runner is not None and target3 is not None else None
     tp1 = entry + (target - entry) * 0.5
     tp1_r = abs(tp1 - entry) / risk if risk else 0.0
     target_r = abs(target - entry) / risk if risk else 0.0
     first_r = abs(target - entry) / risk if risk else 0.0
     runner_r = abs(runner - entry) / risk if (runner is not None and risk) else 0.0
+    tp3_r = abs(tp3 - entry) / risk if (tp3 is not None and risk) else 0.0
 
     def excursions(upto_index: int) -> tuple[float | None, float | None]:
-        if not risk:
+        if not risk or upto_index < eval_start:
             return None, None
-        window = bars[fill_index : max(fill_index + 1, upto_index + 1)]
+        window = bars[eval_start : max(eval_start + 1, upto_index + 1)]
         if not window:
             return None, None
         if buy:
@@ -232,10 +246,65 @@ def grade_signal(
             "mae_r": mae,
         }
 
-    # 2a) scale-out policy: half at TP1, stop to entry, runner to TP2
+    # 2a) three-target scale-out: one third at TP1, one third at TP2, one third to TP3
+    if runner is not None and tp3 is not None:
+        stage = 0
+        p1 = p2 = 1.0 / 3.0
+        for index in range(eval_start, len(bars)):
+            bar = bars[index]
+            high, low = float(bar["h"]), float(bar["l"])
+            if stage == 0:
+                stop_hit = (low <= stop) if buy else (high >= stop)
+                tp1_hit = (high >= target) if buy else (low <= target)
+                if stop_hit:
+                    return book(-1.0, "sl", int(bar["t"]), index)
+                if tp1_hit:
+                    stage = 1
+                    if (low <= entry) if buy else (high >= entry):
+                        return book(target_r * p1, "tp1_sl", int(bar["t"]), index)
+            elif stage == 1:
+                stop_hit = (low <= entry) if buy else (high >= entry)
+                tp2_hit = (high >= runner) if buy else (low <= runner)
+                if stop_hit:
+                    return book(target_r * p1, "tp1_sl", int(bar["t"]), index)
+                if tp2_hit:
+                    stage = 2
+                    if (low <= entry) if buy else (high >= entry):
+                        return book(target_r * p1 + runner_r * p2, "tp2_sl", int(bar["t"]), index)
+            else:
+                stop_hit = (low <= entry) if buy else (high >= entry)
+                tp3_hit = (high >= tp3) if buy else (low <= tp3)
+                if stop_hit:
+                    return book(target_r * p1 + runner_r * p2, "tp2_sl", int(bar["t"]), index)
+                if tp3_hit:
+                    return book(target_r * p1 + runner_r * p2 + tp3_r / 3.0, "tp3", int(bar["t"]), index)
+        if now >= signal.opened_at + horizon:
+            last = bars[-1]
+            mark = float(last["c"])
+            mark_r = ((mark - entry) if buy else (entry - mark)) / risk if risk else 0.0
+            if stage == 0:
+                gross = mark_r
+            elif stage == 1:
+                gross = target_r * p1 + max(0.0, mark_r) * (1.0 - p1)
+            else:
+                gross = target_r * p1 + runner_r * p2 + max(0.0, mark_r) / 3.0
+            result = book(gross, "timed_out", window_end, len(bars) - 1)
+            result["exit_price"] = round(mark, 6)
+            return result
+        return {
+            "state": "open" if stage == 0 else "tp1" if stage == 1 else "tp2_hit",
+            "filled": True,
+            "closed_at": None,
+            "r_multiple": None,
+            "order_type": mode,
+            "filled_at": fill_at,
+            "targets": {"tp1": target, "tp2": runner, "tp3": tp3},
+        }
+
+    # 2b) legacy two-target scale-out: half at TP1, stop to entry, runner to TP2
     if runner is not None:
         partial = False
-        for index in range(fill_index, len(bars)):
+        for index in range(eval_start, len(bars)):
             bar = bars[index]
             high, low = float(bar["h"]), float(bar["l"])
             was_partial = partial
@@ -278,12 +347,13 @@ def grade_signal(
             "closed_at": None,
             "r_multiple": None,
             "order_type": mode,
+            "filled_at": fill_at,
             "runner_target": runner,
         }
 
-    # 2b) legacy single-target policy (kept for signals recorded without TP2)
+    # 2c) legacy single-target policy (kept for signals recorded without TP2)
     hit_tp1 = False
-    for index in range(fill_index, len(bars)):
+    for index in range(eval_start, len(bars)):
         bar = bars[index]
         stop_hit = (float(bar["l"]) <= stop) if buy else (float(bar["h"]) >= stop)
         target_hit = (float(bar["h"]) >= target) if buy else (float(bar["l"]) <= target)
@@ -316,6 +386,7 @@ def grade_signal(
         "closed_at": None,
         "r_multiple": None,
         "order_type": mode,
+        "filled_at": fill_at,
     }
 
 
@@ -336,10 +407,11 @@ def _runner_target(
 
 
 def _signal_tp2(signal: Signal) -> float | None:
-    """Runner target recorded with the signal: TP5, falling back through the ladder.
+    """Second/runner target recorded in ``why_json``.
 
-    Legacy rows stored only why_json.tp2; new rows store tp1..tp5 and grade the
-    runner to the final target (TP5).
+    Current rows store TP2 separately and TP3 as the final target. A few legacy
+    or final-only rows only carry ``tp3``; use that as the runner level when no
+    explicit TP2 exists so those rows still grade under the two-target policy.
     """
     try:
         meta = json.loads(signal.why_json or "{}")
@@ -347,7 +419,7 @@ def _signal_tp2(signal: Signal) -> float | None:
         return None
     if not isinstance(meta, dict):
         return None
-    for key in ("tp5", "tp4", "tp3", "tp2"):
+    for key in ("tp2", "tp3"):
         value = meta.get(key)
         if value is None or isinstance(value, bool):
             continue
@@ -360,13 +432,36 @@ def _signal_tp2(signal: Signal) -> float | None:
     return None
 
 
+def _signal_tp3(signal: Signal) -> float | None:
+    """TP3 final target recorded in why_json, when present."""
+    try:
+        meta = json.loads(signal.why_json or "{}")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(meta, dict):
+        return None
+    value = meta.get("tp3")
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
 def persist_grade(db: DBSession, signal: Signal, at_ms: int | None = None) -> Signal:
-    outcome = grade_signal(signal, at_ms, target2=_signal_tp2(signal))
+    outcome = grade_signal(
+        signal, at_ms, target2=_signal_tp2(signal), target3=_signal_tp3(signal)
+    )
     signal.filled = bool(outcome["filled"])
     signal.state = str(outcome["state"])
     signal.closed_at = outcome["closed_at"]
     signal.r_multiple = outcome["r_multiple"]
-    if signal.state in ("tp2", "tp1", "tp1_sl", "sl", "timed_out"):
+    # Only terminal graded states become learning outcomes. ``tp1`` and
+    # ``tp2_hit`` are open milestones: recording them here would freeze the
+    # investigation at a partial and prevent the final result from replacing it.
+    if signal.state in RESULT_STATES:
         try:
             from app.engines import learning
 
@@ -383,11 +478,20 @@ def persist_grade(db: DBSession, signal: Signal, at_ms: int | None = None) -> Si
 
 
 def sweep_signals(db: DBSession, user_id: str | None = None) -> int:
-    stmt = select(Signal).where(Signal.state.in_(("not_filled", "pending", "open", "tp1")))
+    stmt = select(Signal).where(Signal.state.in_(("not_filled", "pending", "open", "tp1", "tp2_hit")))
     if user_id:
         stmt = stmt.where(Signal.user_id == user_id)
     changed = 0
+    now = now_ms()
     for signal in db.scalars(stmt).all():
+        if signal.state == "not_filled":
+            ttl = min(
+                horizon_ms(signal.timeframe),
+                market.plan_ttl_ms(signal.timeframe, cfg.plan_ttl_minutes),
+            )
+            if now >= int(signal.opened_at or 0) + ttl:
+                # Terminal unfilled plan: do not re-fetch its bars on every sweep.
+                continue
         before = signal.state
         persist_grade(db, signal)
         if signal.state != before:
@@ -506,12 +610,11 @@ def track_record(db: DBSession, window: str = "all", symbol: str | None = None) 
 
     filled_rows = [s for s in rows if s.filled]
     results = [s for s in filled_rows if s.state in RESULT_STATES]
-    # A win is a positive result, not a full target. ``tp1_sl`` books +0.5R (the
-    # grader's partial win) and was being counted as a loss, which understated the
-    # desk's hit rate by 25 points on the live record (39% vs 64%).
+    # A win is a positive result, not a full target. ``tp1_sl`` / ``tp2_sl`` book
+    # the banked partials; only a negative realized R is a loss.
     wins = [s for s in results if (s.r_multiple or 0) > 0]
     losses = [s for s in results if (s.r_multiple or 0) <= 0]
-    full_targets = [s for s in results if s.state == "tp2"]
+    full_targets = [s for s in results if s.state in {"tp2", "tp3"}]
     undecidable = [s for s in filled_rows if s.state == "undecidable"]
     unfilled = [s for s in rows if s.state == "not_filled"]
     timed_out = [s for s in filled_rows if s.state == "timed_out"]
@@ -523,11 +626,13 @@ def track_record(db: DBSession, window: str = "all", symbol: str | None = None) 
     gross_loss = abs(sum(s.r_multiple or 0 for s in losses))
     profit_factor = round(gross_win / gross_loss, 2) if gross_loss else None
 
-    rr_reference = 1.35
+    # The advertised planning floor is 1:1.35 (``settings.min_rr``); keep the
+    # break-even reference tied to that contract instead of a stale 2.0 constant.
+    rr_reference = float(getattr(cfg, "min_rr", 1.35) or 1.35)
     avg_win = round(sum(s.r_multiple or 0 for s in wins) / len(wins), 2) if wins else 0.0
     avg_loss = round(abs(sum(s.r_multiple or 0 for s in losses) / len(losses)), 2) if losses else 0.0
     # The real break-even uses this record's own average win and loss, which is
-    # stricter than quoting the nominal 1:1.35 the cards advertise.
+    # stricter than quoting the nominal planning floor when the sample differs.
     actual_needed = round(avg_loss / (avg_win + avg_loss) * 100, 1) if (avg_win + avg_loss) else 0.0
 
     # The curve behind the three headline numbers, and where the R came from.
@@ -551,7 +656,7 @@ def track_record(db: DBSession, window: str = "all", symbol: str | None = None) 
         # How many live published trades this scope has, and how many are still
         # running (filled, not yet in a result state).
         "published": len(rows),
-        "open": len([s for s in filled_rows if s.state in ("open", "tp1")]),
+        "open": len([s for s in filled_rows if s.state in ("open", "tp1", "tp2_hit")]),
         "closed_results": n,
         "wins": len(wins),
         "losses": len(losses),
@@ -578,7 +683,7 @@ def track_record(db: DBSession, window: str = "all", symbol: str | None = None) 
         "undecidable": len(undecidable),
         "unfilled": len(unfilled),
         "timed_out": len(timed_out),
-        "pending": len([s for s in rows if s.state in ("open", "tp1", "pending") and not s.filled]),
+        "pending": len([s for s in rows if s.state in ("open", "tp1", "tp2_hit", "pending") and not s.filled]),
         # Per (timeframe, playbook): where the desk actually earns or loses. This is
         # what benches a lane, so it is reported rather than left implicit.
         # Published signals only: the demo fixture is shown beside the record, never

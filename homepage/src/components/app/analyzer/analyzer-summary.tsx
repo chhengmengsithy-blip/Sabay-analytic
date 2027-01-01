@@ -21,13 +21,9 @@ export type SummarySignal = {
   tp1: number | null;
   tp2: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr_tp1?: number | null;
   rr_tp2?: number | null;
   rr_tp3?: number | null;
-  rr_tp4?: number | null;
-  rr_tp5?: number | null;
   trade_ready?: boolean | null;
   order_type?: "MARKET" | "LIMIT" | null;
   tier_label?: string | null;
@@ -121,8 +117,6 @@ export function AnalyzerSummary({
     { label: "TP 1", value: signal.tp1, note: rr(signal.rr_tp1), tone: "target" },
     { label: "TP 2", value: signal.tp2, note: rr(signal.rr_tp2), tone: "target" },
     { label: "TP 3", value: signal.tp3, note: rr(signal.rr_tp3), tone: "target" },
-    { label: "TP 4", value: signal.tp4, note: rr(signal.rr_tp4), tone: "target" },
-    { label: "TP 5", value: signal.tp5, note: rr(signal.rr_tp5), tone: "target" },
   ];
 
   const sideColor = isBuy ? "var(--d3-jade)" : "var(--d3-coral)";

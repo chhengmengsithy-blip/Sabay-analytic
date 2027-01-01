@@ -148,16 +148,24 @@ def test_the_audit_catches_targets_in_the_wrong_order():
 
 def test_the_audit_enforces_the_reward_risk_floor():
     audit = engine_checks.audit_levels(
-        direction="BUY", entry=2400.0, stop=2390.0, tp1=2405.0, tp2=2410.0, price=2400.0, atr=8.0
+        direction="BUY", entry=2400.0, stop=2390.0, tp1=2405.0, tp2=2410.0, tp3=2420.0, price=2400.0, atr=8.0
     )
     assert audit["ok"] is False
-    assert "reward:risk floor" in audit["failed"]
+    assert "three-target R-band ladder" in audit["failed"]
     assert audit["rr_tp1"] == 0.5
+
+
+def test_the_audit_allows_a_limit_up_to_the_max_reach():
+    audit = engine_checks.audit_levels(
+        direction="BUY", entry=2390.4, stop=2380.0, tp1=2399.76, tp2=2403.92, tp3=2411.2,
+        price=2400.0, atr=8.0,
+    )
+    assert audit["ok"] is True, audit["failed"]
 
 
 def test_the_audit_refuses_an_entry_the_market_never_reaches():
     audit = engine_checks.audit_levels(
-        direction="BUY", entry=2380.0, stop=2360.0, tp1=2420.0, tp2=2450.0, price=2400.0, atr=8.0
+        direction="BUY", entry=2380.0, stop=2360.0, tp1=2412.0, tp2=2426.0, tp3=2440.0, price=2400.0, atr=8.0
     )
     assert audit["ok"] is False
     assert "entry is reachable" in audit["failed"]
@@ -165,11 +173,11 @@ def test_the_audit_refuses_an_entry_the_market_never_reaches():
 
 def test_a_sane_long_passes_every_check():
     audit = engine_checks.audit_levels(
-        direction="BUY", entry=2400.0, stop=2388.0, tp1=2418.0, tp2=2432.0, price=2400.5, atr=8.0
+        direction="BUY", entry=2400.0, stop=2388.0, tp1=2410.0, tp2=2416.0, tp3=2424.0, price=2400.5, atr=8.0
     )
     assert audit["ok"] is True
     assert audit["failed"] == []
-    assert audit["rr_tp1"] == 1.5
+    assert audit["rr_tp1"] == round(10 / 12, 2)
 
 
 # ----------------------------------------------------------------- the checklist
@@ -330,8 +338,9 @@ def test_a_stale_read_still_carries_audited_levels(monkeypatch, pinned):
     assert read["audit"]["ok"] is True, read["audit"]["failed"]
     risk = abs(decision["entry"] - decision["stop"])
     assert risk > 0
-    assert 0.5 <= abs(decision["tp1"] - decision["entry"]) / risk <= 1.0
-    assert 2.5 < abs(decision["tp5"] - decision["entry"]) / risk <= 3.0
+    assert 0.5 < abs(decision["tp1"] - decision["entry"]) / risk < 1.0
+    assert 1.0 < abs(decision["tp2"] - decision["entry"]) / risk < 1.5
+    assert abs(abs(decision["tp3"] - decision["entry"]) / risk - 2.0) <= 0.02
     assert decision["order_type"] in {"MARKET", "LIMIT"}
 
 

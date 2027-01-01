@@ -65,8 +65,6 @@ def format_signal(signal: Signal, card: Card | None = None) -> str:
         tp1,
         card.tp2 if card else why.get("tp2"),
         getattr(card, "tp3", None) if card else why.get("tp3"),
-        getattr(card, "tp4", None) if card else why.get("tp4"),
-        getattr(card, "tp5", None) if card else why.get("tp5"),
     ]
     lines = [
         f"SABAY | {signal.direction} {signal.symbol} {signal.timeframe}",

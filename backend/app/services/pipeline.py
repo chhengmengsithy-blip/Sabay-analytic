@@ -57,8 +57,6 @@ def _risk_verdict(
             tp1=float(card.tp1),
             tp2=float(card.tp2),
             tp3=getattr(card, "tp3", None),
-            tp4=getattr(card, "tp4", None),
-            tp5=getattr(card, "tp5", None),
         )
         result = validate_trading_plan(
             plan,
@@ -201,8 +199,6 @@ def evaluate_card(
                 tp1=float(card.tp1),
                 tp2=float(card.tp2),
                 tp3=getattr(card, "tp3", None),
-                tp4=getattr(card, "tp4", None),
-                tp5=getattr(card, "tp5", None),
                 price=close_price,
                 atr=float(getattr(card, "atr", 0.0) or 0.0),
             )

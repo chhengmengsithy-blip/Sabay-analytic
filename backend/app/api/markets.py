@@ -276,8 +276,6 @@ def market_plan(
             "tp1": decision.get("tp1"),
             "tp2": decision.get("tp2"),
             "tp3": decision.get("tp3"),
-            "tp4": decision.get("tp4"),
-            "tp5": decision.get("tp5"),
             "rr": decision.get("rr"),
             "tier": decision.get("tier"),
             "tier_label": decision.get("tier_label"),
@@ -326,8 +324,6 @@ def gold_focus():
             "tp1": None,
             "tp2": None,
             "tp3": None,
-            "tp4": None,
-            "tp5": None,
             "rr": None,
             "trigger": None,
             "warnings": [],
@@ -376,8 +372,6 @@ def gold_focus():
                     "tp1": card.get("tp1"),
                     "tp2": card.get("tp2"),
                     "tp3": card.get("tp3"),
-                    "tp4": card.get("tp4"),
-                    "tp5": card.get("tp5"),
                     "rr": card.get("rr"),
                     "trigger": card.get("trigger"),
                     "warnings": list(card.get("warnings") or [])[:3],
@@ -763,7 +757,7 @@ def read(
     stop = round(entry - stop_dist if direction == "BUY" else entry + stop_dist, info.digits)
     from app.engines.targets import TP_R, ladder_prices
 
-    tp1, tp2, tp3, tp4, tp5 = (
+    tp1, tp2, tp3 = (
         round(value, info.digits) for value in ladder_prices(direction, entry, stop_dist, TP_R)
     )
 
@@ -782,7 +776,7 @@ def read(
     read_text = (
         f"{info.label} is {'above' if bullish else 'below'} its 50-EMA on {tf}; RSI {rsi:.0f} and ATR "
         f"{atr:.{info.digits}f}. A {direction} at {entry} risks {stop_dist:.{info.digits}f} to the stop, "
-        f"with targets TP1 {tp1}, TP2 {tp2}, TP3 {tp3}, TP4 {tp4} and TP5 {tp5}. "
+        f"with targets TP1 {tp1}, TP2 {tp2} and TP3 {tp3}. "
         f"{met}/{len(factors)} rules agree."
     )
 
@@ -798,9 +792,7 @@ def read(
             "tp1": tp1,
             "tp2": tp2,
             "tp3": tp3,
-            "tp4": tp4,
-            "tp5": tp5,
-            "rr": round(abs(tp5 - entry) / max(stop_dist, 1e-9), 2),
+            "rr": round(abs(tp3 - entry) / max(stop_dist, 1e-9), 2),
             "factors": factors,
             "factors_met": met,
             "factors_total": len(factors),

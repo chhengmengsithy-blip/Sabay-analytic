@@ -2,7 +2,7 @@
 
 Scope discipline:
 * snapshots preserve exactly what was known when the signal was published;
-* outcomes are recorded explicitly (TP1, TP2, SL, CANCELLED, EXPIRED, INVALIDATED);
+* outcomes are recorded explicitly (TP1, TP2, TP3, SL, CANCELLED, EXPIRED, INVALIDATED);
 * investigations are deterministic and evidence-based;
 * lessons are curated, never applied automatically to live rules;
 * nothing here updates model weights or triggers fine-tuning.
@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.engines.learning_models import EngineLesson, EngineReview, EngineSignal
 from app.engines.llm.validation import SignalProposal
 
-OUTCOMES = ("TP1", "TP2", "SL", "CANCELLED", "EXPIRED", "INVALIDATED")
+OUTCOMES = ("TP1", "TP2", "TP3", "SL", "CANCELLED", "EXPIRED", "INVALIDATED")
 CATEGORIES = ("trade_memory", "market_memory", "strategy_memory", "mistake_memory", "knowledge_memory")
 CATEGORY_LABELS = {
     "trade_memory": "Trade Memory",
@@ -378,7 +378,12 @@ def record_from_desk_signal(db: DBSession, signal: Any) -> dict[str, Any] | None
 
         state = str(getattr(signal, "state", "") or "").lower()
         state_map = {
+            "tp3": "TP3",
             "tp2": "TP2",
+            # tp2_hit is an open milestone and should not reach this mapper from
+            # grading, but keep an explicit coarse mapping for direct callers.
+            "tp2_hit": "TP2",
+            "tp2_sl": "TP2",
             "tp1": "TP1",
             "tp1_sl": "TP1",
             "sl": "SL",
@@ -402,7 +407,7 @@ def record_from_desk_signal(db: DBSession, signal: Any) -> dict[str, Any] | None
             if isinstance(why, dict):
                 snapshot = {
                     key: why[key]
-                    for key in ("engine", "tier", "tp2", "family", "family_reliability", "promoted_from_plan")
+                    for key in ("engine", "tier", "tp2", "tp3", "family", "family_reliability", "promoted_from_plan")
                     if key in why
                 }
         except Exception:

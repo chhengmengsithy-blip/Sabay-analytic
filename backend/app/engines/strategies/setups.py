@@ -27,7 +27,8 @@ from app.engines.strategies.regime import RegimeRead, compatible
 
 VERSION = "1.1.0"
 
-#: Mirror of the desk's existing floor (``RiskConfig.min_reward_risk``).
+#: Mirror of the desk's planning floor (``settings.min_rr``). The three-target
+#: R-band validator owns plan geometry; this constant remains for setup scoring.
 MIN_RR = 1.35
 
 #: ATR may not exceed this multiple of its own recent median before entries are
@@ -208,10 +209,8 @@ class Proposal:
     grade: str = ""
     #: The score's factor breakdown, so ranking is inspectable rather than magic.
     factors: dict[str, Any] = field(default_factory=dict)
-    #: Full five-target ladder (tp3..tp5 added after the original two).
+    #: Third target (the 2R runner) of the three-target ladder.
     tp3: float = 0.0
-    tp4: float = 0.0
-    tp5: float = 0.0
 
     @property
     def key(self) -> str:
@@ -240,8 +239,6 @@ class Proposal:
             "tp1": round(self.tp1, 6),
             "tp2": round(self.tp2, 6),
             "tp3": round(self.tp3, 6),
-            "tp4": round(self.tp4, 6),
-            "tp5": round(self.tp5, 6),
             "reward_risk": round(self.reward_risk, 3),
             "expiry_bars": self.expiry_bars,
             "confirmations": list(self.confirmations),
@@ -690,17 +687,17 @@ def build(
         ladder = STYLE_TARGET_LADDER.get(horizon.id, STYLE_TARGET_LADDER["intraday"])
         if side == "BUY":
             stop_loss = entry - distance
-            tp1, tp2, tp3, tp4, tp5 = (entry + distance * mult for mult in ladder)
+            tp1, tp2, tp3 = (entry + distance * mult for mult in ladder)
         else:
             stop_loss = entry + distance
-            tp1, tp2, tp3, tp4, tp5 = (entry - distance * mult for mult in ladder)
+            tp1, tp2, tp3 = (entry - distance * mult for mult in ladder)
 
-        if min(stop_loss, tp1, tp2, tp3, tp4, tp5) <= 0:
+        if min(stop_loss, tp1, tp2, tp3) <= 0:
             _reject(outcome, family, "invalid_levels", "a computed level is non-positive")
             continue
 
-        # Headline reward:risk is the runner target (TP5) in R.
-        reward_risk = round(abs(tp5 - entry) / abs(entry - stop_loss), 4)
+        # Headline reward:risk is the runner target (TP3) in R.
+        reward_risk = round(abs(tp3 - entry) / abs(entry - stop_loss), 4)
 
         # A cascade is not a trend: refuse entries while volatility is spiking.
         spike = _volatility_spike(snapshot.candles)
@@ -756,8 +753,6 @@ def build(
             tp1=tp1,
             tp2=tp2,
             tp3=tp3,
-            tp4=tp4,
-            tp5=tp5,
             reward_risk=reward_risk,
             expiry_bars=horizon.expiry_bars,
             confirmations=list(confirmations),
@@ -981,8 +976,6 @@ def validate_proposal(proposal: Proposal, snapshot: MarketSnapshot) -> list[str]
             tp1=proposal.tp1,
             tp2=proposal.tp2,
             tp3=proposal.tp3 or None,
-            tp4=proposal.tp4 or None,
-            tp5=proposal.tp5 or None,
         )
     except Exception as exc:
         return [f"plan could not be expressed in the engine contract: {exc}"]

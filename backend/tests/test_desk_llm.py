@@ -109,12 +109,12 @@ def test_desk_levels_are_ordered_for_both_sides() -> None:
     read = read_payload()
     buy = desk_llm.desk_levels(read, "BUY")
     assert buy is not None
-    assert buy["stop"] < buy["entry"] < buy["tp1"] < buy["tp2"]
-    assert buy["rr"] == 2.8
+    assert buy["stop"] < buy["entry"] < buy["tp1"] < buy["tp2"] < buy["tp3"]
+    assert buy["rr"] == 2.0
 
     sell = desk_llm.desk_levels(read, "SELL")
     assert sell is not None
-    assert sell["stop"] > sell["entry"] > sell["tp1"] > sell["tp2"]
+    assert sell["stop"] > sell["entry"] > sell["tp1"] > sell["tp2"] > sell["tp3"]
     assert desk_llm.desk_levels(read, "NO_TRADE") is None
 
 

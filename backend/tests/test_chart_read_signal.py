@@ -9,8 +9,10 @@ gated structural setup that also survived the audit, or nothing plus a reason.
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 
+from app.models import Signal
 from app.services import chart_read
 
 
@@ -61,13 +63,13 @@ def _prepare(monkeypatch, bars):
     monkeypatch.setattr(chart_read.plans, "serialize_card", lambda *a, **k: {"id": "card-1", "direction": "BUY"})
 
 
-def _read(symbol: str = "XAUUSD"):
+def _read(symbol: str = "XAUUSD", db=None):
     class _User:
         id = "u-test"
 
     return asyncio.run(
         chart_read.run(
-            None,
+            db,
             _User(),
             image_base64=None,
             image_mime=None,
@@ -99,6 +101,110 @@ def test_non_actionable_reasons_block_plans_and_stop_orders() -> None:
     ) or "")
 
 
+class _FakeSignalDB:
+    """Minimal session stand-in: chart persistence must use only scalar/add/flush."""
+
+    def __init__(self, existing=None):
+        self.existing = existing
+        self.added: list[object] = []
+        self.flushed = 0
+
+    def scalar(self, _statement):
+        return self.existing
+
+    def add(self, row):
+        self.added.append(row)
+
+    def flush(self):
+        self.flushed += 1
+
+
+def test_chart_signal_persists_as_a_gradable_signal(monkeypatch):
+    series = _bars(drift=0.0, wobble=0.04)
+    _prepare(monkeypatch, series)
+    db = _FakeSignalDB()
+
+    data = _read(db=db)
+
+    assert data["signal"] is not None
+    rows = [row for row in db.added if isinstance(row, Signal)]
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.kind == "signal"
+    assert row.playbook == "chart_analyzer"
+    assert row.source == "chart_analyzer_live"
+    assert row.order_type == data["signal"]["order_type"]
+    assert row.state == ("pending" if row.order_type == "MARKET" else "not_filled")
+    assert row.target == data["signal"]["tp1"]
+    assert data["signal_id"] == row.id
+    meta = json.loads(row.why_json or "{}")
+    assert meta["tp1"] == data["signal"]["tp1"]
+    assert meta["tp2"] == data["signal"]["tp2"]
+    assert meta["tp3"] == data["signal"]["tp3"]
+    assert meta["rr_tp1"] == data["signal"]["rr_tp1"]
+    assert meta["first_published_at"] == meta["refreshed_at"]
+
+
+def test_chart_signal_persistence_deduplicates_an_active_row(monkeypatch):
+    series = _bars(drift=0.0, wobble=0.04)
+    _prepare(monkeypatch, series)
+    existing = Signal(
+        id="sig-existing-chart",
+        symbol="XAUUSD",
+        timeframe="15m",
+        kind="signal",
+        direction="BUY",
+        entry=1.0,
+        target=1.1,
+        stop=0.9,
+        conviction="Standard",
+        cautions_json="[]",
+        playbook="chart_analyzer",
+        state="not_filled",
+        opened_at=1,
+    )
+    db = _FakeSignalDB(existing=existing)
+
+    data = _read(db=db)
+
+    assert data["signal"] is not None
+    assert db.added == []
+    assert data["signal_id"] == existing.id
+
+
+def test_chart_signal_persistence_never_breaks_a_read():
+    class _BrokenDB:
+        def scalar(self, _statement):
+            raise RuntimeError("db unavailable")
+
+    # No monkeypatched plans are needed: the helper must swallow persistence errors.
+    result = chart_read.plans.publish_chart_signal(
+        _BrokenDB(),
+        type("U", (), {"id": "u"})(),
+        {
+            "direction": "BUY",
+            "order_type": "MARKET",
+            "entry": 100.0,
+            "stop": 99.0,
+            "tp1": 101.0,
+            "tp2": 102.0,
+            "tp3": 103.0,
+        },
+        symbol="XAUUSD",
+        timeframe="15m",
+        analyzer_source="chart_analyzer_live",
+    )
+    assert result is None
+    assert chart_read.plans.publish_chart_signal(
+        None,
+        type("U", (), {"id": "u"})(),
+        None,
+        symbol="XAUUSD",
+        timeframe="15m",
+        analyzer_source="chart_analyzer_live",
+    ) is None
+
+
 def test_a_choppy_series_publishes_a_true_limit_not_a_plan(monkeypatch):
     """v26: every scan has a signal; weak reads become a waiting limit, not a plan/stop."""
     series = _bars(drift=0.0, wobble=0.04)
@@ -115,6 +221,35 @@ def test_a_choppy_series_publishes_a_true_limit_not_a_plan(monkeypatch):
         assert signal["entry"] <= live
     else:
         assert signal["entry"] >= live
+
+
+def test_waiting_limit_is_clamped_reachable_in_both_directions():
+    buy = {
+        "direction": "BUY",
+        "entry": 100.0,
+        "stop": 96.0,
+        "tp1": 103.6,
+        "tp2": 105.2,
+        "tp3": 108.0,
+        "ema20": 80.0,
+    }
+    moved = chart_read.to_waiting_limit(buy, 100.0, 2.0, 2)
+    assert abs(moved["entry"] - 100.0) <= 2.0 * 1.25 + 1e-9
+    assert abs(moved["entry"] - 100.0) >= 2.0 * 0.8 - 1e-9
+    assert moved["order_type"] == "LIMIT"
+
+    sell = {
+        "direction": "SELL",
+        "entry": 100.0,
+        "stop": 104.0,
+        "tp1": 96.4,
+        "tp2": 94.8,
+        "tp3": 92.0,
+        "ema20": 130.0,
+    }
+    moved_sell = chart_read.to_waiting_limit(sell, 100.0, 2.0, 2)
+    assert abs(moved_sell["entry"] - 100.0) <= 2.0 * 1.25 + 1e-9
+    assert moved_sell["entry"] > 100.0
 
 
 def test_the_history_backfill_covers_what_the_structural_gate_reads():

@@ -16,8 +16,9 @@ BUY_SETUP = dict(
     atr=8.0,
     digits=2,
     stop=2388.0,
-    tp1=2418.0,
-    tp2=2432.0,
+    tp1=2410.0,
+    tp2=2416.0,
+    tp3=2424.0,
 )
 SELL_SETUP = dict(
     direction="SELL",
@@ -25,8 +26,9 @@ SELL_SETUP = dict(
     atr=8.0,
     digits=2,
     stop=2412.0,
-    tp1=2382.0,
-    tp2=2368.0,
+    tp1=2390.0,
+    tp2=2384.0,
+    tp3=2376.0,
 )
 
 
@@ -37,7 +39,7 @@ def test_all_four_candidates_are_always_evaluated():
 
 
 def test_a_pullback_to_a_zone_beats_taking_the_market_when_it_pays_more():
-    # Taking the market risks 12 to make 18 (1.5R); resting at 2394 risks 6 to make 24 (4R).
+    # Both ladders run to 2R; the pullback wins on location and zone quality.
     report = candidates.evaluate(**BUY_SETUP, zone={"kind": "FVG", "level": 2394.0})
     assert report["status"] == "SIGNAL"
     assert report["signal_type"] == "BUY_LIMIT"
@@ -91,10 +93,10 @@ def test_a_setup_whose_geometry_is_broken_produces_waiting_not_a_trade():
 
 
 def test_a_thin_reward_is_blocked_by_the_floor():
-    thin = {**BUY_SETUP, "tp1": 2403.0, "tp2": 2406.0}  # 0.25R
+    thin = {**BUY_SETUP, "tp1": 2401.0, "tp2": 2402.0, "tp3": 2403.0}
     report = candidates.evaluate(**thin, min_rr=1.5)
     assert report["status"] == candidates.WAITING
-    assert "reward:risk floor" in report["note"]
+    assert "three-target R-band ladder" in report["note"]
 
 
 def test_no_direction_means_waiting():
@@ -117,7 +119,7 @@ def test_discount_beats_premium_for_the_same_geometry():
 
 def test_the_winner_carries_everything_a_signal_needs():
     report = candidates.evaluate(**BUY_SETUP, zone={"kind": "FVG", "level": 2394.0})
-    for key in ("signal_type", "order_type", "entry", "stop", "tp1", "tp2", "rr", "zone"):
+    for key in ("signal_type", "order_type", "entry", "stop", "tp1", "tp2", "tp3", "rr", "zone"):
         assert key in report
-    assert report["stop"] < report["entry"] < report["tp1"] < report["tp2"]
+    assert report["stop"] < report["entry"] < report["tp1"] < report["tp2"] < report["tp3"]
     assert report["zone"] == {"kind": "FVG", "level": 2394.0}

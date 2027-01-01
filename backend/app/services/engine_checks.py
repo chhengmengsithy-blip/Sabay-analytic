@@ -20,7 +20,7 @@ from __future__ import annotations
 import itertools
 from typing import Any
 
-from app.services import market
+from app.services import market, structural
 
 # The timeframe a read is confirmed against. 1d is as high as the desk carries,
 # so it confirms itself and the block says so rather than inventing a parent.
@@ -304,8 +304,6 @@ def audit_levels(
     tp1: float,
     tp2: float,
     tp3: float | None = None,
-    tp4: float | None = None,
-    tp5: float | None = None,
     price: float,
     atr: float,
     min_rr: float = 1.5,
@@ -331,8 +329,7 @@ def audit_levels(
         (stop < entry) if buy else (stop > entry),
         f"entry {entry} · stop {stop}",
     )
-    full_ladder = tp3 is not None and tp4 is not None and tp5 is not None
-    ladder = (tp1, tp2, tp3, tp4, tp5) if full_ladder else (tp1, tp2)
+    ladder = (tp1, tp2, tp3)
     ladder_values = [float(v) for v in ladder if v is not None]
     sequence = [entry, *ladder_values]
     ordered = all(sequence[i] < sequence[i + 1] for i in range(len(sequence) - 1)) if buy else all(
@@ -344,19 +341,19 @@ def audit_levels(
         " · ".join(f"TP{i} {v}" for i, v in enumerate(ladder_values, start=1)),
     )
     check("risk is not zero", risk > 0, f"risk {risk:.6f}")
-    if full_ladder:
-        from app.engines.targets import ladder_band_issues
+    from app.engines.targets import TP3_R, TP3_TOLERANCE, ladder_band_issues
 
-        band = ladder_band_issues(direction, entry, stop, (tp1, tp2, tp3, tp4, tp5))
-        check(
-            "five-target R-band ladder",
-            not band,
-            "; ".join(message for _code, message in band)
-            if band
-            else f"TP1 {rr:.2f}R inside 0.5-1R; ladder ordered to TP5",
-        )
-    else:
-        check("reward:risk floor", rr >= min_rr, f"tp1 pays {rr:.2f}R, the floor is {min_rr}R")
+    band = ladder_band_issues(direction, entry, stop, ladder)
+    if tp3 is None:
+        band = [*band, ("tp3_missing", "TP3 must be supplied: the desk publishes a three-target ladder.")]
+    tp3_ok = tp3 is not None and risk > 0 and abs(abs(float(tp3) - entry) / risk - TP3_R) <= TP3_TOLERANCE
+    check(
+        "three-target R-band ladder",
+        not band and tp3_ok,
+        "; ".join(message for _code, message in band)
+        if band
+        else f"TP1 {rr:.2f}R inside 0.5-1R; TP2 in 1-1.5R; TP3 {TP3_R}R",
+    )
     if atr > 0:
         check(
             "stop is not inside the noise",
@@ -370,8 +367,9 @@ def audit_levels(
         )
         check(
             "entry is reachable",
-            abs(entry - price) <= atr * 1.0,
-            f"entry is {abs(entry - price) / atr:.2f}× ATR from the last close",
+            abs(entry - price) <= atr * structural.MAX_LIMIT_DISTANCE_ATR,
+            f"entry is {abs(entry - price) / atr:.2f}× ATR from the last close "
+            f"(limit {structural.MAX_LIMIT_DISTANCE_ATR:.2f}×)",
         )
 
     failed = [c["name"] for c in checks if not c["ok"]]

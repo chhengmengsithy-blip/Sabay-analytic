@@ -159,8 +159,6 @@ def summarize(outcome: Any) -> dict[str, Any]:
                 "tp1": round(item.tp1, 6),
                 "tp2": round(item.tp2, 6),
                 "tp3": round(item.tp3, 6),
-                "tp4": round(item.tp4, 6),
-                "tp5": round(item.tp5, 6),
                 "reward_risk": item.reward_risk,
                 "score": item.score,
                 "structural": item.structural,

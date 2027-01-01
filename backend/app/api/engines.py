@@ -55,7 +55,6 @@ class PlanValidationIn(BaseModel):
     spread: float | None = Field(default=None, ge=0)
     contract: dict[str, Any] | None = None
     account: dict[str, Any] | None = None
-    min_reward_risk: float | None = Field(default=None, gt=0)
 
 
 class PortfolioCheckIn(BaseModel):
@@ -375,10 +374,9 @@ def learning_investigate(signal_id: int, admin: AdminUser, db: DB) -> dict[str, 
 
 @router.post("/validate/plan")
 def validate_plan_endpoint(body: PlanValidationIn, user: CurrentUser) -> dict[str, Any]:
-    risk = RiskConfig(min_reward_risk=body.min_reward_risk) if body.min_reward_risk else RiskConfig()
     validation = validate_trading_plan(
         body.plan,
-        risk=risk,
+        risk=RiskConfig(),
         atr_value=body.atr,
         spread=body.spread,
         contract=body.contract,

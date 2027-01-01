@@ -272,7 +272,8 @@ def _grade(
         forward_bars=forward_bars,
         order_type="MARKET",
         apply_costs=False,
-        target2=float(top.get("tp5") or top["tp2"] or top["tp1"]),
+        target2=float(top["tp2"]) if top.get("tp2") is not None else None,
+        target3=float(top["tp3"]) if top.get("tp3") is not None else None,
     )
 
 
@@ -395,8 +396,8 @@ def run(
         band_low, band_high = stop_band(symbol, entry)
         distance = min(max(atr_value * stop_atr, band_low), band_high)
         stop = entry - distance if side == "BUY" else entry + distance
-        tp1, tp2, tp3, tp4, tp5 = ladder_prices(side, entry, distance, TP_R)
-        if stop <= 0 or min(tp1, tp2, tp3, tp4, tp5) <= 0:
+        tp1, tp2, tp3 = ladder_prices(side, entry, distance, TP_R)
+        if stop <= 0 or min(tp1, tp2, tp3) <= 0:
             no_setup += 1
             continue
         top = {
@@ -406,8 +407,6 @@ def run(
             "tp1": tp1,
             "tp2": tp2,
             "tp3": tp3,
-            "tp4": tp4,
-            "tp5": tp5,
             "strategies": [strategy_id],
         }
         forward = series[cut : cut + max(40, grading.HORIZON_BARS + 10)]
@@ -421,7 +420,7 @@ def run(
                 "side": side,
                 "entry": round(entry, 6),
                 "stop": round(stop, 6),
-                "target": round(tp5, 6),
+                "target": round(tp3, 6),
                 "r": graded.get("r_multiple"),
                 "state": graded.get("state"),
                 "status": status,
@@ -510,9 +509,15 @@ def run(
     # Non-overlapping outcome split: every graded trade lands in exactly one bucket,
     # so the four rates add up to 100%. "tp1_sl" banked the TP1 half and trailed the
     # rest to break-even — that is a partial win, never counted with a full stop.
-    tp1_hits = sum(1 for trade in closed if trade.get("state") in {"tp1", "tp1_sl", "tp2"})
-    tp2_hits = sum(1 for trade in closed if trade.get("state") == "tp2")
-    tp1_be = sum(1 for trade in closed if trade.get("state") == "tp1_sl")
+    tp1_hits = sum(
+        1
+        for trade in closed
+        if trade.get("state") in {"tp1", "tp1_sl", "tp2_hit", "tp2_sl", "tp2", "tp3"}
+    )
+    tp2_hits = sum(
+        1 for trade in closed if trade.get("state") in {"tp2_hit", "tp2_sl", "tp2", "tp3"}
+    )
+    tp1_be = sum(1 for trade in closed if trade.get("state") in {"tp1_sl", "tp2_sl"})
     stops = sum(1 for trade in closed if trade.get("state") == "sl")
     timed = sum(1 for trade in closed if trade.get("state") == "timed_out")
 
@@ -698,8 +703,8 @@ def run_book(
             stop_atr = float(getattr(spec, "stop_atr", 1.5) or 1.5)
             distance = min(max(atr_value * stop_atr, band_low), band_high)
             stop = entry - distance if side == "BUY" else entry + distance
-            tp1, tp2, tp3, tp4, tp5 = _ladder(side, entry, distance, _TP_R)
-            if stop <= 0 or min(tp1, tp2, tp3, tp4, tp5) <= 0:
+            tp1, tp2, tp3 = _ladder(side, entry, distance, _TP_R)
+            if stop <= 0 or min(tp1, tp2, tp3) <= 0:
                 continue
             top = {
                 "side": side,
@@ -708,8 +713,6 @@ def run_book(
                 "tp1": tp1,
                 "tp2": tp2,
                 "tp3": tp3,
-                "tp4": tp4,
-                "tp5": tp5,
                 "strategies": [sid],
             }
             graded = _grade(symbol, timeframe, top, int(window[-1]["t"]), forward_bars=forward)
@@ -722,7 +725,7 @@ def run_book(
                 "side": side,
                 "entry": round(entry, 6),
                 "stop": round(stop, 6),
-                "target": round(tp5, 6),
+                "target": round(tp3, 6),
                 "r": graded.get("r_multiple"),
                 "state": graded.get("state"),
                 "status": status,

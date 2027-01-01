@@ -44,9 +44,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok || !body || body.ok === false) {
     const error = body && body.ok === false ? body.error : undefined;
+    // A 502/503/504 with no API envelope comes from the Next -> FastAPI proxy:
+    // the backend is down or still waking up, not an API rejection.
+    const proxyDown = !error && (response.status === 502 || response.status === 503 || response.status === 504);
     throw new DeskApiError(
-      error?.code ?? "internal",
-      error?.message ?? `Request failed (${response.status})`,
+      error?.code ?? (proxyDown ? "offline" : "internal"),
+      error?.message ?? (proxyDown ? "The desk API is unreachable." : `Request failed (${response.status})`),
       response.status,
       error?.details,
     );
@@ -136,8 +139,6 @@ export type Card = {
   tp1: number;
   tp2: number;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr: number;
   factors: { met: number; total: number };
   conviction: string;
@@ -263,8 +264,6 @@ export type SignalRow = {
   order_type?: string | null;
   tp2?: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   exit_policy?: string | null;
   tier?: string | null;
   tier_label?: string | null;
@@ -287,8 +286,6 @@ export type TradeRow = {
   tp1: number | null;
   tp2: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   state: string;
   origin: string;
   r_multiple: number | null;
@@ -863,8 +860,6 @@ export const deskApi = {
         tp1: number;
         tp2: number;
         tp3: number | null;
-        tp4: number | null;
-        tp5: number | null;
         rr: number | null;
         tier: string | null;
         tier_label: string | null;
@@ -891,8 +886,6 @@ export const deskApi = {
         tp1: number | null;
         tp2: number | null;
         tp3: number | null;
-        tp4: number | null;
-        tp5: number | null;
         rr: number | null;
         trigger: string | null;
         warnings: string[];
@@ -1171,8 +1164,6 @@ export const deskApi = {
         tp1?: number;
         tp2?: number;
         tp3?: number | null;
-        tp4?: number | null;
-        tp5?: number | null;
         rr?: number | null;
         distance_atr?: number | null;
         zone?: { kind: string | null; level: number | null } | null;
@@ -1186,8 +1177,6 @@ export const deskApi = {
           tp1: number | null;
           tp2: number | null;
           tp3?: number | null;
-          tp4?: number | null;
-          tp5?: number | null;
           rr: number | null;
           distance_atr: number | null;
           score: number;
@@ -1219,13 +1208,9 @@ export const deskApi = {
         tp1: number;
         tp2: number;
         tp3?: number | null;
-        tp4?: number | null;
-        tp5?: number | null;
         rr_tp1: number | null;
         rr_tp2: number | null;
         rr_tp3?: number | null;
-        rr_tp4?: number | null;
-        rr_tp5?: number | null;
         kind: string;
         /** MARKET means the entry sits on the price; LIMIT means it waits for a pullback. */
         order_type?: "MARKET" | "LIMIT";

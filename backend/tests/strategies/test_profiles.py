@@ -113,7 +113,9 @@ def test_style_scales_the_targets_and_expiry():
     assert intraday.proposals and swing.proposals
     day = intraday.proposals[0]
     wider = swing.proposals[0]
-    assert wider.reward_risk > day.reward_risk
+    assert wider.tp1 > day.tp1 and wider.tp2 > day.tp2
+    assert wider.tp3 == day.tp3
+    assert wider.reward_risk == day.reward_risk == 2.0
     assert wider.expiry_bars == 20
     assert day.expiry_bars == 8
 

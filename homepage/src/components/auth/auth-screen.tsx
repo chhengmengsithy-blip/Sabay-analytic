@@ -32,19 +32,28 @@ export function AuthScreen({
 }) {
   return (
     <main
-      className="auth-dark flex min-h-dvh flex-col bg-[#0f1114] text-[#f1eee6]"
-      style={{ backgroundColor: "#0f1114" }}
+      className="auth-dark relative flex min-h-dvh flex-col overflow-hidden bg-[#090b0f] text-[#f4f1e9]"
+      style={{ backgroundColor: "#090b0f" }}
     >
-      <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[1.06fr_0.94fr]">
+      {/* The night field: a cold wash behind the form, gold at the seam. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(55% 48% at 82% 0%, rgba(240,185,11,0.075), transparent 62%), radial-gradient(45% 42% at 100% 100%, rgba(37,220,160,0.05), transparent 65%)",
+        }}
+      />
+      <div className="relative flex flex-1 flex-col lg:grid lg:grid-cols-[1.06fr_0.94fr]">
         <AuthVisual />
 
         <section className="relative flex min-h-0 flex-col">
-          <header className="relative flex items-center justify-between gap-4 px-5 pt-5 sm:px-8 lg:pt-7">
+          <header className="relative flex items-center justify-between gap-4 px-6 pt-6 sm:px-10 lg:px-12 lg:pt-8">
             <Link href="/" className="group flex items-center gap-2.5 lg:hidden" aria-label="SABAY Analytics home">
               <LogoMark size={32} glow={false} />
               <span className="flex flex-col">
                 <span
-                  className="text-[21px] leading-none text-[#f1eee6]"
+                  className="text-[22px] leading-none text-[#f6f2e8]"
                   style={{ fontFamily: "var(--font-serif-face), Georgia, serif" }}
                 >
                   Sabay{" "}
@@ -63,7 +72,7 @@ export function AuthScreen({
 
             <Link
               href="/"
-              className="group ml-auto inline-flex items-center gap-1.5 border border-white/20 px-3.5 py-2 text-[12px] font-medium text-[#d9d5c9] transition-colors hover:border-[#e9bd4f] hover:text-[#f1eee6]"
+              className="group ml-auto inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-4 py-2 text-[12px] font-medium text-[#d9d5c9] backdrop-blur-sm transition-colors hover:border-[#e9bd4f]/70 hover:bg-white/[0.06] hover:text-[#f6f2e8]"
             >
               <svg
                 viewBox="0 0 16 16"
@@ -81,13 +90,13 @@ export function AuthScreen({
             </Link>
           </header>
 
-          <div className="relative flex flex-1 items-center justify-center px-4 py-5 sm:px-8 lg:py-5">
+          <div className="relative flex flex-1 items-center justify-center px-5 py-8 sm:px-10 lg:px-10 lg:py-6">
             <AuthForm initialMode={mode} signedOut={signedOut} />
           </div>
 
-          <div className="relative px-5 pb-4 sm:px-8 lg:pb-5">
-            <div className="mx-auto max-w-[26.75rem] border-t border-white/[0.08] pt-3.5">
-              <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[9.5px] tracking-[0.13em] text-[#7c8794] uppercase">
+          <div className="relative px-6 pb-5 sm:px-10 lg:px-12 lg:pb-6">
+            <div className="mx-auto max-w-[27.5rem] border-t border-white/[0.08] pt-4">
+              <p className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-mono text-[10px] tracking-[0.15em] text-[#7f8a97] uppercase">
                 <span className="inline-flex items-center gap-1.5">
                   <LockKeyhole className="h-3 w-3 text-[#25dca0]" aria-hidden />
                   Encrypted
@@ -98,7 +107,7 @@ export function AuthScreen({
                 <span>No card</span>
                 <span aria-hidden className="text-[#3a403e]">·</span>
               </p>
-              <p className="mt-2 text-center text-[11px] leading-relaxed text-[#6f7a76]">
+              <p className="mt-2.5 text-center text-[11.5px] leading-relaxed text-[#7a8592]">
                 Need a hand?{" "}
                 <a
                   href="mailto:support@sabay-analytics.app"
@@ -122,9 +131,9 @@ function AuthFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative border-t border-white/[0.08] bg-[#181d26]">
-      <div className="mx-auto flex w-full max-w-[92rem] flex-col gap-2.5 px-5 py-4 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:py-3.5">
-        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[9px] tracking-[0.14em] text-[#6f7a76] uppercase">
+    <footer className="relative border-t border-white/[0.07] bg-[#0b0e14]/90 backdrop-blur-sm">
+      <div className="mx-auto flex w-full max-w-[92rem] flex-col gap-2.5 px-6 py-4 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:py-4">
+        <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[9.5px] tracking-[0.15em] text-[#7a8592] uppercase">
           <span>© {year} SABAY Analytics</span>
           <span aria-hidden className="h-2.5 w-px bg-white/12" />
           <span>Market data by Twelve Data</span>
@@ -132,7 +141,7 @@ function AuthFooter() {
           <span>Analysis, not advice</span>
         </p>
 
-        <nav aria-label="Site" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-[#98a3b0] sm:gap-x-5">
+        <nav aria-label="Site" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-[#96a1ae] sm:gap-x-5">
           {FOOTER_LINKS.map((link) => (
             <Link
               key={link.href}

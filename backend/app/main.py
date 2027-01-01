@@ -117,7 +117,7 @@ async def lifespan(_: FastAPI):
     expiry_task: asyncio.Task[None] | None = None
     grading_stop = asyncio.Event()
     grading_task: asyncio.Task[None] | None = None
-    if settings.env != "test":
+    if settings.env != "test" and settings.background_jobs:
         from app.services import alerts, desk_broadcast, grading, plan_expiry
 
         alert_task = asyncio.create_task(alerts.run_forever(alert_stop))

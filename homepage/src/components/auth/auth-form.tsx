@@ -103,7 +103,7 @@ export function AuthForm({
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
 
-  const [google, setGoogle] = useState<"checking" | "ready" | "off">("checking");
+  const [google, setGoogle] = useState<"checking" | "ready" | "off" | "error">("checking");
   const [googleBusy, setGoogleBusy] = useState(false);
   const [handoff, setHandoff] = useState<string | null>(null);
 
@@ -114,7 +114,7 @@ export function AuthForm({
     deskApi
       .googleStatus()
       .then((s) => live && setGoogle(s.configured ? "ready" : "off"))
-      .catch(() => live && setGoogle("off"));
+      .catch(() => live && setGoogle("error"));
     return () => {
       live = false;
     };
@@ -386,13 +386,17 @@ export function AuthForm({
   const disabledGoogle = googleBusy || busy || google !== "ready";
 
   return (
-    <div className="w-full max-w-[26.75rem]">
-      <div className="relative w-full overflow-hidden rounded-[16px] border border-white/[0.10] bg-[#141a26] p-5 shadow-[0_1px_0_rgba(255,255,255,0.05)_inset,0_40px_90px_-50px_rgba(0,0,0,0.95)] sm:p-7">
+    <div className="w-full max-w-[27.5rem]">
+      <div className="relative w-full overflow-hidden rounded-[22px] border border-white/[0.11] bg-[linear-gradient(180deg,rgba(21,27,38,0.97),rgba(12,16,23,0.99))] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_50px_100px_-48px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:p-8">
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#d4a017]/80 to-transparent"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#f0b90b]/85 to-transparent"
         />
-        <header>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -top-28 left-1/2 h-52 w-[72%] -translate-x-1/2 rounded-full bg-[#f0b90b]/[0.07] blur-3xl"
+        />
+        <header className="relative">
           {/* Below lg the marketing panel is hidden, and its <h1> with it — which
               left the page with no heading at all on a phone. This one is
               screen-reader only and hidden again at lg, so exactly one h1 is in
@@ -400,14 +404,25 @@ export function AuthForm({
           <h1 className="sr-only lg:hidden">
             {mode === "signin" ? "Sign in to SABAY Analytics" : "Create a SABAY Analytics account"}
           </h1>
-          <p className="flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.22em] text-[#d4a017] uppercase">
+          <p className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.24em] text-[#e9bd4f] uppercase">
             {mode === "signup" ? <GiftIcon className="h-3.5 w-3.5" /> : null}
             {mode === "signin" ? "Desk access" : "Free plan"}
           </p>
-          <h2 className="mt-2 font-display text-[1.55rem] leading-tight font-semibold tracking-[-0.03em] text-[#f7f8fb]">
-            {mode === "signin" ? "Welcome back" : "Open your desk"}
+          <h2
+            className="mt-2.5 text-[2.15rem] leading-[1.04] tracking-[-0.02em] text-[#f8f6f0] sm:text-[2.4rem]"
+            style={{ fontFamily: "var(--font-serif-face), Georgia, serif", fontWeight: 400 }}
+          >
+            {mode === "signin" ? (
+              <>
+                Welcome <em className="text-[#e9bd4f]" style={{ fontStyle: "italic" }}>back</em>
+              </>
+            ) : (
+              <>
+                Open your <em className="text-[#e9bd4f]" style={{ fontStyle: "italic" }}>desk</em>
+              </>
+            )}
           </h2>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#a6b1bd]">
+          <p className="mt-2.5 text-[14px] leading-[1.65] text-[#a7b1be]">
             {mode === "signin"
               ? "Sign in to pick the desk back up where you left it."
               : "Three reads a day, the live scanner and the public record. No card."}
@@ -417,7 +432,7 @@ export function AuthForm({
         <div
           role="tablist"
           aria-label="Authentication mode"
-          className="mt-5 grid grid-cols-2 gap-1 rounded-[11px] border border-white/[0.09] bg-white/[0.03] p-1"
+          className="mt-6 grid grid-cols-2 gap-1 rounded-[12px] border border-white/[0.09] bg-black/25 p-1"
         >
           {(
             [
@@ -434,7 +449,7 @@ export function AuthForm({
                 aria-selected={active}
                 onClick={() => switchMode(tab.id)}
                 className={[
-                  "rounded-[8px] px-3 py-2 text-[13px] font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "rounded-[9px] px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
                   // The selected tab was a dark pill on a dark track, so the two
                   // read as equal buttons. It now carries the brand accent.
                   //
@@ -444,8 +459,8 @@ export function AuthForm({
                   // ink while the card stayed black — which is exactly the
                   // dark-on-dark this replaces.
                   active
-                    ? "bg-[#f0b90b]/[0.18] text-[#f7f8fb] shadow-[inset_0_0_0_1px_rgba(240,185,11,0.45)]"
-                    : "text-[#98a3b0] hover:text-[#e4e9ef]",
+                    ? "bg-[#f0b90b]/[0.16] text-[#fbf6e6] shadow-[inset_0_0_0_1px_rgba(240,185,11,0.5)]"
+                    : "text-[#98a3b0] hover:text-[#e8ecf1]",
                 ].join(" ")}
               >
                 {tab.label}
@@ -456,11 +471,13 @@ export function AuthForm({
 
         {/* Google, in the three states the server can actually be in. A dead
             button is never shown: that reads as a broken product. */}
-        {google === "off" ? (
-          <div className="mt-5 mb-2.5 flex items-center gap-2 rounded-[9px] border border-white/[0.09] bg-white/[0.03] px-3 py-2">
-            <Info className="h-3.5 w-3.5 shrink-0 text-[#98a3b0]" aria-hidden />
-            <p className="text-[11.5px] leading-snug text-[#a6b1bd]">
-              Google sign-in is unavailable — continue with your email below.
+        {google === "off" || google === "error" ? (
+          <div className="mt-5 mb-3 flex items-center gap-2.5 rounded-[12px] border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5">
+            <Info className="h-4 w-4 shrink-0 text-[#98a3b0]" aria-hidden />
+            <p className="text-[12px] leading-relaxed text-[#a6b1bd]">
+              {google === "off"
+                ? "Google sign-in is unavailable — continue with your email below."
+                : "Couldn't reach the sign-in server to check Google — continue with your email below."}
             </p>
           </div>
         ) : (
@@ -470,9 +487,9 @@ export function AuthForm({
             disabled={disabledGoogle}
             aria-describedby="google-state"
             className={[
-              "group mt-4 flex h-11 w-full items-center justify-center gap-2.5 rounded-[10px] border px-4 text-[13.5px] font-medium transition-all duration-200",
-              "border-white/[0.14] bg-white/[0.04] text-[#f7f8fb]",
-              "hover:border-white/[0.24] hover:bg-white/[0.08] active:translate-y-px",
+              "group mt-4 flex h-12 w-full items-center justify-center gap-2.5 rounded-[12px] border px-4 text-[14px] font-medium transition-all duration-200",
+              "border-white/[0.15] bg-white/[0.05] text-[#f7f8fb]",
+              "hover:border-white/[0.28] hover:bg-white/[0.09] active:translate-y-px",
               "disabled:cursor-progress disabled:opacity-60",
             ].join(" ")}
           >
@@ -492,14 +509,16 @@ export function AuthForm({
         <p id="google-state" className="sr-only">
           {google === "off"
             ? "Google sign-in is not configured on this server."
-            : "Google sign-in opens a consent screen on accounts.google.com."}
+            : google === "error"
+              ? "Google sign-in availability could not be checked because the server is unreachable."
+              : "Google sign-in opens a consent screen on accounts.google.com."}
         </p>
 
         {/* The divider only earns its space when there is a second option above it. */}
-        {google === "off" ? null : (
-          <div className="my-4 flex items-center gap-3">
+        {google === "off" || google === "error" ? null : (
+          <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-white/[0.10]" />
-            <span className="font-mono text-[10px] tracking-[0.18em] text-[#9aa6b5] uppercase">
+            <span className="font-mono text-[10px] tracking-[0.2em] text-[#8f9aa8] uppercase">
               or with email
             </span>
             <span className="h-px flex-1 bg-white/[0.10]" />
@@ -509,10 +528,10 @@ export function AuthForm({
         {signedOut && !error ? (
           <div
             role="status"
-            className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-[#0ecb81]/25 bg-[#0ecb81]/[0.07] px-3 py-2.5"
+            className="mt-4 mb-4 flex items-start gap-2.5 rounded-[12px] border border-[#0ecb81]/25 bg-[#0ecb81]/[0.07] px-3.5 py-3"
           >
-            <Check className="mt-px h-3.5 w-3.5 shrink-0 text-[#0ecb81]" aria-hidden />
-            <p className="text-[12.5px] leading-relaxed text-[#a9d8c8]">
+            <Check className="mt-px h-4 w-4 shrink-0 text-[#0ecb81]" aria-hidden />
+            <p className="text-[13px] leading-relaxed text-[#a9d8c8]">
               Signed out. The session was ended on the server, not just hidden in this tab.
             </p>
           </div>
@@ -521,27 +540,27 @@ export function AuthForm({
         {error ? (
           <div
             role="alert"
-            className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-[#ff6b7d]/25 bg-[#ff6b7d]/[0.07] px-3 py-2.5"
+            className="mt-4 mb-4 flex items-start gap-2.5 rounded-[12px] border border-[#ff6b7d]/25 bg-[#ff6b7d]/[0.07] px-3.5 py-3"
           >
-            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-[#ff6b7d]" aria-hidden />
-            <p className="text-[12.5px] leading-relaxed text-[#ffa7ad]">{error}</p>
+            <AlertCircle className="mt-px h-4 w-4 shrink-0 text-[#ff6b7d]" aria-hidden />
+            <p className="text-[13px] leading-relaxed text-[#ffa7ad]">{error}</p>
           </div>
         ) : null}
 
         {notice ? (
           <div
             role="status"
-            className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-[#0ecb81]/25 bg-[#0ecb81]/[0.07] px-3 py-2.5"
+            className="mt-4 mb-4 flex items-start gap-2.5 rounded-[12px] border border-[#0ecb81]/25 bg-[#0ecb81]/[0.07] px-3.5 py-3"
           >
-            <Check className="mt-px h-3.5 w-3.5 shrink-0 text-[#0ecb81]" aria-hidden />
-            <p className="text-[12.5px] leading-relaxed text-[#a9d8c8]">{notice}</p>
+            <Check className="mt-px h-4 w-4 shrink-0 text-[#0ecb81]" aria-hidden />
+            <p className="text-[13px] leading-relaxed text-[#a9d8c8]">{notice}</p>
           </div>
         ) : null}
 
         {handoff ? (
-          <div className="mb-4 flex items-center gap-2.5 rounded-[10px] border border-[#d4a017]/30 bg-[#d4a017]/[0.08] px-3 py-2.5">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#f0b90b]" aria-hidden />
-            <p className="text-[12.5px] text-[#e0cd9f]">Completing sign-in with Google…</p>
+          <div className="mt-4 mb-4 flex items-center gap-2.5 rounded-[12px] border border-[#d4a017]/30 bg-[#d4a017]/[0.08] px-3.5 py-3">
+            <Loader2 className="h-4 w-4 animate-spin text-[#f0b90b]" aria-hidden />
+            <p className="text-[13px] text-[#e0cd9f]">Completing sign-in with Google…</p>
           </div>
         ) : null}
 
@@ -579,7 +598,7 @@ export function AuthForm({
               <button
                 type="submit"
                 disabled={busy}
-                className="group flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#f0b90b] px-4 text-[13.5px] font-semibold text-[#1a1d23] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_18px_36px_-24px_rgba(240,185,11,0.8)] transition-all duration-200 hover:bg-[#e6cd9b] active:translate-y-px disabled:opacity-60"
+                className="group flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-gradient-to-b from-[#f6c84a] to-[#e2a90a] px-4 text-[14.5px] font-semibold text-[#17140b] shadow-[0_1px_0_rgba(255,255,255,0.4)_inset,0_20px_40px_-22px_rgba(240,185,11,0.75)] transition-all duration-200 hover:from-[#f9d267] hover:to-[#eeb71b] active:translate-y-px disabled:opacity-60"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
                 Verify and sign in
@@ -591,7 +610,7 @@ export function AuthForm({
                   setCode("");
                   setError(null);
                 }}
-                className="h-11 rounded-[10px] border border-white/[0.14] px-3 text-[12.5px] text-[#a6b1bd] hover:text-[#e4e9ef]"
+                className="h-12 rounded-[12px] border border-white/[0.14] px-4 text-[13px] text-[#a6b1bd] transition-colors hover:border-white/25 hover:text-[#e4e9ef]"
               >
                 Back
               </button>
@@ -643,7 +662,7 @@ export function AuthForm({
                     type="button"
                     onClick={() => void requestResetCode()}
                     disabled={busy}
-                    className="mt-2.5 inline-flex items-center gap-1 rounded-[8px] bg-[#f0b90b] px-3 py-1.5 text-[12.5px] font-semibold text-[#1a1d23] hover:bg-[#e6cd9b] disabled:opacity-60"
+                    className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#f6c84a] to-[#e2a90a] px-3.5 text-[13px] font-semibold text-[#17140b] hover:from-[#f9d267] hover:to-[#eeb71b] disabled:opacity-60"
                   >
                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
                     Send reset code
@@ -701,7 +720,7 @@ export function AuthForm({
                     type="button"
                     onClick={() => void submitReset()}
                     disabled={busy}
-                    className="inline-flex h-9 items-center gap-1 rounded-[8px] bg-[#f0b90b] px-3 text-[12.5px] font-semibold text-[#1a1d23] hover:bg-[#e6cd9b] disabled:opacity-60"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-gradient-to-b from-[#f6c84a] to-[#e2a90a] px-3.5 text-[13px] font-semibold text-[#17140b] hover:from-[#f9d267] hover:to-[#eeb71b] disabled:opacity-60"
                   >
                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
                     Set new password
@@ -740,9 +759,9 @@ export function AuthForm({
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
-                    className="grid h-7 w-7 place-items-center rounded-[6px] text-[#7c8794] transition-colors hover:bg-white/[0.06] hover:text-[#e4e9ef]"
+                    className="grid h-8 w-8 place-items-center rounded-[8px] text-[#7c8794] transition-colors hover:bg-white/[0.07] hover:text-[#e4e9ef]"
                   >
-                    {showPassword ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
+                    {showPassword ? <EyeOff className="h-[16px] w-[16px]" /> : <Eye className="h-[16px] w-[16px]" />}
                   </button>
                 }
               />
@@ -780,9 +799,9 @@ export function AuthForm({
                           onClick={() => setShowConfirm((v) => !v)}
                           aria-label={showConfirm ? "Hide password confirmation" : "Show password confirmation"}
                           aria-pressed={showConfirm}
-                          className="grid h-7 w-7 place-items-center rounded-[6px] text-[#7c8794] transition-colors hover:bg-white/[0.06] hover:text-[#e4e9ef]"
+                          className="grid h-8 w-8 place-items-center rounded-[8px] text-[#7c8794] transition-colors hover:bg-white/[0.07] hover:text-[#e4e9ef]"
                         >
-                          {showConfirm ? <EyeOff className="h-[15px] w-[15px]" /> : <Eye className="h-[15px] w-[15px]" />}
+                          {showConfirm ? <EyeOff className="h-[16px] w-[16px]" /> : <Eye className="h-[16px] w-[16px]" />}
                         </button>
                       </div>
                     }
@@ -874,7 +893,7 @@ export function AuthForm({
                   setError(null);
                   setNotice(null);
                 }}
-                className="text-[12.5px] text-[#98a3b0] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#f0b90b]"
+                className="text-[13px] text-[#98a3b0] underline decoration-white/20 underline-offset-4 transition-colors hover:text-[#f0b90b]"
               >
                 Forgot password?
               </button>
@@ -932,7 +951,7 @@ export function AuthForm({
             <button
               type="submit"
               disabled={busy}
-              className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[#f0b90b] px-4 text-[13.5px] font-semibold text-[#1a1d23] shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_18px_36px_-24px_rgba(240,185,11,0.8)] transition-all duration-200 hover:bg-[#e6cd9b] active:translate-y-px disabled:opacity-60"
+              className="group mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-gradient-to-b from-[#f6c84a] to-[#e2a90a] px-4 text-[14.5px] font-semibold text-[#17140b] shadow-[0_1px_0_rgba(255,255,255,0.4)_inset,0_20px_40px_-22px_rgba(240,185,11,0.75)] transition-all duration-200 hover:from-[#f9d267] hover:to-[#eeb71b] active:translate-y-px disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
               {mode === "signin" ? "Sign in to the desk" : "Create my account"}
@@ -948,13 +967,13 @@ export function AuthForm({
             account" link at the bottom of the same card gave a new visitor two
             competing ways to do the same thing, so the card closes on the
             server-side facts instead. */}
-        <p className="mt-5 flex items-center justify-center gap-1.5 border-t border-white/[0.08] pt-4 text-center text-[12.5px] text-[#98a3b0]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#25dca0]/80" aria-hidden />
+        <p className="relative mt-6 flex items-center justify-center gap-2 border-t border-white/[0.08] pt-5 text-center text-[12.5px] text-[#96a1ae]">
+          <ShieldCheck className="h-4 w-4 text-[#25dca0]/80" aria-hidden />
           Session stays on this device until you sign out
         </p>
       </div>
 
-      <p className="mx-auto mt-4 flex max-w-[24rem] items-center justify-center gap-1.5 text-center text-[12px] leading-relaxed text-[#98a3b0]">
+      <p className="mx-auto mt-5 flex max-w-[24rem] items-center justify-center gap-1.5 text-center text-[12.5px] leading-relaxed text-[#8f9aa8]">
         <ShieldCheck className="h-3 w-3 shrink-0 text-[#25dca0]/60" aria-hidden />
         Analysis and education only — the desk never places an order.
       </p>
@@ -972,7 +991,7 @@ function Checkbox({
   return (
     <label
       className={[
-        "group inline-flex cursor-pointer gap-2 text-[12.5px] leading-relaxed text-[#a6b1bd] transition-colors hover:text-[#e4e9ef]",
+        "group inline-flex cursor-pointer gap-2 text-[13px] leading-relaxed text-[#a6b1bd] transition-colors hover:text-[#e4e9ef]",
         align === "center" ? "items-center" : "items-start",
       ].join(" ")}
     >
@@ -1015,17 +1034,17 @@ function Field({
     <div>
       <label
         htmlFor={id}
-        className="mb-1.5 block font-mono text-[9.5px] tracking-[0.18em] text-[#98a3b0] uppercase"
+        className="mb-2 block font-mono text-[10px] tracking-[0.2em] text-[#9ba6b4] uppercase"
       >
         {label}
       </label>
-      <div className="group flex items-center gap-2.5 rounded-[10px] border border-white/[0.12] bg-white/[0.035] px-3 transition-all duration-200 focus-within:border-[#d4a017] focus-within:bg-white/[0.06] focus-within:shadow-[0_0_0_3px_rgba(198,164,103,0.16)]">
+      <div className="group flex items-center gap-3 rounded-[12px] border border-white/[0.12] bg-white/[0.04] px-3.5 transition-all duration-200 focus-within:border-[#e9bd4f]/80 focus-within:bg-white/[0.065] focus-within:shadow-[0_0_0_3px_rgba(233,189,79,0.14)]">
         <span className="text-[#7c8794] transition-colors group-focus-within:text-[#f0b90b]">{icon}</span>
         <input
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 min-w-0 flex-1 bg-transparent text-[13.5px] text-[#eff1ed] outline-none placeholder:text-[#5f6a66]"
+          className="h-12 min-w-0 flex-1 bg-transparent text-[14.5px] text-[#f2f3ee] outline-none placeholder:text-[#5f6a66]"
           {...props}
         />
         {trailing}

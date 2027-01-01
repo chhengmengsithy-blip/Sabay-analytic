@@ -335,8 +335,9 @@ def symbol_alignment_guard(
             f"{str(symbol).upper()} {timeframe or 'setup'} {side.lower()} needs the "
             f"{htf_name} trend {wanted}; it is {htf or 'undecided'}"
         )
+    raw_stop_atr = card.get("stop_atr")
     try:
-        stop_atr = float(card.get("stop_atr")) if card.get("stop_atr") is not None else None
+        stop_atr = float(raw_stop_atr) if raw_stop_atr is not None else None
     except (TypeError, ValueError):
         stop_atr = None
     if stop_atr is not None and stop_atr < V25_MIN_STOP_ATR:
@@ -540,26 +541,27 @@ def to_waiting_limit(
     if side not in {"BUY", "SELL"} or live_now is None or not atr or signal.get("entry") is None:
         return signal
     min_gap = float(atr) * structural.MIN_LIMIT_DISTANCE_ATR
+    max_gap = float(atr) * structural.MAX_LIMIT_DISTANCE_ATR
     ema20 = signal.get("ema20")
     if side == "BUY":
         target = float(live_now) - min_gap
         try:
             if ema20 is not None and float(ema20) < target:
-                target = float(ema20)
+                target = max(float(ema20), float(live_now) - max_gap)
         except (TypeError, ValueError):
             pass
     else:
         target = float(live_now) + min_gap
         try:
             if ema20 is not None and float(ema20) > target:
-                target = float(ema20)
+                target = min(float(ema20), float(live_now) + max_gap)
         except (TypeError, ValueError):
             pass
     try:
         delta = target - float(signal["entry"])
     except (TypeError, ValueError):
         return signal
-    for key in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5"):
+    for key in ("entry", "stop", "tp1", "tp2", "tp3"):
         if signal.get(key) is not None:
             signal[key] = round(float(signal[key]) + delta, digits)
     signal["order_type"] = "LIMIT"
@@ -593,13 +595,13 @@ def signal_from_setup(
     """
     card = setup.card or {}
     entry, stop, tp1, tp2 = card["entry"], card["stop"], card["tp1"], card["tp2"]
-    if all(card.get(key) is not None for key in ("tp3", "tp4", "tp5")):
-        tp3, tp4, tp5 = card["tp3"], card["tp4"], card["tp5"]
+    if card.get("tp3") is not None:
+        tp3 = card["tp3"]
     else:
         from app.engines.targets import TP_R, ladder_prices
 
         info = market.symbol_info(symbol)
-        tp1, tp2, tp3, tp4, tp5 = (
+        tp1, tp2, tp3 = (
             round(value, info.digits) for value in ladder_prices(card["direction"], entry, abs(entry - stop), TP_R)
         )
     risk_distance = abs(entry - stop)
@@ -626,13 +628,9 @@ def signal_from_setup(
         "tp1": tp1,
         "tp2": tp2,
         "tp3": tp3,
-        "tp4": tp4,
-        "tp5": tp5,
         "rr_tp1": round(abs(tp1 - entry) / risk_distance, 2) if risk_distance else None,
         "rr_tp2": round(abs(tp2 - entry) / risk_distance, 2) if risk_distance else None,
         "rr_tp3": round(abs(tp3 - entry) / risk_distance, 2) if risk_distance else None,
-        "rr_tp4": round(abs(tp4 - entry) / risk_distance, 2) if risk_distance else None,
-        "rr_tp5": round(abs(tp5 - entry) / risk_distance, 2) if risk_distance else None,
         "kind": signal_kind,
         # A structural setup is entered when it triggers, so a market plan is a
         # market order; the pullback rung names the level it waits for instead.
@@ -1112,8 +1110,6 @@ async def run(
             "tp1": final.tp1,
             "tp2": final.tp2,
             "tp3": getattr(final, "tp3", None),
-            "tp4": getattr(final, "tp4", None),
-            "tp5": getattr(final, "tp5", None),
             "rr": final.rr_tp1,
             "confidence": final.confidence,
             "refused": final.decision == "NO_SETUP",
@@ -1237,8 +1233,6 @@ async def run(
                     "tp1": card["tp1"],
                     "tp2": card["tp2"],
                     "tp3": card.get("tp3"),
-                    "tp4": card.get("tp4"),
-                    "tp5": card.get("tp5"),
                     "rr_tp1": signal_block["rr_tp1"],
                     "stop_atr": card["stop_atr"],
                     "tier": setup.tier,
@@ -1287,8 +1281,6 @@ async def run(
                 "tp1": engine_card.tp1,
                 "tp2": engine_card.tp2,
                 "tp3": engine_card.tp3,
-                "tp4": engine_card.tp4,
-                "tp5": engine_card.tp5,
             },
         )
     except Exception:  # context is optional; losing it must not cost the read
@@ -1307,8 +1299,6 @@ async def run(
         and engine_card.tp1
         and engine_card.tp2
         and engine_card.tp3
-        and engine_card.tp4
-        and engine_card.tp5
     ):
         repaired = structural.repair(
             {
@@ -1318,8 +1308,6 @@ async def run(
                 "tp1": engine_card.tp1,
                 "tp2": engine_card.tp2,
                 "tp3": engine_card.tp3,
-                "tp4": engine_card.tp4,
-                "tp5": engine_card.tp5,
                 "order_type": "MARKET",
             },
             price=live_now,
@@ -1424,8 +1412,6 @@ async def run(
             "tp1": engine_card.tp1,
             "tp2": engine_card.tp2,
             "tp3": engine_card.tp3,
-            "tp4": engine_card.tp4,
-            "tp5": engine_card.tp5,
             "source": "engine context",
             "factors": {},
         }
@@ -1460,8 +1446,6 @@ async def run(
                 tp1=levels["tp1"],
                 tp2=levels["tp2"],
                 tp3=levels.get("tp3"),
-                tp4=levels.get("tp4"),
-                tp5=levels.get("tp5"),
                 zone=zone,
                 zone_quality=0.6 if quality_source == "vision" else 1.0,
                 range_position=(ict_now or {}).get("range_position"),
@@ -1481,8 +1465,6 @@ async def run(
                     "tp1": candidate_audit["tp1"],
                     "tp2": candidate_audit["tp2"],
                     "tp3": candidate_audit.get("tp3"),
-                    "tp4": candidate_audit.get("tp4"),
-                    "tp5": candidate_audit.get("tp5"),
                     "order_type": "MARKET",
                 },
                 price=live_now,
@@ -1490,10 +1472,10 @@ async def run(
                 digits=digits,
             )
             if repaired != candidate_audit:
-                for key in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5"):
+                for key in ("entry", "stop", "tp1", "tp2", "tp3"):
                     signal_block[key] = repaired[key]
                 risk_distance = abs(signal_block["entry"] - signal_block["stop"])
-                for index in range(1, 6):
+                for index in range(1, 4):
                     level = signal_block.get(f"tp{index}")
                     signal_block[f"rr_tp{index}"] = (
                         round(abs(level - signal_block["entry"]) / risk_distance, 2)
@@ -1544,11 +1526,11 @@ async def run(
             # at its trigger, so only the engine's own card may be re-priced.
             signal_block["order_type"] = "LIMIT"
             signal_block["entry"] = candidate_report["entry"]
-            for key in ("tp1", "tp2", "tp3", "tp4", "tp5"):
+            for key in ("tp1", "tp2", "tp3"):
                 if candidate_report.get(key) is not None:
                     signal_block[key] = candidate_report[key]
             risk_distance = abs(signal_block["entry"] - signal_block["stop"])
-            for index in range(1, 6):
+            for index in range(1, 4):
                 level = signal_block.get(f"tp{index}")
                 signal_block[f"rr_tp{index}"] = (
                     round(abs(level - signal_block["entry"]) / risk_distance, 2)
@@ -1572,7 +1554,7 @@ async def run(
         if direction in {"BUY", "SELL"} and gap < min_gap:
             delta = min_gap - gap
             shift = -delta if direction == "BUY" else delta
-            for key in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5"):
+            for key in ("entry", "stop", "tp1", "tp2", "tp3"):
                 if signal_block.get(key) is not None:
                     signal_block[key] = round(float(signal_block[key]) + shift, digits)
             signal_block["entry_vs_price_pct"] = (
@@ -1638,7 +1620,7 @@ async def run(
         references = (
             [
                 float(signal_block[key])
-                for key in ("stop", "tp1", "tp2", "tp3", "tp4", "tp5")
+                for key in ("stop", "tp1", "tp2", "tp3")
                 if signal_block.get(key) is not None
             ]
             if signal_block
@@ -1752,8 +1734,6 @@ async def run(
                 "tp1": signal_block.get("tp1"),
                 "tp2": signal_block.get("tp2"),
                 "tp3": signal_block.get("tp3"),
-                "tp4": signal_block.get("tp4"),
-                "tp5": signal_block.get("tp5"),
                 "rr": signal_block.get("rr_tp1"),
                 "confidence": signal_block.get("confidence"),
                 "refused": False,
@@ -1816,8 +1796,6 @@ async def run(
                 "tp1": None,
                 "tp2": None,
                 "tp3": None,
-                "tp4": None,
-                "tp5": None,
                 "rr": None,
                 "confidence": None,
                 "refused": True,
@@ -1835,6 +1813,44 @@ async def run(
             signal_block["publication_blocked"]
         )
         quality["usable"] = False
+
+    # The structural evidence is recorded before candidate repair, limit clamping
+    # and the market->waiting-limit conversion. Refresh its level block once from
+    # the final order so the evidence cannot cite a stale rr_tp1/entry.
+    if signal_block is not None:
+        from dataclasses import replace as _replace
+
+        final_level_value = {
+            "entry": signal_block.get("entry"),
+            "stop": signal_block.get("stop"),
+            "tp1": signal_block.get("tp1"),
+            "tp2": signal_block.get("tp2"),
+            "tp3": signal_block.get("tp3"),
+            "rr_tp1": signal_block.get("rr_tp1"),
+        }
+        for index, item in enumerate(evidence.items):
+            value = getattr(item, "value", None)
+            if item.source == "structural.setup" and isinstance(value, dict) and "rr_tp1" in value:
+                evidence.items[index] = _replace(item, value={**value, **final_level_value})
+
+    # Persist the final, post-audit order as an ordinary desk Signal so Chart
+    # Analyzer reads appear in the Signals feed, grading and track record. The
+    # helper owns dedupe and must degrade to no persistence for db=None/stubs.
+    signal_id: str | None = None
+    if signal_block is not None:
+        analyzer_source = "chart_analyzer_image" if image_bars else "chart_analyzer_live"
+        persisted_signal = plans.publish_chart_signal(
+            db,
+            user,
+            signal_block,
+            symbol=symbol,
+            timeframe=timeframe,
+            analyzer_source=analyzer_source,
+        )
+        if persisted_signal is not None:
+            signal_id = str(getattr(persisted_signal, "id", "") or "") or None
+            signal_block["signal_id"] = signal_id
+            card_payload["signal_id"] = signal_id
 
     history_id: str | None = None
     if agent_outcome is not None:
@@ -1887,6 +1903,7 @@ async def run(
         "htf": htf,
         "agents": agents_payload,
         "history_id": history_id,
+        "signal_id": signal_id,
         "usage": usage.snapshot(db, user).as_dict() if user is not None else None,
     }
 

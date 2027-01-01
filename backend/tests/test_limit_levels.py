@@ -13,8 +13,8 @@ from app.services import six_agents as sa
 
 def plan(side: str = "BUY") -> dict:
     if side == "BUY":
-        return {"side": "BUY", "entry": 100.0, "stop_loss": 96.0, "tp1": 106.0, "tp2": 110.0}
-    return {"side": "SELL", "entry": 100.0, "stop_loss": 104.0, "tp1": 94.0, "tp2": 90.0}
+        return {"side": "BUY", "entry": 100.0, "stop_loss": 96.0, "tp1": 102.4, "tp2": 104.4, "tp3": 108.0}
+    return {"side": "SELL", "entry": 100.0, "stop_loss": 104.0, "tp1": 97.6, "tp2": 95.6, "tp3": 92.0}
 
 
 def resolve(**overrides):
@@ -73,8 +73,8 @@ def test_a_level_further_than_the_reach_limit_is_a_wish():
 
 
 def test_a_level_that_breaks_the_geometry_is_refused():
-    # Reachable (0.1 ATR away) but the stop would sit 0.4 inside the noise band.
-    tight = {"side": "BUY", "entry": 100.0, "stop_loss": 97.6, "tp1": 102.0, "tp2": 104.0}
+    # Reachable (0.1 ATR away) but the stop sits inside the noise band.
+    tight = {"side": "BUY", "entry": 100.0, "stop_loss": 99.7, "tp1": 100.6, "tp2": 101.3, "tp3": 102.0}
     level, order_type, notes = resolve(plan=tight, proposed=99.8)
     assert level == 100.0
     assert order_type == "MARKET"
@@ -178,8 +178,8 @@ def _run_final(monkeypatch, payload: str, price: float = 100.0):
     risk = SimpleNamespace(
         agent=status,
         status="APPROVED",
-        rr_tp1=3.0,
-        rr_tp2=5.0,
+        rr_tp1=0.8,
+        rr_tp2=1.3,
         rejection_reasons=[],
         warnings=[],
     )

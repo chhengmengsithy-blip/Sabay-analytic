@@ -143,8 +143,6 @@ class Card(Base):
     tp1: Mapped[float] = mapped_column(Float, nullable=False)
     tp2: Mapped[float] = mapped_column(Float, nullable=False)
     tp3: Mapped[float | None] = mapped_column(Float, nullable=True)
-    tp4: Mapped[float | None] = mapped_column(Float, nullable=True)
-    tp5: Mapped[float | None] = mapped_column(Float, nullable=True)
     rr: Mapped[float] = mapped_column(Float, nullable=False)
     factors_met: Mapped[int] = mapped_column(Integer, nullable=False)
     factors_total: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -203,8 +201,6 @@ class Trade(Base):
     tp1: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp2: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp3: Mapped[float | None] = mapped_column(Float, nullable=True)
-    tp4: Mapped[float | None] = mapped_column(Float, nullable=True)
-    tp5: Mapped[float | None] = mapped_column(Float, nullable=True)
     r_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
     # How the trade got there: maximum favourable / adverse excursion in R. A stop-out
     # that was 0.9R up first is a different failure from one that never worked.
@@ -272,7 +268,7 @@ class Signal(Base):
     order_type: Mapped[str | None] = mapped_column(String(12), nullable=True)
     #: Provenance: "seed" for demo history, "live" for a published card. Demo rows
     #: are excluded from lane benching and family weights.
-    source: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(32), nullable=True)
     #: When this signal was pushed to Telegram (NULL = not sent yet). Stamped so a
     #: restart or a second worker cannot send the same setup twice.
     notified_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -286,7 +282,7 @@ class Signal(Base):
     why_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     state: Mapped[str] = mapped_column(
         String(20), nullable=False
-    )  # not_filled | timed_out | tp1 | tp2 | sl | undecidable
+    )  # not_filled | pending | open | tp1 | tp2_hit | tp3 | tp2 | tp2_sl | tp1_sl | sl | timed_out
     opened_at: Mapped[int] = mapped_column(Integer, nullable=False)
     closed_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
     r_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -320,8 +316,6 @@ class AgentRead(Base):
     tp1: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp2: Mapped[float | None] = mapped_column(Float, nullable=True)
     tp3: Mapped[float | None] = mapped_column(Float, nullable=True)
-    tp4: Mapped[float | None] = mapped_column(Float, nullable=True)
-    tp5: Mapped[float | None] = mapped_column(Float, nullable=True)
     confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     reasons: Mapped[str] = mapped_column(Text, default="[]", nullable=False)
     missing_agents: Mapped[str] = mapped_column(Text, default="[]", nullable=False)

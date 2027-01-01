@@ -418,8 +418,6 @@ export function AgentsBoard({ agents }: { agents: SixAgentOutcome | null }) {
                   <KV compact label="TP 1" value={fmtPrice(r.tp1 ?? 0, 2)} tone={BULL} />
                   <KV compact label="TP 2" value={fmtPrice(r.tp2 ?? 0, 2)} tone={BULL} />
                   {r.tp3 != null ? <KV compact label="TP 3" value={fmtPrice(r.tp3, 2)} tone={BULL} /> : null}
-                  {r.tp4 != null ? <KV compact label="TP 4" value={fmtPrice(r.tp4, 2)} tone={BULL} /> : null}
-                  {r.tp5 != null ? <KV compact label="TP 5" value={fmtPrice(r.tp5, 2)} tone={BULL} /> : null}
                 </div>
               ) : null}
               <div className="space-y-1 text-[11.5px] leading-relaxed text-[var(--d3-text-2)]">
@@ -748,7 +746,7 @@ export function CandidatesCard({ candidates }: { candidates: ChartResult["candid
         <table className="w-full min-w-[840px] border-collapse text-left">
           <thead className="bg-[var(--d3-surface-2)]">
             <tr className="border-b border-[var(--d3-line)]">
-              {["Order", "Entry", "Stop", "TP 1", "TP 2", "TP 3", "TP 4", "TP 5", "R:R", "Distance", "Verdict"].map((head) => (
+              {["Order", "Entry", "Stop", "TP 1", "TP 2", "TP 3", "R:R", "Distance", "Verdict"].map((head) => (
                 <th
                   key={head}
                   className="px-3 py-2 font-mono text-[11px] tracking-[0.14em] text-[var(--d3-text-3)] uppercase"
@@ -782,7 +780,7 @@ export function CandidatesCard({ candidates }: { candidates: ChartResult["candid
                       {isChosen ? <Chip tone={BULL}>chosen</Chip> : null}
                     </span>
                   </td>
-                  {[row.entry, row.stop, row.tp1, row.tp2, row.tp3, row.tp4, row.tp5].map((value, index) => (
+                  {[row.entry, row.stop, row.tp1, row.tp2, row.tp3].map((value, index) => (
                     <td key={index} className="px-3 py-2 font-mono text-[11.5px] tabular-nums text-[var(--d3-text-2)]">
                       {value === null ? "—" : fmtPrice(value, 2)}
                     </td>

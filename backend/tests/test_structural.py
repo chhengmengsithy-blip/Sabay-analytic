@@ -52,17 +52,16 @@ def _assert_ladder(card):
     entry, stop = card["entry"], card["stop"]
     risk = abs(entry - stop)
     assert risk > 0
-    values = [card[f"tp{i}"] for i in range(1, 6)]
+    values = [card[f"tp{i}"] for i in range(1, 4)]
+    assert "tp4" not in card and "tp5" not in card
     if card["direction"] == "BUY":
-        assert stop < entry < values[0] < values[1] < values[2] < values[3] < values[4]
+        assert stop < entry < values[0] < values[1] < values[2]
     else:
-        assert stop > entry > values[0] > values[1] > values[2] > values[3] > values[4]
+        assert stop > entry > values[0] > values[1] > values[2]
     rs = [abs(value - entry) / risk for value in values]
-    assert 0.5 <= rs[0] <= 1.0 + 1e-6
-    assert 1.0 <= rs[1] <= 1.5 + 1e-6
-    assert 1.5 < rs[2] <= 2.0 + 1e-6
-    assert 2.0 < rs[3] <= 2.5 + 1e-6
-    assert 2.5 < rs[4] <= 3.0 + 1e-6
+    assert 0.5 < rs[0] < 1.0
+    assert 1.0 < rs[1] < 1.5
+    assert abs(rs[2] - 2.0) <= 0.02
 
 
 def test_a_quiet_market_produces_no_card():

@@ -120,8 +120,6 @@ def _row(
         "tp1": (top or {}).get("tp1"),
         "tp2": (top or {}).get("tp2"),
         "tp3": (top or {}).get("tp3"),
-        "tp4": (top or {}).get("tp4"),
-        "tp5": (top or {}).get("tp5"),
         "rr": (top or {}).get("reward_risk"),
         "score": (top or {}).get("score"),
         #: Letter grade from the score and the developing count below the floor (not drawn).

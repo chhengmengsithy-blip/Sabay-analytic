@@ -1,4 +1,4 @@
-"""Five-target ladder: TP1-TP5 in R bands, across the engine and API surfaces."""
+"""Three-target ladder: TP1-TP3 in R bands, across the engine and API surfaces."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ from fastapi.testclient import TestClient
 from app.engines.risk import validate_trading_plan
 from app.engines.schemas import TradingPlan
 from app.services import analysis, structural
-
-BANDS = ((0.5, 1.0, False), (1.0, 1.5, False), (1.5, 2.0, True), (2.0, 2.5, True), (2.5, 3.0, True))
 
 
 def _plan(**overrides) -> TradingPlan:
@@ -19,11 +17,9 @@ def _plan(**overrides) -> TradingPlan:
         "side": "BUY",
         "entry": 100.0,
         "stop_loss": 90.0,
-        "tp1": 105.0,
-        "tp2": 110.0,
-        "tp3": 116.0,
-        "tp4": 121.0,
-        "tp5": 126.0,
+        "tp1": 106.0,
+        "tp2": 111.0,
+        "tp3": 120.0,
     }
     payload.update(overrides)
     return TradingPlan(**payload)
@@ -32,38 +28,35 @@ def _plan(**overrides) -> TradingPlan:
 def _assert_bands(side: str, entry: float, stop: float, levels: list[float]) -> None:
     risk = abs(entry - stop)
     values = [abs(level - entry) / risk for level in levels]
-    assert len(values) == 5
-    for rr, (low, high, strict_low) in zip(values, BANDS, strict=True):
-        assert rr >= low - 1e-6 if not strict_low else rr > low + 1e-6
-        assert rr <= high + 1e-6
+    assert len(values) == 3
+    assert 0.5 < values[0] < 1.0
+    assert 1.0 < values[1] < 1.5
+    assert abs(values[2] - 2.0) <= 0.02
 
 
-def test_a_valid_five_target_ladder_passes_with_r_metrics():
+def test_a_valid_three_target_ladder_passes_with_r_metrics():
     result = validate_trading_plan(_plan(), atr_value=8.0)
     assert result.valid is True, [issue.message for issue in result.issues]
-    for index in range(1, 6):
+    for index in range(1, 4):
         assert f"rr_tp{index}" in result.metrics
-    assert result.metrics["rr_tp1"] == 0.5
-    assert result.metrics["rr_tp5"] == 2.6
+    assert result.metrics["rr_tp1"] == 0.6
+    assert result.metrics["rr_tp2"] == 1.1
+    assert result.metrics["rr_tp3"] == 2.0
     # SELL mirror is valid too.
     sell = validate_trading_plan(
-        _plan(side="SELL", entry=100.0, stop_loss=110.0, tp1=95.0, tp2=90.0, tp3=84.0, tp4=79.0, tp5=74.0)
+        _plan(side="SELL", entry=100.0, stop_loss=110.0, tp1=94.0, tp2=89.0, tp3=80.0)
     )
     assert sell.valid is True, [issue.message for issue in sell.issues]
 
 
 def test_each_tp_band_is_enforced():
     bad_cases = {
-        "tp1": ({"tp1": 104.0}, "tp1_out_of_band"),  # 0.4R below 0.5
-        "tp1_hi": ({"tp1": 111.0, "tp2": 112.0}, "tp1_out_of_band"),  # 1.1R above 1.0
-        "tp2_lo": ({"tp2": 109.0}, "tp2_out_of_band"),  # 0.9R below 1.0
-        "tp2_hi": ({"tp2": 116.0, "tp3": 117.0}, "tp2_out_of_band"),  # 1.6R above 1.5
-        "tp3_lo": ({"tp3": 115.0, "tp4": 121.0}, "tp3_out_of_band"),  # exactly 1.5R is excluded
-        "tp3_hi": ({"tp3": 121.0, "tp4": 122.0}, "tp3_out_of_band"),  # 2.1R above 2.0
-        "tp4_lo": ({"tp4": 120.0, "tp5": 126.0}, "tp4_out_of_band"),  # exactly 2.0R excluded
-        "tp4_hi": ({"tp4": 126.0, "tp5": 127.0}, "tp4_out_of_band"),  # 2.6R above 2.5
-        "tp5_lo": ({"tp5": 125.0}, "tp5_out_of_band"),  # exactly 2.5R excluded
-        "tp5_hi": ({"tp5": 131.0}, "tp5_out_of_band"),  # 3.1R above 3.0
+        "tp1_lo": ({"tp1": 105.0}, "tp1_out_of_band"),  # exactly 0.5R is excluded
+        "tp1_hi": ({"tp1": 110.0}, "tp1_out_of_band"),  # exactly 1.0R is excluded
+        "tp2_lo": ({"tp2": 110.0}, "tp2_out_of_band"),  # exactly 1.0R is excluded
+        "tp2_hi": ({"tp2": 115.0, "tp3": 121.0}, "tp2_out_of_band"),  # exactly 1.5R excluded
+        "tp3_lo": ({"tp3": 119.0}, "tp3_out_of_band"),  # 1.9R below 2.0R
+        "tp3_hi": ({"tp3": 121.0}, "tp3_out_of_band"),  # 2.1R above 2.0R
     }
     for name, (override, code) in bad_cases.items():
         result = validate_trading_plan(_plan(**override))
@@ -71,8 +64,13 @@ def test_each_tp_band_is_enforced():
         codes = {issue.code for issue in result.issues}
         assert code in codes, f"{name}: expected {code}, got {sorted(codes)}"
 
+    missing = validate_trading_plan(_plan(tp3=None))
+    assert missing.valid is False
+    assert "target_order" in {issue.code for issue in missing.issues}
+    assert "tp4" not in _plan().model_dump() and "tp5" not in _plan().model_dump()
 
-def test_structural_engine_publishes_five_targets_inside_the_bands():
+
+def test_structural_engine_publishes_three_targets_inside_the_bands():
     import math
 
     bars = []
@@ -98,18 +96,21 @@ def test_structural_engine_publishes_five_targets_inside_the_bands():
     setup = structural.evaluate(symbol="XAUUSD", timeframe="15m", bars=bars, digits=2)
     assert setup.found is True and setup.card is not None
     card = setup.card
-    assert card["entry"] < card["tp1"] < card["tp2"] < card["tp3"] < card["tp4"] < card["tp5"]
-    _assert_bands("BUY", card["entry"], card["stop"], [card[f"tp{i}"] for i in range(1, 6)])
+    assert card["entry"] < card["tp1"] < card["tp2"] < card["tp3"]
+    assert "tp4" not in card and "tp5" not in card
+    _assert_bands("BUY", card["entry"], card["stop"], [card[f"tp{i}"] for i in range(1, 4)])
 
 
-def test_analysis_and_plan_endpoint_carry_five_targets(client: TestClient):
+def test_analysis_and_plan_endpoint_carry_three_targets(client: TestClient):
     data = analysis.analyze("XAUUSD", "15m", "Medium")["decision"]
     assert data["direction"] in {"BUY", "SELL"}
-    levels = [data[f"tp{i}"] for i in range(1, 6)]
+    levels = [data[f"tp{i}"] for i in range(1, 4)]
     assert all(level is not None for level in levels)
+    assert "tp4" not in data and "tp5" not in data
     _assert_bands(data["direction"], data["entry"], data["stop"], levels)
 
     plan = client.get("/api/v1/markets/plan?symbol=XAUUSD&timeframe=15m").json()["data"]
-    assert all(plan.get(f"tp{i}") is not None for i in range(1, 6))
+    assert all(plan.get(f"tp{i}") is not None for i in range(1, 4))
+    assert "tp4" not in plan and "tp5" not in plan
     if plan["direction"] in {"BUY", "SELL"}:
-        _assert_bands(plan["direction"], plan["entry"], plan["stop"], [plan[f"tp{i}"] for i in range(1, 6)])
+        _assert_bands(plan["direction"], plan["entry"], plan["stop"], [plan[f"tp{i}"] for i in range(1, 4)])

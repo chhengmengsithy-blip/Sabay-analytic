@@ -228,8 +228,6 @@ export function LlmReasoning({
     tp1: number;
     tp2: number;
     tp3?: number | null;
-    tp4?: number | null;
-    tp5?: number | null;
     rr: number;
     confidence: number;
     order_type?: "MARKET" | "LIMIT" | "NONE";
@@ -540,7 +538,7 @@ export function LlmReasoning({
           `${decision.direction} · ${decision.confidence}% confidence · score ${decision.score > 0 ? "+" : ""}${decision.score.toFixed(1)}`,
           noTrade
             ? "no card: evidence under threshold"
-            : `entry ${fmtPrice(decision.entry, digits)} · stop ${fmtPrice(decision.stop, digits)} · tp1 ${fmtPrice(decision.tp1, digits)} · tp2 ${fmtPrice(decision.tp2, digits)}${decision.tp3 != null ? ` · tp3 ${fmtPrice(decision.tp3, digits)}` : ""}${decision.tp4 != null ? ` · tp4 ${fmtPrice(decision.tp4, digits)}` : ""}${decision.tp5 != null ? ` · tp5 ${fmtPrice(decision.tp5, digits)}` : ""}`,
+            : `entry ${fmtPrice(decision.entry, digits)} · stop ${fmtPrice(decision.stop, digits)} · tp1 ${fmtPrice(decision.tp1, digits)} · tp2 ${fmtPrice(decision.tp2, digits)}${decision.tp3 != null ? ` · tp3 ${fmtPrice(decision.tp3, digits)}` : ""}`,
         ]
       : ["waiting for a read"],
     technical: [
@@ -980,8 +978,6 @@ export function LlmReasoning({
                     ["tp1", decision.tp1],
                     ["tp2", decision.tp2],
                     ...(decision.tp3 != null ? [["tp3", decision.tp3] as const] : []),
-                    ...(decision.tp4 != null ? [["tp4", decision.tp4] as const] : []),
-                    ...(decision.tp5 != null ? [["tp5", decision.tp5] as const] : []),
                   ] as const).map(([label, value]) => (
                     <div key={label} className="bg-[var(--d3-surface)] px-2 py-2">
                       <p className="font-mono text-[11px] tracking-[0.1em] text-[var(--d3-text-3)] uppercase">
@@ -1086,8 +1082,6 @@ export function LlmReasoning({
                     ["tp1", plan.tp1],
                     ["tp2", plan.tp2],
                     ...(plan.tp3 != null ? [["tp3", plan.tp3]] : []),
-                    ...(plan.tp4 != null ? [["tp4", plan.tp4]] : []),
-                    ...(plan.tp5 != null ? [["tp5", plan.tp5]] : []),
                   ] as [string, number][]
                 ).map(([label, value]) => (
                   <div key={label} className="flex items-baseline justify-between gap-2">

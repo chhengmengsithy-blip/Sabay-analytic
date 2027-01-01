@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from typing import Any, cast
 
 from sqlalchemy import and_, func, or_, select
@@ -93,29 +94,23 @@ def _loads(raw: str | None) -> list[str]:
     return [str(item) for item in value] if isinstance(value, list) else []
 
 
-def _card_targets(card: Card) -> tuple[float, float, float, float, float]:
-    """Full TP1-TP5 ladder, deriving legacy rows from entry/stop on read."""
-    stored = (getattr(card, "tp3", None), getattr(card, "tp4", None), getattr(card, "tp5", None))
-    if all(value is not None for value in stored):
-        return (card.tp1, card.tp2, float(card.tp3), float(card.tp4), float(card.tp5))  # type: ignore[arg-type]
+def _card_targets(card: Card) -> tuple[float, float, float]:
+    """Full TP1-TP3 ladder, deriving legacy rows from entry/stop on read."""
+    tp3 = getattr(card, "tp3", None)
+    if tp3 is not None:
+        return (float(card.tp1), float(card.tp2), float(tp3))
     risk = abs(float(card.entry) - float(card.stop))
     sign = 1.0 if card.direction == "BUY" else -1.0
     info = market.symbol_info(card.symbol)
-    multiples = (
-        structural.TP1_R,
-        structural.TP2_R,
-        structural.TP3_R,
-        structural.TP4_R,
-        structural.TP5_R,
-    )
+    multiples = (structural.TP1_R, structural.TP2_R, structural.TP3_R)
     levels = [round(float(card.entry) + sign * risk * mult, info.digits) for mult in multiples]
-    return (levels[0], levels[1], levels[2], levels[3], levels[4])
+    return (levels[0], levels[1], levels[2])
 
 
 def serialize_card(card: Card, *, cached: bool = False, snapshot: dict | None = None) -> dict[str, Any]:
     import json
 
-    tp1, tp2, tp3, tp4, tp5 = _card_targets(card)
+    tp1, tp2, tp3 = _card_targets(card)
     return {
         "id": card.id,
         "symbol": card.symbol,
@@ -128,8 +123,6 @@ def serialize_card(card: Card, *, cached: bool = False, snapshot: dict | None = 
         "tp1": tp1,
         "tp2": tp2,
         "tp3": tp3,
-        "tp4": tp4,
-        "tp5": tp5,
         "rr": card.rr,
         "factors": {"met": card.factors_met, "total": card.factors_total},
         "conviction": card.conviction,
@@ -152,7 +145,7 @@ def serialize_card(card: Card, *, cached: bool = False, snapshot: dict | None = 
         "grade": getattr(card, "grade", None),
         "trade_ready": getattr(card, "trade_ready", None),
         "warnings": _loads(getattr(card, "warnings_json", None)),
-        "exit_policy": "scale out TP1-TP4, runner to TP5",
+        "exit_policy": "scale out TP1, runner to TP2, final target TP3",
         "state": card.state,
         "rechecks_used": card.rechecks_used,
         "rechecks_left": max(0, cfg.rechecks_per_card_per_day - card.rechecks_used),
@@ -188,12 +181,13 @@ def _strategy_verdict(symbol: str, timeframe: str) -> dict[str, Any] | None:
         return None
 
 
-#: States that mean a trade signal is still live on the desk.
-ACTIVE_TRADE_STATES = ("pending", "open", "tp1")
+#: States that mean a trade signal is still live on the desk. ``tp2_hit`` is the
+#: open runner stage after the second partial, not a terminal result.
+ACTIVE_TRADE_STATES = ("pending", "open", "tp1", "tp2_hit")
 TRADE_KINDS = ("TRADE_NOW", "signal")
 #: Every state where a signal (trade OR plan) is still waiting/open and must not
 #: be duplicated by a near-identical read.
-ACTIVE_SIGNAL_STATES = ("not_filled", "pending", "open", "tp1")
+ACTIVE_SIGNAL_STATES = ("not_filled", "pending", "open", "tp1", "tp2_hit")
 PUBLISHED_KINDS = ("TRADE_NOW", "signal", "PLAN", "RESTING")
 
 
@@ -297,7 +291,12 @@ def signal_for_card(db: DBSession, user: User, card: Card) -> Signal | None:
 
 def signal_meta(card: Card, *, extra: dict | None = None) -> dict:
     """The provenance block stored in ``why_json`` for a card signal."""
-    tp1, tp2, tp3, tp4, tp5 = _card_targets(card)
+    tp1, tp2, tp3 = _card_targets(card)
+    risk = abs(float(card.entry) - float(card.stop))
+
+    def _rr(level: float) -> float | None:
+        return round(abs(float(level) - float(card.entry)) / risk, 2) if risk > 0 else None
+
     meta = {
         "engine": structural.GATE_ENGINE,
         "engine_version": structural.ENGINE_VERSION,
@@ -305,9 +304,10 @@ def signal_meta(card: Card, *, extra: dict | None = None) -> dict:
         "tp1": tp1,
         "tp2": tp2,
         "tp3": tp3,
-        "tp4": tp4,
-        "tp5": tp5,
-        "exit_policy": "scale out TP1-TP4, runner to TP5",
+        "rr_tp1": _rr(tp1),
+        "rr_tp2": _rr(tp2),
+        "rr_tp3": _rr(tp3),
+        "exit_policy": "scale out TP1, runner to TP2, final target TP3",
         "tier": getattr(card, "tier", None),
         "tier_label": getattr(card, "tier_label", None),
         "strength": getattr(card, "strength", None),
@@ -407,7 +407,7 @@ def create_card(
         switched = existing.playbook != requested
         stale = switched or any(
             abs((getattr(existing, field) or 0.0) - getattr(fresh, field)) > tolerance
-            for field in ("entry", "stop", "tp1", "tp2", "tp3", "tp4", "tp5")
+            for field in ("entry", "stop", "tp1", "tp2", "tp3")
         )
         if stale:
             for field in (
@@ -416,8 +416,6 @@ def create_card(
                 "tp1",
                 "tp2",
                 "tp3",
-                "tp4",
-                "tp5",
                 "rr",
                 "kind",
                 "direction",
@@ -541,8 +539,6 @@ def create_card(
         tp1=result.tp1,
         tp2=result.tp2,
         tp3=result.tp3,
-        tp4=result.tp4,
-        tp5=result.tp5,
         rr=result.rr,
         factors_met=result.factors_met,
         factors_total=result.factors_total,
@@ -790,6 +786,8 @@ def _publish_signal(db: DBSession, user: User, card: Card) -> Signal:
     if existing is not None:
         return existing
 
+    published_at = now_ms()
+    order_type = "MARKET" if card.kind == "TRADE_NOW" else "LIMIT"
     signal = Signal(
         id=new_id("sig"),
         card_id=card.id,
@@ -799,29 +797,85 @@ def _publish_signal(db: DBSession, user: User, card: Card) -> Signal:
         kind=card.kind,
         direction=card.direction,
         entry=card.entry,
-        # The graded target is the *first* target: TP1 is 2.8R. Grading covers the
-        # desk's scale-out: half banked at TP1, stop to entry, runner to TP2 (3.5R).
+        # The graded target is the *first* target: TP1 (0.5-1R). Grading covers the
+        # desk's scale-out: partial at TP1, stop to entry, runner TP2 (1-1.5R), final TP3 at 2R.
         target=card.tp1,
         stop=card.stop,
         conviction=card.conviction,
         cautions_json=card.cautions_json,
         playbook=card.playbook,
         regime=_regime_for(card.symbol, card.timeframe),
-        state="not_filled",
-        order_type="MARKET" if card.kind == "TRADE_NOW" else "LIMIT",
-        opened_at=now_ms(),
+        # A market order waits for its first post-publication bar; a resting/plan
+        # limit waits for a touch. PLAN is not a market fill just because its card
+        # was produced by the same engine.
+        state="pending" if order_type == "MARKET" else "not_filled",
+        order_type=order_type,
+        opened_at=published_at,
         closed_at=None,
         r_multiple=None,
         filled=False,
-        why_json=json.dumps(signal_meta(card)),
+        why_json=json.dumps(signal_meta(card, extra={"first_published_at": published_at})),
         # Only a published TRADE_NOW is announced. A plan lives in the Signals feed
         # for the trader to see; it must not wake a phone or sit in the broadcast
         # queue ahead of a real signal.
-        notified_at=None if card.kind == "TRADE_NOW" else now_ms(),
+        notified_at=None if card.kind == "TRADE_NOW" else published_at,
     )
     db.add(signal)
     _event(db, card, "signal_published", signal.id)
     return signal
+
+
+def _refresh_tolerance(symbol: str, *values: float | None) -> float:
+    """Tiny live-feed wobble that must not count as an intentional reprice."""
+    try:
+        digits = market.symbol_info(symbol).digits
+        tick = 10 ** -int(digits)
+    except Exception:
+        tick = 1e-8
+    anchor = max((abs(float(value)) for value in values if value is not None), default=1.0)
+    return max(tick, anchor * 5e-5)
+
+
+def _refresh_is_material(
+    signal: Signal,
+    old_meta: dict[str, Any],
+    card: Card,
+    *,
+    new_kind: str,
+    new_order_type: str,
+) -> bool:
+    """Whether a refresh changes the order contract, not just the live wobble."""
+    if signal.kind != new_kind or signal.order_type != new_order_type or signal.direction != card.direction:
+        return True
+
+    tp1, tp2, tp3 = _card_targets(card)
+    new_levels = {
+        "entry": float(card.entry),
+        "stop": float(card.stop),
+        "tp1": float(tp1),
+        "tp2": float(tp2),
+        "tp3": float(tp3),
+    }
+    old_levels = {
+        "entry": float(signal.entry),
+        "stop": float(signal.stop),
+        "tp1": float(signal.target),
+        "tp2": old_meta.get("tp2"),
+        "tp3": old_meta.get("tp3"),
+    }
+    tolerance = _refresh_tolerance(card.symbol, *new_levels.values(), *[
+        value for value in old_levels.values() if isinstance(value, (int, float))
+    ])
+    for key, new_value in new_levels.items():
+        old_value = old_levels.get(key)
+        if old_value is None:
+            return True
+        try:
+            if abs(float(old_value) - float(new_value)) > tolerance:
+                return True
+        except (TypeError, ValueError):
+            return True
+    return False
 
 
 def _refresh_signal(
@@ -835,9 +889,11 @@ def _refresh_signal(
 ) -> Signal:
     """Merge a repeated setup into its one active feed row instead of spamming.
 
-    An unfilled plan keeps its identity (and first publication time) and adopts the
-    latest levels. A newly gated setup on the same side promotes that same row to
-    TRADE_NOW. The row is never duplicated.
+    An unfilled plan keeps its identity and first publication time. A refresh only
+    resets grading state when the order contract materially changes; an unchanged
+    read merely records ``refreshed_at``/``refresh_count``. A newly gated setup may
+    promote the same row to TRADE_NOW, and that intentional promotion gets a fresh
+    market-order publication time. The row is never duplicated.
     """
     try:
         old_meta = json.loads(signal.why_json or "{}")
@@ -845,17 +901,42 @@ def _refresh_signal(
             old_meta = {}
     except (TypeError, ValueError):
         old_meta = {}
+
+    first_published_at = int(old_meta.get("first_published_at") or signal.opened_at or now)
+    refresh_count = int(old_meta.get("refresh_count") or 0) + 1
+    new_kind = "TRADE_NOW" if promoted else str(card.kind)
+    new_order_type = "MARKET" if promoted or card.kind == "TRADE_NOW" else "LIMIT"
+    material = promoted or _refresh_is_material(
+        signal, old_meta, card, new_kind=new_kind, new_order_type=new_order_type
+    )
+
+    if not material:
+        # Same order, same levels within feed noise: preserve every grading and
+        # notification field. Only refresh provenance/audit metadata.
+        meta = dict(old_meta)
+        meta.update(
+            {
+                "first_published_at": first_published_at,
+                "refresh_count": refresh_count,
+                "refreshed_at": now,
+            }
+        )
+        signal.why_json = json.dumps(meta)
+        if signal.opened_at is None:
+            signal.opened_at = first_published_at
+        _event(db, card, "signal_refreshed", signal.id)
+        return signal
+
     meta = signal_meta(
         card,
         extra={
-            "first_published_at": old_meta.get("first_published_at") or int(signal.opened_at or now),
-            "refresh_count": int(old_meta.get("refresh_count") or 0) + 1,
+            "first_published_at": first_published_at,
+            "refresh_count": refresh_count,
             "refreshed_at": now,
+            **({"promoted_from_plan": True, "promoted_at": now} if promoted else {}),
         },
     )
-    if promoted:
-        meta.update({"promoted_from_plan": True, "promoted_at": now})
-    signal.kind = "TRADE_NOW" if promoted else card.kind
+    signal.kind = new_kind
     signal.direction = card.direction
     signal.entry = card.entry
     signal.target = card.tp1
@@ -864,15 +945,23 @@ def _refresh_signal(
     signal.cautions_json = card.cautions_json
     signal.playbook = card.playbook
     signal.regime = _regime_for(card.symbol, card.timeframe)
-    signal.order_type = "MARKET" if promoted else "LIMIT"
-    signal.opened_at = now
-    signal.state = "pending" if promoted else "not_filled"
+    signal.order_type = new_order_type
+    if promoted:
+        # A market promotion is a new executable event; the original plan timestamp
+        # remains in why_json.first_published_at for identity/history.
+        signal.opened_at = now
+    elif signal.opened_at is None:
+        signal.opened_at = first_published_at
+    signal.state = "pending" if new_order_type == "MARKET" else "not_filled"
     signal.filled = False
     signal.closed_at = None
     signal.r_multiple = None
-    signal.notified_at = None if promoted else now
+    signal.notified_at = None if new_order_type == "MARKET" else now
     signal.result_notified_at = None
     signal.result_state = None
+    for column in ("mfe_r", "mae_r"):
+        if hasattr(signal, column):
+            setattr(signal, column, None)
     signal.why_json = json.dumps(meta)
     _event(db, card, "signal_promoted" if promoted else "signal_refreshed", signal.id)
     return signal
@@ -1015,17 +1104,35 @@ def _promote_signal(db: DBSession, user: User, card: Card, existing: Signal | No
 
     The card's Signal row was created when the plan was born (kind=PLAN). On
     promotion it is upgraded in place — kind TRADE_NOW, MARKET, fresh pending
-    state, notifications cleared so the broadcaster announces it — and its
-    two take-profit levels are kept (target=TP1, why_json.tp2=TP2).
+    state, notifications cleared so the broadcaster announces it — while the
+    TP1/TP2/TP3 ladder is preserved in ``target`` and ``why_json``.
     """
     now = now_ms()
-    meta = signal_meta(card, extra={"promoted_from_plan": True, "promoted_at": now})
     if existing is None:
         existing = signal_for_card(db, user, card)
     if existing is None:
         signal = _publish_signal(db, user, card)
-        signal.why_json = json.dumps(meta)
+        published_meta = json.loads(signal.why_json or "{}")
+        published_meta.update({"promoted_from_plan": True, "promoted_at": now})
+        signal.why_json = json.dumps(published_meta)
         return signal
+    try:
+        old_meta = json.loads(existing.why_json or "{}")
+        if not isinstance(old_meta, dict):
+            old_meta = {}
+    except (TypeError, ValueError):
+        old_meta = {}
+    first_published_at = int(old_meta.get("first_published_at") or existing.opened_at or now)
+    meta = signal_meta(
+        card,
+        extra={
+            "first_published_at": first_published_at,
+            "refresh_count": int(old_meta.get("refresh_count") or 0) + 1,
+            "refreshed_at": now,
+            "promoted_from_plan": True,
+            "promoted_at": now,
+        },
+    )
     existing.kind = "TRADE_NOW"
     existing.order_type = "MARKET"
     existing.state = "pending"
@@ -1044,9 +1151,126 @@ def _promote_signal(db: DBSession, user: User, card: Card, existing: Signal | No
     existing.notified_at = None
     existing.result_notified_at = None
     existing.result_state = None
+    for column in ("mfe_r", "mae_r"):
+        if hasattr(existing, column):
+            setattr(existing, column, None)
     existing.why_json = json.dumps(meta)
     _event(db, card, "signal_promoted", existing.id)
     return existing
+
+
+def publish_chart_signal(
+    db: DBSession | None,
+    user: Any,
+    signal: dict[str, Any] | None,
+    *,
+    symbol: str,
+    timeframe: str,
+    analyzer_source: str,
+) -> Signal | None:
+    """Persist a priced Chart Analyzer read as a normal gradable Signal.
+
+    The analyzer has its own rich payload, but the Signals feed and track record
+    read the ``signals`` table. This is the narrow adapter between the two. It is
+    deliberately defensive: chart reads also run with ``db=None`` in unit tests
+    and against stubbed plan services, so persistence must never break the read.
+    """
+    if db is None or not isinstance(signal, dict):
+        return None
+    direction = str(signal.get("direction") or "").upper()
+    order_type = str(signal.get("order_type") or "").upper()
+    if direction not in {"BUY", "SELL"} or order_type not in {"MARKET", "LIMIT"}:
+        return None
+    try:
+        entry = float(signal["entry"])
+        stop = float(signal["stop"])
+        tp1 = float(signal["tp1"])
+        tp2 = float(signal["tp2"])
+        tp3 = float(signal["tp3"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not all(value > 0 for value in (entry, stop, tp1, tp2, tp3)):
+        return None
+
+    user_id = getattr(user, "id", None)
+    symbol = str(symbol or signal.get("symbol") or "").upper()
+    timeframe = str(timeframe or signal.get("timeframe") or "")
+    if not symbol or not timeframe:
+        return None
+
+    try:
+        existing = active_signal_for(db, symbol, timeframe, direction, user_id=user_id)
+        if existing is not None:
+            # One active setup per pair/timeframe/direction. A repeated chart read
+            # must not append a second row; the live row already owns this setup.
+            return existing
+
+        now = now_ms()
+        risk = abs(entry - stop)
+
+        def _rr(level: float) -> float | None:
+            return round(abs(level - entry) / risk, 2) if risk > 0 else None
+
+        meta = {
+            "source": analyzer_source,
+            "analyzer_source": analyzer_source,
+            "chart_kind": signal.get("kind"),
+            "order_type": order_type,
+            "tp1": tp1,
+            "tp2": tp2,
+            "tp3": tp3,
+            "rr_tp1": signal.get("rr_tp1") if signal.get("rr_tp1") is not None else _rr(tp1),
+            "rr_tp2": signal.get("rr_tp2") if signal.get("rr_tp2") is not None else _rr(tp2),
+            "rr_tp3": signal.get("rr_tp3") if signal.get("rr_tp3") is not None else _rr(tp3),
+            "exit_policy": "scale out TP1, runner to TP2, final target TP3",
+            "tier": signal.get("tier"),
+            "tier_label": signal.get("tier_label"),
+            "strength": signal.get("strength"),
+            "grade": signal.get("grade"),
+            "trade_ready": signal.get("trade_ready"),
+            "engine": signal.get("engine") or structural.GATE_ENGINE,
+            "engine_version": signal.get("engine_version") or structural.ENGINE_VERSION,
+            "engine_label": signal.get("engine_label") or structural.ENGINE_LABEL,
+            "warnings": [str(item) for item in (signal.get("warnings") or [])],
+            "first_published_at": now,
+            "refreshed_at": now,
+            "refresh_count": 0,
+        }
+        row = Signal(
+            id=new_id("sig"),
+            card_id=None,
+            user_id=user_id,
+            symbol=symbol,
+            timeframe=timeframe,
+            # "signal" is the legacy published-trade kind and is counted by the
+            # track record; PLAN/RESTING are deliberately reported apart.
+            kind="signal",
+            direction=direction,
+            entry=entry,
+            target=tp1,
+            stop=stop,
+            conviction="Standard",
+            cautions_json=json.dumps(meta["warnings"]),
+            playbook="chart_analyzer",
+            regime=_regime_for(symbol, timeframe),
+            source=analyzer_source,
+            order_type=order_type,
+            state="pending" if order_type == "MARKET" else "not_filled",
+            opened_at=now,
+            closed_at=None,
+            r_multiple=None,
+            filled=False,
+            notified_at=now,
+            why_json=json.dumps(meta),
+        )
+        db.add(row)
+        db.flush()
+        return row
+    except Exception:
+        # The analyzer response is still valid even if the optional feed write is not.
+        log = logging.getLogger("spt.plans")
+        log.exception("chart signal persistence failed for %s %s", symbol, timeframe)
+        return None
 
 
 def expire_due(db: DBSession, user: User) -> int:

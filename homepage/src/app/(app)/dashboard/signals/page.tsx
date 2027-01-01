@@ -248,11 +248,9 @@ export default function SignalsPage() {
                         </div>
                         {row.exit_policy || row.tp2 != null ? (
                           <p className="px-4 pb-2 font-mono text-[11px] leading-relaxed text-[var(--d3-text-3)]">
-                            exit: {row.exit_policy ?? "scale out TP1-TP4, runner to TP5"}
+                            exit: {row.exit_policy ?? "scale out TP1, runner to TP2, final target TP3"}
                             {row.tp2 != null ? ` · TP2 ${formatPrice(row.tp2, 2)}` : ""}
                             {row.tp3 != null ? ` · TP3 ${formatPrice(row.tp3, 2)}` : ""}
-                            {row.tp4 != null ? ` · TP4 ${formatPrice(row.tp4, 2)}` : ""}
-                            {row.tp5 != null ? ` · TP5 ${formatPrice(row.tp5, 2)}` : ""}
                             {row.tier_label ? ` · ${row.tier_label}` : ""}
                           </p>
                         ) : null}

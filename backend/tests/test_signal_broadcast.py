@@ -286,6 +286,8 @@ def test_desk_post_is_stored_as_a_gradable_signal(client: TestClient, sent, empt
         row = created[0]
         assert row.source == "desk"
         assert row.user_id is None
+        assert row.order_type == "MARKET"
+        assert row.state == "pending"
         # Publication time, not bar time: a 4 h bar must still count as new.
         assert abs(int(row.opened_at) - now_ms()) < 60_000
         assert '"bar_ms"' in (row.why_json or "")
@@ -469,7 +471,61 @@ def test_a_pullback_ready_setup_is_announced_with_its_limit_order(
         assert len(created) == 1
         signal = created[0]
         assert signal.order_type == "LIMIT"
+        assert signal.state == "not_filled"
         assert signal.timeframe == "30m"
         meta = json.loads(signal.why_json or "{}")
         assert meta["tier"] == structural.TIER_PULLBACK
         assert meta["trade_ready"] is True
+
+
+def test_an_unfilled_limit_is_not_announced_before_its_ttl(empty_signals) -> None:
+    from app.services import desk_broadcast
+
+    now = now_ms()
+    fresh_id = new_id("sig")
+    expired_id = new_id("sig")
+    with SessionLocal() as db:
+        db.add_all(
+            [
+                Signal(
+                    id=fresh_id,
+                    symbol="XAUUSD",
+                    timeframe="15m",
+                    kind="signal",
+                    direction="BUY",
+                    entry=3600.0,
+                    target=3636.0,
+                    stop=3582.0,
+                    conviction="Standard",
+                    cautions_json="[]",
+                    playbook="test",
+                    state="not_filled",
+                    order_type="LIMIT",
+                    opened_at=now,
+                    notified_at=now,
+                ),
+                Signal(
+                    id=expired_id,
+                    symbol="EURUSD",
+                    timeframe="15m",
+                    kind="signal",
+                    direction="SELL",
+                    entry=1.1,
+                    target=1.09,
+                    stop=1.105,
+                    conviction="Standard",
+                    cautions_json="[]",
+                    playbook="test",
+                    state="not_filled",
+                    order_type="LIMIT",
+                    opened_at=now - 10 * 86_400_000,
+                    notified_at=now - 10 * 86_400_000,
+                ),
+            ]
+        )
+        db.commit()
+
+        ids = {row.id for row in desk_broadcast.result_rows(db)}
+
+    assert fresh_id not in ids
+    assert expired_id in ids

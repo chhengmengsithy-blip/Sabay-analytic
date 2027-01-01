@@ -16,8 +16,6 @@ type Read = {
   tp1: number | null;
   tp2: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   confidence: number | null;
   reasons: string[];
   missing_agents: string[];
@@ -155,8 +153,6 @@ export function DecisionHistory({ symbol, digits = 2, refreshKey = 0 }: { symbol
                 {row.tp1 === null ? "—" : fmtPrice(row.tp1, digits)} · TP2{" "}
                 {row.tp2 === null ? "—" : fmtPrice(row.tp2, digits)}
                 {row.tp3 != null ? ` · TP3 ${fmtPrice(row.tp3, digits)}` : ""}
-                {row.tp4 != null ? ` · TP4 ${fmtPrice(row.tp4, digits)}` : ""}
-                {row.tp5 != null ? ` · TP5 ${fmtPrice(row.tp5, digits)}` : ""}
                 {row.confidence !== null ? ` · ${Math.round(row.confidence * 100)}%` : ""}
               </p>
             ) : (

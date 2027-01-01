@@ -41,15 +41,13 @@ export type ChartDrawing = {
   text?: string;
   color?: string;
   extend?: boolean;
-  /** AI position tool: side plus trade levels (tp1..tp5 optional). */
+  /** AI position tool: side plus trade levels (tp1..tp3 optional). */
   side?: "LONG" | "SHORT";
   entry?: number;
   stop?: number;
   tp1?: number;
   tp2?: number;
   tp3?: number;
-  tp4?: number;
-  tp5?: number;
 };
 
 const COLOR_TOKENS: Record<string, string> = {

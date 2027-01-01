@@ -248,13 +248,9 @@ export default function ChartAnalyzerPage() {
             tp1: final.tp1 as number,
             tp2: final.tp2 as number,
             tp3: final.tp3 ?? null,
-            tp4: final.tp4 ?? null,
-            tp5: final.tp5 ?? null,
             rr_tp1: final.rr_tp1,
             rr_tp2: final.rr_tp2,
             rr_tp3: final.rr_tp3 ?? null,
-            rr_tp4: final.rr_tp4 ?? null,
-            rr_tp5: final.rr_tp5 ?? null,
             source: "six agents",
             reasoning: final.technical_summary ?? null,
             order_type: (Math.abs(pct) <= 0.05 ? "MARKET" : "LIMIT") as "MARKET" | "LIMIT",
@@ -601,7 +597,7 @@ export default function ChartAnalyzerPage() {
                 Your chart read appears here
               </h2>
               <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-[var(--d3-text-3)]">
-                Drop a screenshot and press Analyze. You will get one verdict, the full TP1–TP5 ladder,
+                Drop a screenshot and press Analyze. You will get one verdict, the full TP1–TP3 ladder,
                 the agent notes and the evidence behind every level.
               </p>
               <div className="mt-5 grid w-full max-w-md grid-cols-3 gap-px overflow-hidden rounded-xl border border-[var(--d3-line)] bg-[var(--d3-line)]">

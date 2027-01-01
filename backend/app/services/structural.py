@@ -27,10 +27,9 @@ A card exists only when all three hold, in this order:
    rejection wick back with the trend (pullback).
 
 Levels: the stop sits beyond the last 40-bar swing and at least 1.8xATR away (capped
-at 2.5xATR), so a normal impulse does not take it out. TP1 is 2.8R and TP2 3.5R:
-measured on the real replay series and archive, scaling half at 2.8R with the stop
-moved to entry and running the rest to 3.5R raises expectancy versus the previous
-2.0R partial while keeping both chronological halves positive.
+at 2.5xATR), so a normal impulse does not take it out. The three targets are
+TP1 0.9R (strictly inside 0.5-1R), TP2 1.3R (strictly inside 1-1.5R) and
+TP3 exactly 2R.
 
 Pure function: no clock, no database, no network. Same bars in, same card out.
 """
@@ -148,20 +147,19 @@ REJECT_WICK_ATR = 0.2
 #: away and fill the moment the trader opened MT5 — a limit that close is not a
 #: waiting order. Keep it at least 0.8xATR away (and no more than 0.9xATR).
 MIN_LIMIT_DISTANCE_ATR = 0.8
+#: No published limit may rest further than this from live price: beyond it the
+#: order is a wish, not a pullback, and almost never fills inside its validity.
+MAX_LIMIT_DISTANCE_ATR = 1.25
 STOP_MIN_ATR = 1.8
 STOP_SWING_BUFFER_ATR = 0.35
 STOP_MAX_ATR = 2.5
 
-#: Targets in R. TP1 clears the desk's 1.5 floor with room for rounding.
-#: 2.8R / 3.5R is the v7 measured scale-out pair: half banked at TP1, stop to
-#: entry, runner to TP2. On the v6 entry set this lifted replay expectancy
-#: +1.83R -> +2.02R (win 86.7%, PF 14.62 -> 16.09; halves +2.25R / +1.82R) and
-#: the independent archive +1.21R -> +1.30R (halves +1.34R / +1.26R).
+#: Targets in R. Three-target ladder:
+#: TP1 sits strictly between 0.5R and 1R, TP2 strictly between 1R and 1.5R,
+#: and TP3 is pinned to exactly 2R.
 TP1_R = 0.9
 TP2_R = 1.3
-TP3_R = 1.8
-TP4_R = 2.3
-TP5_R = 2.8
+TP3_R = 2.0
 
 SWING_BARS = 40
 
@@ -367,15 +365,11 @@ def _levels(
     tp1 = entry + distance * TP1_R if side == "BUY" else entry - distance * TP1_R
     tp2 = entry + distance * TP2_R if side == "BUY" else entry - distance * TP2_R
     tp3 = entry + distance * TP3_R if side == "BUY" else entry - distance * TP3_R
-    tp4 = entry + distance * TP4_R if side == "BUY" else entry - distance * TP4_R
-    tp5 = entry + distance * TP5_R if side == "BUY" else entry - distance * TP5_R
     return {
         "stop": stop,
         "tp1": tp1,
         "tp2": tp2,
         "tp3": tp3,
-        "tp4": tp4,
-        "tp5": tp5,
         "stop_distance": distance,
         "swing": swing,
         "stop_capped": capped,
@@ -411,8 +405,6 @@ def _card(
         "tp1": round_(levels["tp1"]),
         "tp2": round_(levels["tp2"]),
         "tp3": round_(levels["tp3"]),
-        "tp4": round_(levels["tp4"]),
-        "tp5": round_(levels["tp5"]),
         "stop_distance": round_(levels["stop_distance"]),
         "stop_atr": round(levels["stop_distance"] / atr, 2),
         "trigger": trigger,
@@ -1253,7 +1245,7 @@ def evaluate_at(*, price: float, atr: float | None, digits: int, side: str = "BU
 
     Used only when the series itself cannot be read (a dead provider, a screenshot
     with no bars). The levels are still arithmetic on a real number — the stop is
-    1.8xATR away, TP1 2.8R, TP2 3.5R — and the card is labelled as the momentum rung
+    1.8xATR away, TP1 0.9R, TP2 1.3R, TP3 2R — and the card is labelled as the momentum rung
     so nothing about it pretends to be a structural setup.
     """
     if not price or price <= 0:
@@ -1265,8 +1257,6 @@ def evaluate_at(*, price: float, atr: float | None, digits: int, side: str = "BU
     tp1 = price + risk * TP1_R if direction == "BUY" else price - risk * TP1_R
     tp2 = price + risk * TP2_R if direction == "BUY" else price - risk * TP2_R
     tp3 = price + risk * TP3_R if direction == "BUY" else price - risk * TP3_R
-    tp4 = price + risk * TP4_R if direction == "BUY" else price - risk * TP4_R
-    tp5 = price + risk * TP5_R if direction == "BUY" else price - risk * TP5_R
     round_ = lambda value: round(value, digits)  # noqa: E731 - one-liner is clearer here
     card = {
         "direction": direction,
@@ -1276,8 +1266,6 @@ def evaluate_at(*, price: float, atr: float | None, digits: int, side: str = "BU
         "tp1": round_(tp1),
         "tp2": round_(tp2),
         "tp3": round_(tp3),
-        "tp4": round_(tp4),
-        "tp5": round_(tp5),
         "stop_distance": round_(risk),
         "stop_atr": round(risk / unit, 2),
         "trigger": "momentum",
@@ -1347,8 +1335,6 @@ def repair(
     tp1 = entry + risk * TP1_R if side == "BUY" else entry - risk * TP1_R
     tp2 = entry + risk * TP2_R if side == "BUY" else entry - risk * TP2_R
     tp3 = entry + risk * TP3_R if side == "BUY" else entry - risk * TP3_R
-    tp4 = entry + risk * TP4_R if side == "BUY" else entry - risk * TP4_R
-    tp5 = entry + risk * TP5_R if side == "BUY" else entry - risk * TP5_R
     out = {
         **card,
         "entry": round(entry, digits),
@@ -1356,8 +1342,6 @@ def repair(
         "tp1": round(tp1, digits),
         "tp2": round(tp2, digits),
         "tp3": round(tp3, digits),
-        "tp4": round(tp4, digits),
-        "tp5": round(tp5, digits),
         "stop_distance": round(risk, digits),
         "repaired": True,
     }
@@ -1389,7 +1373,7 @@ def reasoning(card: dict[str, Any], *, symbol: str, timeframe: str, label: str, 
         f"{'up' if card['direction'] == 'BUY' else 'down'} and the {HTF_FACTOR}x higher timeframe is "
         f"{card.get('htf_trend', 'undecided')}. {card['trigger_note'].capitalize()}. "
         f"The stop sits {card['stop_atr']}xATR away (beyond the {SWING_BARS}-bar swing at {card['swing']}), "
-        f"Targets are TP1 {TP1_R}R, TP2 {TP2_R}R, TP3 {TP3_R}R, TP4 {TP4_R}R and TP5 {TP5_R}R."
+        f"Targets are TP1 {TP1_R}R, TP2 {TP2_R}R and TP3 {TP3_R}R."
         + strength_note
         + (" The swing wanted more than the desk cap, so the stop is at the cap." if card["stop_capped"] else "")
         + tier_note

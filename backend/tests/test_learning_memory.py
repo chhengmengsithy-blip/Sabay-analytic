@@ -309,3 +309,18 @@ def test_desk_signal_outcome_reaches_the_learning_record_with_realized_r(db):
     assert second is not None
     assert second["outcome"] == "EXPIRED"
     assert second["r_multiple"] == 0.25
+
+
+def test_tp3_is_a_distinct_learning_outcome(db):
+    from app.engines import learning
+
+    _clear(db)
+    row = _signal(db, symbol="BTCUSDT", timeframe="15m", state="tp3", r=1.8, idx=902)
+    db.flush()
+
+    result = learning.record_from_desk_signal(db, row)
+
+    assert result is not None
+    assert result["outcome"] == "TP3"
+    assert result["r_multiple"] == 1.8
+    assert learning.outcome_counts(db).get("TP3") == 1

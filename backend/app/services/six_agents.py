@@ -184,20 +184,14 @@ class RiskReport(BaseModel):
     tp1: float | None = None
     tp2: float | None = None
     tp3: float | None = None
-    tp4: float | None = None
-    tp5: float | None = None
     rr_tp1: float | None = None
     rr_tp2: float | None = None
     rr_tp3: float | None = None
-    rr_tp4: float | None = None
-    rr_tp5: float | None = None
     entry_check: str = ""
     stop_check: str = ""
     tp1_check: str = ""
     tp2_check: str = ""
     tp3_check: str = ""
-    tp4_check: str = ""
-    tp5_check: str = ""
     spread: float | None = None
     spread_check: str = ""
     volatility_check: str = ""
@@ -225,13 +219,9 @@ class FinalReport(BaseModel):
     tp1: float | None = None
     tp2: float | None = None
     tp3: float | None = None
-    tp4: float | None = None
-    tp5: float | None = None
     rr_tp1: float | None = None
     rr_tp2: float | None = None
     rr_tp3: float | None = None
-    rr_tp4: float | None = None
-    rr_tp5: float | None = None
     confidence: float = 0.0
     setup_type: str = ""
     supporting_strategies: list[str] = Field(default_factory=list)
@@ -1150,12 +1140,8 @@ def _plan_from_card(card: Any, symbol: str, timeframe: str) -> dict[str, Any] | 
     risk = abs(float(card.entry) - float(card.stop))
     sign = 1.0 if side == "BUY" else -1.0
     tp3 = getattr(card, "tp3", None)
-    tp4 = getattr(card, "tp4", None)
-    tp5 = getattr(card, "tp5", None)
-    if tp3 is None or tp4 is None or tp5 is None:
+    if tp3 is None:
         tp3 = float(card.entry) + sign * risk * structural.TP3_R
-        tp4 = float(card.entry) + sign * risk * structural.TP4_R
-        tp5 = float(card.entry) + sign * risk * structural.TP5_R
     return {
         "side": side,
         "entry": float(card.entry),
@@ -1163,8 +1149,6 @@ def _plan_from_card(card: Any, symbol: str, timeframe: str) -> dict[str, Any] | 
         "tp1": float(card.tp1),
         "tp2": float(card.tp2),
         "tp3": float(tp3),
-        "tp4": float(tp4),
-        "tp5": float(tp5),
         "rr": float(getattr(card, "rr", 0.0) or 0.0),
         "kind": str(getattr(card, "kind", "") or ""),
         "engine": {
@@ -1241,8 +1225,6 @@ def risk_agent(
             tp1=plan["tp1"],
             tp2=plan["tp2"],
             tp3=plan.get("tp3"),
-            tp4=plan.get("tp4"),
-            tp5=plan.get("tp5"),
         )
         validation = validate_trading_plan(
             trading_plan,
@@ -1286,8 +1268,6 @@ def risk_agent(
     rr1 = metrics.get("rr_tp1")
     rr2 = metrics.get("rr_tp2")
     rr3 = metrics.get("rr_tp3")
-    rr4 = metrics.get("rr_tp4")
-    rr5 = metrics.get("rr_tp5")
     agent = AgentStatus(
         agent="risk",
         name="Risk Analyst",
@@ -1296,9 +1276,8 @@ def risk_agent(
         confidence=0.9 if status == "APPROVED" else 0.5 if status == "CONDITIONAL" else 0.1,
         summary=(
             f"{plan['side']} plan {plan['entry']} / SL {plan['stop_loss']} / "
-            f"TP1 {plan['tp1']} / TP2 {plan['tp2']} / TP3 {plan.get('tp3')} / "
-            f"TP4 {plan.get('tp4')} / TP5 {plan.get('tp5')}: {status.lower()} "
-            f"(TP1 {rr1}R, TP2 {rr2}R, TP3 {rr3}R, TP4 {rr4}R, TP5 {rr5}R)."
+            f"TP1 {plan['tp1']} / TP2 {plan['tp2']} / TP3 {plan.get('tp3')}: {status.lower()} "
+            f"(TP1 {rr1}R, TP2 {rr2}R, TP3 {rr3}R)."
         ),
         missing=list(dict.fromkeys(missing_inputs + [issue.message for issue in warnings]))[:5],
         elapsed_ms=round((time.perf_counter() - started) * 1000, 1),
@@ -1312,13 +1291,9 @@ def risk_agent(
         tp1=plan["tp1"],
         tp2=plan["tp2"],
         tp3=plan.get("tp3"),
-        tp4=plan.get("tp4"),
-        tp5=plan.get("tp5"),
         rr_tp1=float(rr1) if rr1 is not None else None,
         rr_tp2=float(rr2) if rr2 is not None else None,
         rr_tp3=float(rr3) if rr3 is not None else None,
-        rr_tp4=float(rr4) if rr4 is not None else None,
-        rr_tp5=float(rr5) if rr5 is not None else None,
         entry_check="entry inside the risk distance and on the correct side of the stop"
         if not any(i.code.startswith("entry") for i in errors)
         else "entry rejected",
@@ -1327,9 +1302,7 @@ def risk_agent(
         else "stop rejected",
         tp1_check=f"TP1 R:R {rr1} (0.5-1.0R band)" if rr1 is not None else "TP1 not computable",
         tp2_check=f"TP2 R:R {rr2} (1.0-1.5R band)" if rr2 is not None else "TP2 not computable",
-        tp3_check=f"TP3 R:R {rr3} (1.5-2.0R band)" if rr3 is not None else "TP3 not computable",
-        tp4_check=f"TP4 R:R {rr4} (2.0-2.5R band)" if rr4 is not None else "TP4 not computable",
-        tp5_check=f"TP5 R:R {rr5} (2.5-3.0R band)" if rr5 is not None else "TP5 not computable",
+        tp3_check=f"TP3 R:R {rr3} (exactly 2.0R)" if rr3 is not None else "TP3 not computable",
         spread=spread,
         spread_check=f"{spread}" if spread is not None else "no spread supplied by the feed",
         volatility_check=f"ATR {atr_value}" if atr_value is not None else "ATR unavailable",
@@ -1364,7 +1337,7 @@ RUN THIS PROTOCOL IN ORDER, USING ONLY THE SUPPLIED EVIDENCE:
 2. Deterministic plan and engine diagnostics. Read deterministic_plan.engine:
    tier, strength, grade, trade_ready, extension_atr, rsi14, adx14, htf_strength,
    atr_ratio, fresh_cross, structure_aligned, warnings. The engine owns
-   entry/stop/tp1/tp2/tp3/tp4/tp5 and you may not change them. Side must match the plan's
+   entry/stop/tp1/tp2/tp3 and you may not change them. Side must match the plan's
    side; never answer the opposite side.
 3. Entry timing. Never chase. If extension_atr > 2.2, rsi14 > 75 or < 25, or
    fresh_cross is true, do not endorse a market entry. If trade_ready is false,
@@ -1381,7 +1354,7 @@ RUN THIS PROTOCOL IN ORDER, USING ONLY THE SUPPLIED EVIDENCE:
    deterministic plan stay the numeric source of truth; the picture never
    overrides a risk gate.
 6. Payoff and invalidation. The desk ladder is TP1 0.5-1R, TP2 1-1.5R, TP3
-   (1.5,2]R, TP4 (2,2.5]R and TP5 (2.5,3]R. Name the price that invalidates the
+   exactly 2R. Name the price that invalidates the
    idea. Never widen a stop and never promise profit; strength is confluence, not
    win probability.
 
@@ -1486,8 +1459,6 @@ def _compact_reports(
             "rr_tp1": risk.rr_tp1,
             "rr_tp2": risk.rr_tp2,
             "rr_tp3": risk.rr_tp3,
-            "rr_tp4": risk.rr_tp4,
-            "rr_tp5": risk.rr_tp5,
         },
         "deterministic_plan": plan,
         "data_status": data_status or "unknown",
@@ -1608,16 +1579,11 @@ def validate_final_decision(
         return "NO_SETUP", [f"{normalized} contradicts the deterministic plan side ({side})"]
     entry, stop = plan["entry"], plan["stop_loss"]
     tp1, tp2 = plan["tp1"], plan["tp2"]
-    tp3, tp4, tp5 = plan.get("tp3"), plan.get("tp4"), plan.get("tp5")
+    tp3 = plan.get("tp3")
     # A pending order is judged on the level it would fill at: the model's own if it
     # proposed one, otherwise the deterministic plan's.
     reference = entry if proposed_entry is None else float(proposed_entry)
-    if tp3 is not None and tp4 is not None and tp5 is not None:
-        full_ladder = True
-        ladder = [entry, tp1, tp2, tp3, tp4, tp5]
-    else:
-        full_ladder = False
-        ladder = [entry, tp1, tp2]
+    ladder = [entry, tp1, tp2] + ([tp3] if tp3 is not None else [])
     ordered = all(ladder[i] < ladder[i + 1] for i in range(len(ladder) - 1)) if side == "BUY" else all(
         ladder[i] > ladder[i + 1] for i in range(len(ladder) - 1)
     )
@@ -1631,16 +1597,13 @@ def validate_final_decision(
     risk_distance = abs(entry - stop)
     if risk_distance <= 0:
         return "NO_SETUP", ["zero risk distance"]
-    if full_ladder:
-        from app.engines.targets import ladder_band_issues
+    from app.engines.targets import ladder_band_issues
 
-        band_issues = ladder_band_issues(side, entry, stop, (tp1, tp2, tp3, tp4, tp5))
-        if band_issues:
-            return "NO_SETUP", [message for _code, message in band_issues]
-    else:
-        rr1 = abs(tp1 - entry) / risk_distance
-        if rr1 < 1.0:
-            return "NO_SETUP", [f"TP1 reward:risk {rr1:.2f} is below 1:1"]
+    if tp3 is None:
+        return "NO_SETUP", ["TP3 must be supplied: the desk publishes a three-target ladder"]
+    band_issues = ladder_band_issues(side, entry, stop, (tp1, tp2, tp3))
+    if band_issues:
+        return "NO_SETUP", [message for _code, message in band_issues]
     return normalized, reasons
 
 
@@ -1694,7 +1657,7 @@ def resolve_entry(
     * it must be on the correct side of the price (a buy limit below, a sell above),
     * it must be reachable, not a wish (within ``REACHABLE_ATR`` of the price),
     * the geometry that results must survive the same arithmetic as every other read
-      (stop behind the level, targets in order, at least 1.5R).
+      (stop behind the level, targets re-derived into the desk's TP1/TP2/TP3 R bands).
 
     A rejected level is not an error: the plan's own entry is used and the reason is
     reported, so the trader sees that the model asked for something the desk refused.
@@ -1729,17 +1692,23 @@ def resolve_entry(
             f"(limit {REACHABLE_ATR}x); a fill that far out is a wish, not an order"
         ]
 
+    from app.engines.targets import TP_R, ladder_prices
     from app.services import engine_checks
 
+    stop = float(plan["stop_loss"])
+    risk = abs(level - stop)
+    if risk <= 0:
+        return plan_entry, "MARKET", [
+            "the model's level leaves no risk distance to the stop, so the plan's entry stands"
+        ]
+    tp1, tp2, tp3 = (round(value, digits) for value in ladder_prices(side, level, risk, TP_R))
     audit = engine_checks.audit_levels(
         direction=side,
         entry=level,
-        stop=float(plan["stop_loss"]),
-        tp1=float(plan["tp1"]),
-        tp2=float(plan["tp2"]),
-        tp3=float(plan["tp3"]) if plan.get("tp3") is not None else None,
-        tp4=float(plan["tp4"]) if plan.get("tp4") is not None else None,
-        tp5=float(plan["tp5"]) if plan.get("tp5") is not None else None,
+        stop=stop,
+        tp1=tp1,
+        tp2=tp2,
+        tp3=tp3,
         price=price,
         atr=atr or 0.0,
     )
@@ -1748,6 +1717,9 @@ def resolve_entry(
             f"the model's level failed the desk's own arithmetic ({', '.join(audit['failed'])}), "
             "so the plan's entry stands"
         ]
+    # A limit fill changes the risk distance, so the published ladder must move with it.
+    plan["tp1"], plan["tp2"], plan["tp3"] = tp1, tp2, tp3
+    plan["rr"] = round(abs(tp3 - level) / risk, 4)
     return level, "LIMIT", reasons
 
 
@@ -1985,13 +1957,9 @@ async def final_agent(
         tp1=plan["tp1"] if priced and plan else None,
         tp2=plan["tp2"] if priced and plan else None,
         tp3=plan.get("tp3") if priced and plan else None,
-        tp4=plan.get("tp4") if priced and plan else None,
-        tp5=plan.get("tp5") if priced and plan else None,
         rr_tp1=risk.rr_tp1 if priced else None,
         rr_tp2=risk.rr_tp2 if priced else None,
         rr_tp3=getattr(risk, "rr_tp3", None) if priced else None,
-        rr_tp4=getattr(risk, "rr_tp4", None) if priced else None,
-        rr_tp5=getattr(risk, "rr_tp5", None) if priced else None,
         confidence=agent.confidence,
         setup_type=str((raw or {}).get("setup_type") or ("no setup" if decision == "NO_SETUP" else "")),
         supporting_strategies=[

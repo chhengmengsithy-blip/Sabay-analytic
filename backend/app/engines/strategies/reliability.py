@@ -22,11 +22,12 @@ VERSION = "1.0.0"
 #: used to rank or weight a strategy.
 MIN_SAMPLE = 20
 
-#: Outcomes that count as a win. These are the desk's real graded states
-#: (``grading.RESULT_STATES``): ``tp2`` is the full target, ``tp1_sl`` is a partial
-#: win (the grader books ``tp1_r * 0.5``), and ``sl`` is the full loss. A bare
-#: ``tp1``/``open`` state is NOT closed and is excluded by :func:`compute`.
-_WINS = {"tp2", "tp1_sl"}
+#: Terminal graded states. Wins/losses are decided from realized R in
+#: :func:`compute`; these sets document the desk ladder: ``tp3`` is the full
+#: three-target runner, ``tp2`` is the legacy full target, ``tp2_sl``/``tp1_sl``
+#: are positive partial stop-outs, and ``sl`` is the full loss. Bare
+#: ``tp1``/``tp2_hit``/``open`` states are milestones, not closed results.
+_WINS = {"tp3", "tp2", "tp2_sl", "tp1_sl"}
 _LOSSES = {"sl"}
 
 
@@ -39,7 +40,7 @@ class Outcome:
     symbol: str
     timeframe: str
     regime: str | None
-    outcome: str  # tp1 | tp2 | sl | timed_out | not_filled | undecidable
+    outcome: str  # tp1 | tp2_hit | tp2_sl | tp3 | sl | timed_out | not_filled | undecidable
     r_multiple: float | None
     spread_cost_r: float | None = None
     fees_r: float | None = None

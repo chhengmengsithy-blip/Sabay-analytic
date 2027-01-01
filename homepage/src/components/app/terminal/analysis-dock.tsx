@@ -117,8 +117,6 @@ export function AnalysisDock({
     tp1: number;
     tp2: number;
     tp3?: number | null;
-    tp4?: number | null;
-    tp5?: number | null;
     rr: number;
     confidence: number;
     order_type?: "MARKET" | "LIMIT" | "NONE";

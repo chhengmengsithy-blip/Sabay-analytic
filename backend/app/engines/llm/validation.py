@@ -118,8 +118,6 @@ class SignalProposal(BaseModel):
     tp1: float | None = None
     tp2: float | None = None
     tp3: float | None = None
-    tp4: float | None = None
-    tp5: float | None = None
     confidence: float = Field(ge=0, le=1)
     rationale: list[str] = Field(min_length=1)
     invalidation: list[str] = Field(min_length=1)
@@ -192,11 +190,17 @@ def validate_proposal(
             missing_evidence=missing,
         )
 
-    if proposal.entry is None or proposal.stop_loss is None or proposal.tp1 is None or proposal.tp2 is None:
+    if (
+        proposal.entry is None
+        or proposal.stop_loss is None
+        or proposal.tp1 is None
+        or proposal.tp2 is None
+        or proposal.tp3 is None
+    ):
         issues.append(
             {
                 "code": "incomplete_plan",
-                "message": "An actionable signal needs entry, stop loss, TP1 and TP2.",
+                "message": "An actionable signal needs entry, stop loss, TP1, TP2 and TP3.",
                 "severity": "error",
             }
         )
@@ -221,8 +225,6 @@ def validate_proposal(
         tp1=proposal.tp1,
         tp2=proposal.tp2,
         tp3=proposal.tp3,
-        tp4=proposal.tp4,
-        tp5=proposal.tp5,
         confidence=proposal.confidence,
         rationale=proposal.rationale,
         invalidation=proposal.invalidation,

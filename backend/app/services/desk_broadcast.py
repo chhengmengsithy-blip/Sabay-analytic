@@ -160,7 +160,7 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
             lookup = family_id or family
             closed_rows = db.scalars(
                 select(Signal)
-                .where(Signal.state.in_(("tp2", "tp1", "tp1_sl", "sl", "timed_out")))
+                .where(Signal.state.in_(("tp3", "tp2", "tp2_hit", "tp2_sl", "tp1", "tp1_sl", "sl", "timed_out")))
                 .order_by(Signal.closed_at.desc())
                 .limit(2000)
             ).all()
@@ -212,8 +212,8 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
             timeframe=timeframe,
             kind="signal",
             direction=side,
-            # The ladder's levels. Target is TP1 (2.8R); TP2 (3.5R) rides along in
-            # why_json for the runner half of the scale-out policy.
+            # The ladder's levels. Target is TP1 (0.5-1R); TP2 (1-1.5R) and TP3 (2R)
+            # ride along in why_json for the runner and final target of the scale-out policy.
             entry=float(card["entry"]),
             target=float(card["tp1"]),
             stop=float(card["stop"]),
@@ -229,7 +229,9 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
             regime=row.get("regime"),
             source="desk",
             order_type=str(card.get("order_type") or "MARKET"),
-            state="pending",
+            # A market setup waits for the first post-publication bar; a limit
+            # setup is unfilled until price touches its resting level.
+            state="pending" if str(card.get("order_type") or "MARKET").upper() == "MARKET" else "not_filled",
             # Publication time, not bar time: a 4 h bar is hours old, and a message
             # about it must still count as new when it is sent.
             opened_at=now,
@@ -245,9 +247,7 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
                     "tp1": card["tp1"],
                     "tp2": card["tp2"],
                     "tp3": card.get("tp3"),
-                    "tp4": card.get("tp4"),
-                    "tp5": card.get("tp5"),
-                    "exit_policy": "scale out TP1-TP4, runner to TP5",
+                    "exit_policy": "scale out TP1, runner to TP2, final target TP3",
                     "tier": gated.tier,
                     "tier_label": structural.TIER_LABELS.get(gated.tier, gated.tier),
                     "strength": card.get("strength_score"),
@@ -269,7 +269,17 @@ def publish_from_scan(db: Any, rows: list[dict[str, Any]]) -> list[Signal]:
 
 #: Every milestone worth waking a phone for. TP1 is a milestone, not a final state:
 #: a trade that hits TP1 and later TP2 must produce two messages.
-RESULT_STATES: tuple[str, ...] = ("tp1", "tp2", "tp1_sl", "sl", "timed_out", "not_filled")
+RESULT_STATES: tuple[str, ...] = (
+    "tp1",
+    "tp2_hit",
+    "tp2_sl",
+    "tp3",
+    "tp2",
+    "tp1_sl",
+    "sl",
+    "timed_out",
+    "not_filled",
+)
 
 
 def result_rows(db: Any, limit: int = 10) -> list[Signal]:
@@ -284,9 +294,24 @@ def result_rows(db: Any, limit: int = 10) -> list[Signal]:
             (Signal.result_state.is_(None)) | (Signal.result_state != Signal.state)
         )
         .order_by(Signal.closed_at.is_(None), Signal.closed_at.asc())
-        .limit(limit)
+        # Fetch a larger candidate set because the not_filled TTL is timeframe
+        # dependent and is filtered in Python below.
+        .limit(max(100, limit * 10))
     )
-    return list(db.scalars(stmt).all())
+    now = now_ms()
+    rows: list[Signal] = []
+    for signal in db.scalars(stmt).all():
+        if signal.state == "not_filled":
+            ttl = min(
+                grading.horizon_ms(signal.timeframe),
+                market.plan_ttl_ms(signal.timeframe, cfg.plan_ttl_minutes),
+            )
+            if now < int(signal.opened_at or 0) + ttl:
+                continue
+        rows.append(signal)
+        if len(rows) >= limit:
+            break
+    return rows
 
 
 def format_result(signal: Signal) -> str:
@@ -296,8 +321,11 @@ def format_result(signal: Signal) -> str:
     digits = _digits(signal.symbol)
     state = str(signal.state)
     label = {
-        "tp1": "TP1 hit - take half, stop to entry",
+        "tp1": "TP1 hit - partial banked, stop to entry",
+        "tp2_hit": "TP2 hit - runner toward TP3",
         "tp2": "TP2 hit - full target",
+        "tp3": "TP3 hit - full target",
+        "tp2_sl": "TP2 hit, then stopped at entry",
         "tp1_sl": "TP1 hit, then stopped at entry",
         "sl": "stopped out",
         "timed_out": "timed out at market",
@@ -360,7 +388,10 @@ def publish_once() -> dict[str, int]:
 
 async def sweep_once() -> dict[str, int]:
     """Full pass: publish, deliver entries, grade, deliver results."""
-    summary = publish_once()
+    # Scanning every pair is CPU-bound and can take up to the 20 s budget. Run it
+    # off the event loop so startup and HTTP requests are not starved while the
+    # first sweep runs (the alerts/grading loops already do this).
+    summary = await asyncio.to_thread(publish_once)
     counts = await broadcast.sweep_once()
     summary.update({f"entry_{key}": value for key, value in counts.items()})
     with SessionLocal() as db:

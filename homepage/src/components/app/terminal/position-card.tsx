@@ -27,8 +27,6 @@ export type PositionPlan = {
   tp1: number;
   tp2: number;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr: number;
   confidence: number;
   digits: number;
@@ -134,8 +132,6 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
   const tp1Pct = sw(plan.tp1);
   const tp2Pct = sw(plan.tp2);
   const tp3Pct = sw(plan.tp3);
-  const tp4Pct = sw(plan.tp4);
-  const tp5Pct = sw(plan.tp5);
   const zone = plan.entryZone && plan.entryZone[0] !== plan.entryZone[1] ? plan.entryZone : null;
   const warning = plan.warnings && plan.warnings.length > 0 ? plan.warnings[0] : null;
 
@@ -225,12 +221,6 @@ export function PositionCard({ plan, className }: { plan: PositionPlan; classNam
         {plan.tp3 != null ? (
           <Row label="tp 3" value={fmtPrice(plan.tp3, plan.digits)} note={tp3Pct !== null ? `+${tp3Pct.toFixed(2)}%` : null} tone="target" />
         ) : null}
-        {plan.tp4 != null ? (
-          <Row label="tp 4" value={fmtPrice(plan.tp4, plan.digits)} note={tp4Pct !== null ? `+${tp4Pct.toFixed(2)}%` : null} tone="target" />
-        ) : null}
-        {plan.tp5 != null ? (
-          <Row label="tp 5" value={fmtPrice(plan.tp5, plan.digits)} note={tp5Pct !== null ? `+${tp5Pct.toFixed(2)}%` : null} tone="target" />
-        ) : null}
       </div>
 
       {plan.grade || typeof plan.strength === "number" || plan.tradeReady !== undefined ? (
@@ -298,8 +288,6 @@ export function PlanOnlyCard({
     tp1: number;
     tp2: number;
     tp3?: number | null;
-    tp4?: number | null;
-    tp5?: number | null;
     digits: number;
   };
   reason: string;
@@ -343,8 +331,6 @@ export function PlanOnlyCard({
           <br />
           TP1 {fmtPrice(plan.tp1, plan.digits)} · TP2 {fmtPrice(plan.tp2, plan.digits)}
           {plan.tp3 != null ? ` · TP3 ${fmtPrice(plan.tp3, plan.digits)}` : ""}
-          {plan.tp4 != null ? ` · TP4 ${fmtPrice(plan.tp4, plan.digits)}` : ""}
-          {plan.tp5 != null ? ` · TP5 ${fmtPrice(plan.tp5, plan.digits)}` : ""}
         </span>
       </div>
     </div>

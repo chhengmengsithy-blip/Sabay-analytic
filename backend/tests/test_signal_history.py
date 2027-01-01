@@ -71,6 +71,59 @@ def test_signal_history_limit_is_not_capped_at_one_hundred(client: TestClient, p
     assert len(body) == 105
 
 
+def test_result_filters_cover_three_target_and_timeout_states(client: TestClient, pro_account) -> None:
+    symbol = "TSTUSD"
+    now = now_ms()
+    cases = [
+        ("sig-filter-tp3", "tp3", 1.8, True),
+        ("sig-filter-tp2sl", "tp2_sl", 0.7, True),
+        ("sig-filter-timeout-win", "timed_out", 0.2, True),
+        ("sig-filter-sl", "sl", -1.0, True),
+        ("sig-filter-not-filled", "not_filled", None, False),
+        ("sig-filter-pending", "pending", None, False),
+    ]
+    with SessionLocal() as db:
+        for signal_id, state, r_multiple, filled in cases:
+            db.add(
+                Signal(
+                    id=signal_id,
+                    symbol=symbol,
+                    timeframe="15m",
+                    kind="signal",
+                    direction="BUY",
+                    entry=100.0,
+                    target=101.0,
+                    stop=99.0,
+                    conviction="Standard",
+                    cautions_json="[]",
+                    playbook="test",
+                    state=state,
+                    opened_at=now,
+                    closed_at=now if filled else None,
+                    r_multiple=r_multiple,
+                    filled=filled,
+                )
+            )
+        db.commit()
+
+    try:
+        def ids(result: str) -> set[str]:
+            body = client.get(f"/api/v1/signals?symbol={symbol}&result={result}&limit=50").json()
+            assert body["ok"] is True
+            return {row["id"] for row in body["data"]["signals"]}
+
+        assert ids("wins") == {"sig-filter-tp3", "sig-filter-tp2sl", "sig-filter-timeout-win"}
+        assert ids("losses") == {"sig-filter-sl"}
+        assert ids("unfilled") == {"sig-filter-not-filled", "sig-filter-pending"}
+    finally:
+        with SessionLocal() as db:
+            for signal_id, _state, _r, _filled in cases:
+                row = db.get(Signal, signal_id)
+                if row is not None:
+                    db.delete(row)
+            db.commit()
+
+
 def test_signal_feed_never_shows_another_accounts_private_reads(client: TestClient, pro_account) -> None:
     global_id = _signal("AUDUSD", "15m", "BUY", None)
     with SessionLocal() as db:

@@ -33,8 +33,6 @@ def _serialize_trade(t: Trade) -> dict:
         "tp1": t.tp1,
         "tp2": t.tp2,
         "tp3": getattr(t, "tp3", None),
-        "tp4": getattr(t, "tp4", None),
-        "tp5": getattr(t, "tp5", None),
         "r_multiple": t.r_multiple,
         "state": t.state,
         "origin": t.origin,
@@ -55,6 +53,26 @@ def _serialize_signal(s: Signal) -> dict:
         why = {}
     warnings_raw = why.get("warnings")
     warnings = [str(item) for item in warnings_raw] if isinstance(warnings_raw, list) else []
+    risk = abs(float(s.entry) - float(s.stop)) if s.entry is not None and s.stop is not None else 0.0
+
+    def _rr(level: object) -> float | None:
+        if not isinstance(level, (int, float, str)):
+            return None
+        try:
+            value = float(level)
+        except (TypeError, ValueError):
+            return None
+        return round(abs(value - float(s.entry)) / risk, 2) if risk > 0 else None
+
+    rr_tp1 = why.get("rr_tp1")
+    if rr_tp1 is None:
+        rr_tp1 = _rr(s.target)
+    rr_tp2 = why.get("rr_tp2")
+    if rr_tp2 is None:
+        rr_tp2 = _rr(why.get("tp2"))
+    rr_tp3 = why.get("rr_tp3")
+    if rr_tp3 is None:
+        rr_tp3 = _rr(why.get("tp3"))
 
     return {
         "id": s.id,
@@ -80,8 +98,12 @@ def _serialize_signal(s: Signal) -> dict:
         "order_type": s.order_type,
         "tp2": why.get("tp2"),
         "tp3": why.get("tp3"),
-        "tp4": why.get("tp4"),
-        "tp5": why.get("tp5"),
+        "rr_tp1": rr_tp1,
+        "rr_tp2": rr_tp2,
+        "rr_tp3": rr_tp3,
+        "first_published_at": why.get("first_published_at"),
+        "refreshed_at": why.get("refreshed_at"),
+        "refresh_count": why.get("refresh_count"),
         "exit_policy": why.get("exit_policy"),
         "tier": why.get("tier"),
         "tier_label": why.get("tier_label"),
@@ -120,12 +142,22 @@ def list_signals(
         stmt = stmt.where(Signal.symbol == symbol.upper())
     if timeframe:
         stmt = stmt.where(Signal.timeframe == timeframe)
-    if result == "wins":
-        stmt = stmt.where(Signal.state == "tp2")
-    elif result == "losses":
-        stmt = stmt.where(Signal.state.in_(("sl", "tp1_sl")))
+    if result in {"wins", "losses"}:
+        # The result filter follows realized R, not a single legacy state label:
+        # TP3/TP2 full targets and TP1/TP2 stop-outs can all be positive partials,
+        # while a marked-to-market timeout can land on either side.
+        stmt = stmt.where(
+            Signal.filled.is_(True),
+            Signal.state.in_(grading.RESULT_STATES),
+        )
+        stmt = (
+            stmt.where(Signal.r_multiple > 0)
+            if result == "wins"
+            else stmt.where(Signal.r_multiple <= 0)
+        )
     elif result == "unfilled":
-        stmt = stmt.where(Signal.state.in_(("not_filled", "timed_out", "pending")))
+        # ``timed_out`` is a filled-and-closed result, not an unfilled order.
+        stmt = stmt.where(Signal.state.in_(("not_filled", "pending")))
     # How many match the filter, independent of the page size: the page used to show
     # the number it was handed (100) as "Published · all time".
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
@@ -189,8 +221,6 @@ def open_trade(body: TradeIn, user: CurrentUser, db: DB):
         tp1=body.tp1,
         tp2=body.tp2,
         tp3=body.tp3,
-        tp4=body.tp4,
-        tp5=body.tp5,
         exit=None,
         r_multiple=None,
         state="open",
@@ -253,7 +283,8 @@ def clear_trades(user: CurrentUser, db: DB):
 def performance(user: CurrentUser, db: DB):
     require_feature(user, "signals")
     rows = db.scalars(select(Trade).where(Trade.user_id == user.id)).all()
-    closed = [t for t in rows if t.state in ("closed", "stopped", "tp1", "tp2") and t.r_multiple is not None]
+    trade_result_states = ("closed", "stopped", "tp1", "tp2", "tp3", "tp1_sl", "tp2_sl", "timed_out")
+    closed = [t for t in rows if t.state in trade_result_states and t.r_multiple is not None]
     wins = [t for t in closed if (t.r_multiple or 0) > 0]
     losses = [t for t in closed if (t.r_multiple or 0) <= 0]
     total_r = round(sum(t.r_multiple or 0 for t in closed), 2)
@@ -282,7 +313,7 @@ def performance(user: CurrentUser, db: DB):
             "total_r": total_r,
             "expectancy_r": round(total_r / len(closed), 2) if closed else None,
             "max_drawdown_r": round(max_dd, 2),
-            "open": [_serialize_trade(t) for t in rows if t.state in ("open", "tp1")],
+            "open": [_serialize_trade(t) for t in rows if t.state in ("open", "tp1", "tp2_hit")],
             "equity": equity,
             "by_symbol": [{**v, "win_rate": round(v["wins"] / v["trades"] * 100, 1)} for v in by_symbol.values()],
             "rule": "only closed trades count; a trade taken without a stop is rejected at the API",

@@ -52,8 +52,6 @@ type ScanRow = {
   tp1?: number | null;
   tp2?: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr?: number | null;
   score?: number | null;
   grade?: string | null;
@@ -73,8 +71,6 @@ type PlanRow = {
   tp1?: number | null;
   tp2?: number | null;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr?: number | null;
   tier?: string | null;
   tier_label?: string | null;
@@ -367,8 +363,6 @@ export default function ChartPage() {
       tp1: plan.tp1,
       tp2: plan.tp2 ?? null,
       tp3: plan.tp3 ?? null,
-      tp4: plan.tp4 ?? null,
-      tp5: plan.tp5 ?? null,
     };
   }, [plan, symbol, timeframe]);
 
@@ -404,8 +398,6 @@ export default function ChartPage() {
         tp1: trade.tp1,
         tp2: trade.tp2,
         tp3: trade.tp3,
-        tp4: trade.tp4,
-        tp5: trade.tp5,
         digits,
         from_ms: candles.length ? candles[Math.max(0, candles.length - 12)].t : null,
       }
@@ -569,7 +561,7 @@ export default function ChartPage() {
                     ? `${Math.min(100, Math.round(plan.strength <= 1 ? plan.strength * 100 : plan.strength))}% · `
                     : ""}
                   {plan.trade_ready ? "trade ready" : "plan only"}
-                  <span className="hidden sm:inline">{" · targets TP1-TP5"}</span>
+                  <span className="hidden sm:inline">{" · targets TP1-TP3"}</span>
                 </span>
               ) : null}
             </div>

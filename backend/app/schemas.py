@@ -227,8 +227,6 @@ class TradeIn(BaseModel):
     tp1: float | None = Field(default=None, gt=0)
     tp2: float | None = Field(default=None, gt=0)
     tp3: float | None = Field(default=None, gt=0)
-    tp4: float | None = Field(default=None, gt=0)
-    tp5: float | None = Field(default=None, gt=0)
     card_id: str | None = None
     origin: Literal["terminal", "best_setup", "chart_analyzer", "desk", "manual"] = "manual"
     note: str | None = Field(default=None, max_length=2000)
@@ -243,7 +241,9 @@ class TradeIn(BaseModel):
 
 class TradeCloseIn(BaseModel):
     exit: float = Field(gt=0)
-    state: Literal["closed", "stopped", "tp1", "tp2"] = "closed"
+    state: Literal[
+        "closed", "stopped", "tp1", "tp2", "tp3", "tp1_sl", "tp2_sl", "timed_out"
+    ] = "closed"
 
 
 class JournalIn(BaseModel):

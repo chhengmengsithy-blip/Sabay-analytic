@@ -58,8 +58,9 @@ def valid_proposal(**overrides) -> SignalProposal:
         "side": "BUY",
         "entry": 2400.0,
         "stop_loss": 2390.0,
-        "tp1": 2420.0,
-        "tp2": 2440.0,
+        "tp1": 2406.0,
+        "tp2": 2411.0,
+        "tp3": 2420.0,
         "confidence": 0.7,
         "rationale": ["aligned structure"],
         "invalidation": ["close below 2390"],
@@ -94,9 +95,11 @@ def test_publish_gate_requires_two_evidence_references_for_actionable_signals() 
 
 
 def test_publish_gate_rejects_poor_reward_risk() -> None:
-    decision = PublishGate().review(valid_proposal(tp1=2401.0, tp2=2402.0), evidence=EVIDENCE)
+    decision = PublishGate().review(
+        valid_proposal(tp1=2401.0, tp2=2402.0, tp3=2403.0), evidence=EVIDENCE
+    )
     assert decision.accepted is False
-    assert any(issue["code"] == "reward_risk_below_floor" for issue in decision.issues)
+    assert any(issue["code"].endswith("_out_of_band") for issue in decision.issues)
 
 
 def test_publish_gate_accepts_no_setup_with_one_reference() -> None:
@@ -106,6 +109,7 @@ def test_publish_gate_accepts_no_setup_with_one_reference() -> None:
         stop_loss=None,
         tp1=None,
         tp2=None,
+        tp3=None,
         evidence_refs=["technical.momentum"],
         rationale=["conflicting evidence"],
     )
@@ -135,19 +139,24 @@ def router_for(last_close: float, *, bad_plan: bool = False) -> StaticRouter:
                         "stop_loss": last_close - 10,
                         "tp1": last_close + 0.5,
                         "tp2": last_close + 1.0,
+                        "tp3": last_close + 2.0,
                         "confidence": 0.5,
                         "rationale": ["x"],
                         "invalidation": ["y"],
                         "evidence_refs": ["technical.momentum", "structure.market_structure"],
                     }
                 )
+            entry = round(last_close, 2)
+            stop = round(last_close * 0.995, 2)
+            risk = abs(entry - stop)
             return json.dumps(
                 {
                     "side": "BUY",
-                    "entry": round(last_close, 2),
-                    "stop_loss": round(last_close * 0.995, 2),
-                    "tp1": round(last_close * 1.01, 2),
-                    "tp2": round(last_close * 1.02, 2),
+                    "entry": entry,
+                    "stop_loss": stop,
+                    "tp1": round(entry + risk * 0.8, 2),
+                    "tp2": round(entry + risk * 1.3, 2),
+                    "tp3": round(entry + risk * 2.0, 2),
                     "confidence": 0.65,
                     "rationale": ["trend aligned", "momentum positive"],
                     "invalidation": ["close below the swing low"],

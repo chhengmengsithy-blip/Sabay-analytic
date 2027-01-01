@@ -17,8 +17,10 @@ from app.services import six_agents as sa
 
 def plan(side: str = "BUY", entry: float = 100.0) -> dict[str, float | str]:
     if side == "BUY":
-        return {"side": "BUY", "entry": entry, "stop_loss": entry - 1.0, "tp1": entry + 1.5, "tp2": entry + 2.5}
-    return {"side": "SELL", "entry": entry, "stop_loss": entry + 1.0, "tp1": entry - 1.5, "tp2": entry - 2.5}
+        return {"side": "BUY", "entry": entry, "stop_loss": entry - 1.0, "tp1": entry + 0.7,
+                "tp2": entry + 1.3, "tp3": entry + 2.0}
+    return {"side": "SELL", "entry": entry, "stop_loss": entry + 1.0, "tp1": entry - 0.7,
+            "tp2": entry - 1.3, "tp3": entry - 2.0}
 
 
 # --------------------------------------------------------------- decision set
@@ -100,16 +102,16 @@ def test_limit_entries_must_be_on_the_correct_side_of_the_market() -> None:
 
 
 def test_a_target_inside_the_risk_distance_is_refused() -> None:
-    thin = {"side": "BUY", "entry": 100.0, "stop_loss": 99.0, "tp1": 100.5, "tp2": 101.0}
+    thin = {"side": "BUY", "entry": 100.0, "stop_loss": 99.0, "tp1": 100.5, "tp2": 101.0, "tp3": 102.0}
     decision, reasons = sa.validate_final_decision(
         "BUY", plan=thin, risk_status="APPROVED", price=100.0, data_status="LIVE"
     )
     assert decision == "NO_SETUP"
-    assert "reward:risk" in reasons[0]
+    assert any("TP1" in reason for reason in reasons)
 
 
 def test_inverted_targets_are_refused() -> None:
-    inverted = {"side": "BUY", "entry": 100.0, "stop_loss": 99.0, "tp1": 102.0, "tp2": 101.0}
+    inverted = {"side": "BUY", "entry": 100.0, "stop_loss": 99.0, "tp1": 102.0, "tp2": 101.0, "tp3": 103.0}
     decision, _ = sa.validate_final_decision(
         "BUY", plan=inverted, risk_status="APPROVED", price=100.0, data_status="LIVE"
     )
@@ -163,7 +165,7 @@ def test_risk_agent_certifies_a_real_card_with_real_numbers() -> None:
     assert report.tp1 == card.tp1
     if report.status != "REJECTED":
         assert report.rr_tp1 is not None and 0.5 <= report.rr_tp1 <= 1.0
-        ladder = [report.tp1, report.tp2, report.tp3, report.tp4, report.tp5]
+        ladder = [report.tp1, report.tp2, report.tp3]
         assert all(v is not None for v in ladder)
         assert ladder == sorted(ladder) if card.direction == "BUY" else ladder == sorted(ladder, reverse=True)
 
@@ -203,7 +205,7 @@ def test_outcome_serializes_to_the_api_shape() -> None:
 
 
 def test_market_entry_only_refuses_limit_orders() -> None:
-    plan = {"side": "BUY", "entry": 99.0, "stop_loss": 98.0, "tp1": 101.0, "tp2": 103.0}
+    plan = {"side": "BUY", "entry": 99.0, "stop_loss": 98.0, "tp1": 99.7, "tp2": 100.3, "tp3": 101.0}
     decision, reasons = sa.validate_final_decision(
         "BUY_LIMIT",
         plan=plan,
@@ -255,8 +257,9 @@ def test_decision_gate_refuses_a_market_trade_when_engine_is_not_trade_ready():
         "side": "BUY",
         "entry": 100.0,
         "stop_loss": 98.0,
-        "tp1": 104.0,
-        "tp2": 107.0,
+        "tp1": 101.5,
+        "tp2": 102.5,
+        "tp3": 104.0,
         "rr": 2.0,
         "engine": {"trade_ready": False},
     }

@@ -31,9 +31,12 @@ from app.engines.targets import ladder_band_issues, ladder_r_multiples
 
 @dataclass(frozen=True, slots=True)
 class RiskConfig:
-    """Explicit, validated risk configuration."""
+    """Explicit, validated risk configuration.
 
-    min_reward_risk: float = 1.35
+    The reward:risk floor is owned by the three-target ladder/band checks and
+    ``settings.min_rr``; it is not a separate configurable validation threshold.
+    """
+
     max_risk_percent: float = 1.0
     atr_stop_multiple: float = 1.5
     structure_buffer_atr: float = 0.25
@@ -42,8 +45,6 @@ class RiskConfig:
     min_stop_atr: float = 0.25
 
     def validate(self) -> None:
-        if self.min_reward_risk < 1.0:
-            raise ValueError("min_reward_risk must be at least 1.0 (1:1 reward-to-risk)")
         if self.max_stop_atr <= self.min_stop_atr:
             raise ValueError("max_stop_atr must be greater than min_stop_atr")
         if not 0 < self.max_risk_percent <= 100:
@@ -133,10 +134,7 @@ def validate_trading_plan(
 
     side = plan.side
     entry, stop, tp1, tp2 = plan.entry, plan.stop_loss, plan.tp1, plan.tp2
-    tp3, tp4, tp5 = plan.tp3, plan.tp4, plan.tp5
-    extra = (tp3, tp4, tp5)
-    full_ladder = all(value is not None for value in extra)
-    partial_ladder = any(value is not None for value in extra) and not full_ladder
+    tp3 = plan.tp3
 
     def issue(code: str, message: str, severity: Literal["error", "warning"] = "error") -> None:
         issues.append(ValidationIssue(code=code, message=message, severity=severity))
@@ -148,8 +146,6 @@ def validate_trading_plan(
         "tp1": tp1,
         "tp2": tp2,
         "tp3": tp3,
-        "tp4": tp4,
-        "tp5": tp5,
     }
     for name, value in prices.items():
         if value is None:
@@ -157,8 +153,8 @@ def validate_trading_plan(
         if not math.isfinite(float(value)) or float(value) <= 0:
             issue("invalid_price", f"{name} must be a positive, finite price.")
 
-    if partial_ladder:
-        issue("target_order", "TP3, TP4 and TP5 must all be supplied together.")
+    if tp3 is None:
+        issue("target_order", "TP3 must be supplied: the desk publishes a three-target ladder.")
 
     # --- structural ordering -------------------------------------------------
     if side == "BUY":
@@ -177,7 +173,7 @@ def validate_trading_plan(
     if risk_distance <= 0:
         issue("zero_risk", "Entry and stop loss must differ.")
 
-    ladder = (tp1, tp2, tp3, tp4, tp5) if full_ladder else (tp1, tp2)
+    ladder = (tp1, tp2, tp3)
     rewards: list[float] = []
     r_mult: list[float | None] = []
     for index, value in enumerate(ladder, start=1):
@@ -189,7 +185,6 @@ def validate_trading_plan(
         r_mult.append(round(rr, 3) if rr is not None else None)
         metrics[f"reward_tp{index}"] = round(reward, 6)
         metrics[f"rr_tp{index}"] = round(rr, 3) if rr is not None else None
-    metrics["min_reward_risk"] = config.min_reward_risk
 
     # Ordering + distinct levels across every target that was supplied.
     previous = entry
@@ -212,22 +207,11 @@ def validate_trading_plan(
     if len({round(v, 8) for v in levels}) < len(levels):
         issue("duplicate_targets", "Each take-profit level must be distinct.")
 
-    if full_ladder:
-        # Five-target ladder: the R-band rule replaces the old two-target floor.
-        for code, message in ladder_band_issues(side, entry, stop, ladder):
-            issue(code, message)
-        rr_1 = r_mult[0] if r_mult else None
-    else:
-        # Legacy two-target payloads stay readable and keep the old rule set.
-        rr_1 = r_mult[0] if r_mult else None
-        rr_2 = r_mult[1] if len(r_mult) > 1 else None
-        if rr_1 is not None and rr_1 < config.min_reward_risk:
-            issue(
-                "reward_risk_below_floor",
-                f"TP1 reward:risk is {rr_1:.2f}, below the {config.min_reward_risk:.2f} floor.",
-            )
-        if rr_1 is not None and rr_2 is not None and rr_2 <= rr_1:
-            issue("tp2_not_beyond_tp1", "TP2 must offer more reward than TP1.")
+    # Three-target ladder: the R-band rule (TP1 0.5-1R, TP2 1-1.5R, TP3 exactly 2R)
+    # replaces the old single reward:risk floor.
+    for code, message in ladder_band_issues(side, entry, stop, ladder):
+        issue(code, message)
+    rr_1 = r_mult[0] if r_mult else None
 
     if rr_1 is not None and rr_1 > 0:
         metrics["break_even_win_rate"] = round(1.0 / (1.0 + rr_1), 4)
@@ -325,7 +309,7 @@ class RiskEngine(BaseEngine):
     name = "Risk & Plan Validation"
     category = "risk"
     description = (
-        "Validates an actionable plan (entry, stop, TP1-TP5 ladder), computes risk/reward, spread and "
+        "Validates an actionable plan (entry, stop, TP1-TP3 ladder), computes risk/reward, spread and "
         "stop-distance checks, position sizing from supplied contract specs, and deterministic stop helpers."
     )
     tags = ("risk", "plan", "sizing")
@@ -340,7 +324,6 @@ class RiskEngine(BaseEngine):
             raise InvalidInputError("options.plan is required")
         plan = TradingPlan.model_validate(plan_payload)
         risk_config = RiskConfig(
-            min_reward_risk=float(options.get("min_reward_risk", RiskConfig().min_reward_risk)),
             max_risk_percent=float(options.get("max_risk_percent", RiskConfig().max_risk_percent)),
             atr_stop_multiple=float(options.get("atr_stop_multiple", RiskConfig().atr_stop_multiple)),
             structure_buffer_atr=float(options.get("structure_buffer_atr", RiskConfig().structure_buffer_atr)),
@@ -373,7 +356,7 @@ class RiskEngine(BaseEngine):
         if validation.metrics.get("rr_tp1") is not None:
             targets_text = ", ".join(
                 f"TP{i} {validation.metrics.get(f'rr_tp{i}')}R"
-                for i in range(1, 6)
+                for i in range(1, 4)
                 if validation.metrics.get(f"rr_tp{i}") is not None
             )
             items.append(
@@ -393,7 +376,6 @@ class RiskEngine(BaseEngine):
                 "atr": fmt(atr_now),
                 "atr_stop_suggestion": fmt(atr_stop_value),
                 "risk_config": {
-                    "min_reward_risk": risk_config.min_reward_risk,
                     "max_risk_percent": risk_config.max_risk_percent,
                     "atr_stop_multiple": risk_config.atr_stop_multiple,
                     "structure_buffer_atr": risk_config.structure_buffer_atr,

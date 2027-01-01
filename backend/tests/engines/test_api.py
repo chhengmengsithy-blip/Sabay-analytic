@@ -103,8 +103,9 @@ def test_plan_validation_accepts_a_valid_plan(client, account) -> None:
                 "side": "BUY",
                 "entry": 2400.0,
                 "stop_loss": 2390.0,
-                "tp1": 2420.0,
-                "tp2": 2440.0,
+                "tp1": 2406.0,
+                "tp2": 2411.0,
+                "tp3": 2420.0,
             },
             "atr": 8.0,
         },
@@ -112,7 +113,7 @@ def test_plan_validation_accepts_a_valid_plan(client, account) -> None:
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["valid"] is True
-    assert data["metrics"]["rr_tp1"] == 2.0
+    assert data["metrics"]["rr_tp1"] == 0.6
 
 
 def test_plan_validation_rejects_duplicate_targets(client, account) -> None:

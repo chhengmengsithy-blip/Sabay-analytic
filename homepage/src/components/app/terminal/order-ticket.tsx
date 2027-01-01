@@ -27,8 +27,6 @@ export type TicketPlan = {
   tp1: number;
   tp2: number;
   tp3?: number | null;
-  tp4?: number | null;
-  tp5?: number | null;
   rr: number;
   /** MARKET when the read takes the price now, LIMIT when it rests at a level. */
   order_type?: "MARKET" | "LIMIT" | "NONE";
@@ -121,8 +119,6 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
         tp1: plan.tp1,
         tp2: plan.tp2,
         ...(plan.tp3 != null ? { tp3: plan.tp3 } : {}),
-        ...(plan.tp4 != null ? { tp4: plan.tp4 } : {}),
-        ...(plan.tp5 != null ? { tp5: plan.tp5 } : {}),
         origin: "terminal",
         // say which way the read pointed, because a trader can take the other
         // side of it; the journal should not imply the desk called this order
@@ -290,16 +286,6 @@ export function OrderTicket({ symbol, digits, spot, plan, onClose, onPlaced }: P
             {plan.tp3 != null ? (
               <span>
                 tp3 <span className="tabular-nums text-[#c2c9d2]">{fmtPrice(plan.tp3, digits)}</span>
-              </span>
-            ) : null}
-            {plan.tp4 != null ? (
-              <span>
-                tp4 <span className="tabular-nums text-[#c2c9d2]">{fmtPrice(plan.tp4, digits)}</span>
-              </span>
-            ) : null}
-            {plan.tp5 != null ? (
-              <span>
-                tp5 <span className="tabular-nums text-[#c2c9d2]">{fmtPrice(plan.tp5, digits)}</span>
               </span>
             ) : null}
             {numbers ? (

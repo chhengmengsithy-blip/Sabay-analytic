@@ -874,8 +874,6 @@ export default function TerminalPage() {
       tp1: execution.tp1 as number,
       tp2: execution.tp2 as number,
       tp3: execution.tp3 ?? null,
-      tp4: execution.tp4 ?? null,
-      tp5: execution.tp5 ?? null,
       rr: execution.rr ?? 0,
       kind: execution.kind,
       zone: execution.entry_zone ?? null,
@@ -960,8 +958,6 @@ export default function TerminalPage() {
   const planTp1 = modelLimit ? (decision?.tp1 ?? 0) : (executionPlan?.tp1 ?? decision?.tp1 ?? 0);
   const planTp2 = modelLimit ? (decision?.tp2 ?? 0) : (executionPlan?.tp2 ?? decision?.tp2 ?? 0);
   const planTp3 = executionPlan?.tp3 ?? decision?.tp3 ?? null;
-  const planTp4 = executionPlan?.tp4 ?? decision?.tp4 ?? null;
-  const planTp5 = executionPlan?.tp5 ?? decision?.tp5 ?? null;
   const planOrderType: "MARKET" | "LIMIT" | "NONE" =
     modelLimit?.order_type ??
     (executionPlan?.kind === "RESTING"
@@ -993,8 +989,6 @@ export default function TerminalPage() {
         tp1: planTp1,
         tp2: planTp2,
         tp3: planTp3,
-        tp4: planTp4,
-        tp5: planTp5,
         rr: executionPlan?.rr || decision.rr,
         confidence: decision.confidence ?? 0,
         digits,
@@ -1012,7 +1006,7 @@ export default function TerminalPage() {
         strength: decision.strength ?? null,
         tradeReady: decision.trade_ready ?? null,
         warnings: decision.warnings ?? [],
-        exitPolicy: "scale out TP1-TP4, runner to TP5",
+        exitPolicy: "scale out TP1, runner to TP2, final target TP3",
       }
     : null;
 
@@ -1024,8 +1018,6 @@ export default function TerminalPage() {
         tp1: planTp1,
         tp2: planTp2,
         tp3: planTp3,
-        tp4: planTp4,
-        tp5: planTp5,
         digits,
         from_ms: reasoning?.computed_at ?? null,
         order_type: planOrderType === "LIMIT" ? "LIMIT" : planOrderType === "MARKET" ? "MARKET" : null,
@@ -1119,8 +1111,6 @@ export default function TerminalPage() {
         tp1: planTp1,
         tp2: planTp2,
         tp3: planTp3,
-        tp4: planTp4,
-        tp5: planTp5,
         rr: executionPlan?.rr || decision!.rr,
         confidence: decision!.confidence,
         order_type: planOrderType,
@@ -1170,8 +1160,6 @@ export default function TerminalPage() {
             tp1: decision.tp1,
             tp2: decision.tp2,
             tp3: decision.tp3 ?? null,
-            tp4: decision.tp4 ?? null,
-            tp5: decision.tp5 ?? null,
             rr: decision.rr,
           }
         : null,

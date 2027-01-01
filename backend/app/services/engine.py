@@ -97,8 +97,6 @@ class EngineCard:
     tp1: float
     tp2: float
     tp3: float
-    tp4: float
-    tp5: float
     rr: float
     factors_met: int
     factors_total: int
@@ -157,8 +155,6 @@ class EngineCard:
             "tp1": self.tp1,
             "tp2": self.tp2,
             "tp3": self.tp3,
-            "tp4": self.tp4,
-            "tp5": self.tp5,
             "rr": self.rr,
             "atr": self.atr,
             "strength": self.strength,
@@ -548,8 +544,6 @@ def preview_execution(
             "tp1": card.tp1,
             "tp2": card.tp2,
             "tp3": card.tp3,
-            "tp4": card.tp4,
-            "tp5": card.tp5,
             "rr": card.rr,
             "conviction": card.conviction,
             "label": {
@@ -737,16 +731,14 @@ def analyze(
                 )
                 band_notes.insert(0, f"Stop placed beyond {structure_note}")
 
-    # Targets come from the shared structural constants (TP1 2.8R, TP2 3.5R), so
-    # every surface prices the same plan. Fixed multiples keep a plan stable
-    # across recomputations.
+    # Targets come from the shared structural constants (TP1 0.9R, TP2 1.3R,
+    # TP3 2.0R), so every surface prices the same plan. Fixed multiples keep a
+    # plan stable across recomputations.
     tp1_mult = structural.TP1_R
     tp2_mult = structural.TP2_R
     tp3_mult = structural.TP3_R
-    tp4_mult = structural.TP4_R
-    tp5_mult = structural.TP5_R
     structural_targets = (
-        [sc.get(key) for key in ("tp1", "tp2", "tp3", "tp4", "tp5")] if sc is not None else None
+        [sc.get(key) for key in ("tp1", "tp2", "tp3")] if sc is not None else None
     )
     if (
         structural_found
@@ -757,21 +749,21 @@ def analyze(
     ):
         # The stop was not refined, so the card quotes the structural targets verbatim:
         # rounding a plan twice is how two surfaces end up five cents apart.
-        tp1, tp2, tp3, tp4, tp5 = (float(value) for value in structural_targets)  # type: ignore[arg-type]
+        tp1, tp2, tp3 = (float(value) for value in structural_targets)  # type: ignore[arg-type]
     else:
-        tp1, tp2, tp3, tp4, tp5 = (
+        tp1, tp2, tp3 = (
             round(
                 entry + stop_distance * mult if direction == "BUY" else entry - stop_distance * mult,
                 info.digits,
             )
-            for mult in (tp1_mult, tp2_mult, tp3_mult, tp4_mult, tp5_mult)
+            for mult in (tp1_mult, tp2_mult, tp3_mult)
         )
 
-    rr = round(abs(tp5 - entry) / abs(entry - stop), 2) if abs(entry - stop) > 0 else 0.0
+    rr = round(abs(tp3 - entry) / abs(entry - stop), 2) if abs(entry - stop) > 0 else 0.0
 
     # The six desk checks stay six: a strategy's evidence is reported as its own
     # block rather than inflating a count it was never part of.
-    factors = _factor_rows(ctx, direction, entry, stop, tp5, floor)
+    factors = _factor_rows(ctx, direction, entry, stop, tp3, floor)
     factors_met = sum(1 for row in factors if row["met"])
     cautions: list[str] = []
     if rsi14 <= 25 or rsi14 >= 75:
@@ -818,12 +810,12 @@ def analyze(
     else:
         kind = "PLAN"
 
-    # A plan lives for `plan_ttl_minutes` from publication. Anchoring it to the
-    # candle open put a 4h card two hours into its candle already expired, so the
-    # window starts at the publication moment when the candle is still forming.
+    # A plan lives for at least `plan_ttl_minutes` and at least 6 bars of its
+    # timeframe from publication. Anchoring a 4h limit to a fixed 90-minute window
+    # expired it before the next 4h candle could touch the level.
     step_ms = market.TIMEFRAME_MINUTES.get(timeframe, 15) * 60_000
     published_at = market.now_ms() if candle_ts + step_ms >= market.now_ms() else candle_ts + step_ms
-    valid_until = published_at + cfg.plan_ttl_minutes * 60_000
+    valid_until = published_at + market.plan_ttl_ms(timeframe, cfg.plan_ttl_minutes)
     cancel_if = (
         f"a {timeframe} candle closes beyond {stop}"
         if seed2 > 0.5
@@ -843,8 +835,7 @@ def analyze(
         f"The stop sits {stop_distance / max(atr_value, 1e-9):.1f}×ATR beyond entry "
         f"({stop_distance / info.pip:.0f} pips, inside the {band_low / info.pip:.0f}-{band_high / info.pip:.0f} band) "
         f"so it clears the local {'low' if direction == 'BUY' else 'high'}; "
-        f"Targets are TP1 {tp1_mult:.2f}R, TP2 {tp2_mult:.2f}R, TP3 {tp3_mult:.2f}R, "
-        f"TP4 {tp4_mult:.2f}R and TP5 {tp5_mult:.2f}R."
+        f"Targets are TP1 {tp1_mult:.2f}R, TP2 {tp2_mult:.2f}R and TP3 {tp3_mult:.2f}R."
     )
     reasoning = (
         f"{info.label} {timeframe}: RSI {rsi14:.1f}, ATR {atr_value:.{info.digits}f}, "
@@ -866,8 +857,6 @@ def analyze(
         tp1=tp1,
         tp2=tp2,
         tp3=tp3,
-        tp4=tp4,
-        tp5=tp5,
         rr=rr,
         factors_met=factors_met,
         factors_total=len(factors),
@@ -921,8 +910,6 @@ def analyze(
                     "tp1": float(tp1),
                     "tp2": float(tp2),
                     "tp3": float(tp3),
-                    "tp4": float(tp4),
-                    "tp5": float(tp5),
                     "confidence": 0.5,
                     "rationale": [factors_met and "desk checks agree"],
                     "invalidation": [card.cancel_if or ""],
@@ -1021,5 +1008,5 @@ def factors_breakdown(seed_symbol: str, timeframe: str, candle_ts: int) -> list[
         candle_ts=candle_ts,
     )
     ctx = _series(market.symbol_info(seed_symbol).id, timeframe, candle_ts)
-    rows = _factor_rows(ctx, card.direction, card.entry, card.stop, card.tp5, cfg.min_rr)
+    rows = _factor_rows(ctx, card.direction, card.entry, card.stop, card.tp3, cfg.min_rr)
     return [{"name": row["name"], "met": row["met"], "value": row["value"]} for row in rows]

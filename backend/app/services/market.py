@@ -49,6 +49,11 @@ SYMBOLS: dict[str, SymbolInfo] = {
     "USO": SymbolInfo("USO", "US Crude", 71.42, 2, 0.01, "New York", 1000.0),
 }
 
+#: A resting limit gets at least this many timeframe bars to be touched.
+#: A fixed 90-minute window meant a 4h limit only saw the remainder of its
+#: publication bar and never the next 4h candle, so it almost never filled.
+PLAN_TTL_BARS = 6
+
 TIMEFRAMES = ("1m", "5m", "15m", "30m", "1h", "4h", "1d", "1w", "1mo")
 TIMEFRAME_MINUTES = {
     "1m": 1,
@@ -61,6 +66,17 @@ TIMEFRAME_MINUTES = {
     "1w": 10080,
     "1mo": 43200,
 }
+
+
+def plan_ttl_ms(timeframe: str, base_minutes: int = 90) -> int:
+    """How long a plan/limit stays live: at least 6 bars and the base TTL.
+
+    15m: 90m (base), 30m: 3h, 1h: 6h, 4h: 24h, 1d: 6d. The same value is used by
+    the card expiry and the grader's limit-fill deadline so the UI and the track
+    record agree on when a waiting order is over.
+    """
+    step_ms = TIMEFRAME_MINUTES.get(timeframe, 15) * 60_000
+    return max(int(base_minutes) * 60_000, PLAN_TTL_BARS * step_ms)
 
 
 def _unit(*parts: object) -> float:

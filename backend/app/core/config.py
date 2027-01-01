@@ -49,6 +49,11 @@ class Settings(BaseSettings):
 
     min_password: int = 10
     tz_offset_minutes: int = 7 * 60  # Cambodia: GMT+7, no DST
+    #: Background loops (alerts, broadcast, grading, plan expiry). Safe to turn
+    #: off for local SQLite dev: those sweepers hold write transactions while
+    #: they fetch market data and can lock the single SQLite writer for 30+ s,
+    #: making /auth/register and /auth/login fail with "database is locked".
+    background_jobs: bool = True
 
     plan_ttl_minutes: int = 90
     rechecks_per_card_per_day: int = 3
