@@ -163,6 +163,14 @@ _ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("users", "plan_reminded_at", "INTEGER"),
     # One verification-code table now serves verify / password_reset / 2fa.
     ("email_verifications", "purpose", "VARCHAR(24) NOT NULL DEFAULT 'verify'"),
+    # Professional journal review fields. Nullable: older notes keep working.
+    ("journal", "timeframe", "VARCHAR(8)"),
+    ("journal", "rating", "INTEGER"),
+    ("journal", "tags_json", "TEXT"),
+    ("journal", "thesis", "TEXT"),
+    ("journal", "review", "TEXT"),
+    ("journal", "lesson", "TEXT"),
+    ("journal", "updated_at", "INTEGER"),
 )
 
 

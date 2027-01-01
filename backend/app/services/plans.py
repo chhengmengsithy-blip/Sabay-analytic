@@ -227,6 +227,8 @@ def active_trade_signal(
         Signal.symbol == symbol.upper(),
         Signal.kind.in_(TRADE_KINDS),
         Signal.state.in_(ACTIVE_TRADE_STATES),
+        # Demo history never blocks a real publication.
+        or_(Signal.source.is_(None), Signal.source != "seed"),
     )
     if timeframe:
         stmt = stmt.where(Signal.timeframe == timeframe)

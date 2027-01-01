@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import threading
 
 from fastapi import APIRouter
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 
 from app.core.config import limits_for, settings
 from app.core.deps import DB, CurrentUser, OptionalUser
@@ -14,7 +15,7 @@ from app.core.plans import require_feature, require_feature_optional
 from app.core.security import new_id
 from app.core.timeutil import now_ms
 from app.models import Alert, Card, JournalEntry, Signal, Trade
-from app.schemas import AlertIn, JournalIn, TradeCloseIn, TradeIn
+from app.schemas import AlertIn, JournalIn, JournalUpdateIn, TradeCloseIn, TradeIn
 from app.services import alerts as alerts_service
 from app.services import grading, market
 
@@ -264,6 +265,9 @@ def delete_trade(trade_id: str, user: CurrentUser, db: DB):
     trade = db.get(Trade, trade_id)
     if trade is None or trade.user_id != user.id:
         raise ApiError("not_found", "Trade not found.")
+    # Keep journal links consistent even when the database does not enforce
+    # ON DELETE SET NULL (SQLite without foreign keys enabled).
+    db.execute(update(JournalEntry).where(JournalEntry.trade_id == trade_id).values(trade_id=None))
     db.delete(trade)
     db.flush()
     return {"ok": True, "data": {"deleted": trade_id}}
@@ -313,7 +317,9 @@ def performance(user: CurrentUser, db: DB):
             "total_r": total_r,
             "expectancy_r": round(total_r / len(closed), 2) if closed else None,
             "max_drawdown_r": round(max_dd, 2),
-            "open": [_serialize_trade(t) for t in rows if t.state in ("open", "tp1", "tp2_hit")],
+            # A trade is open only while its state is not one of the settled
+            # outcomes above: a tp1 close is a result, not an open position.
+            "open": [_serialize_trade(t) for t in rows if t.state not in trade_result_states],
             "equity": equity,
             "by_symbol": [{**v, "win_rate": round(v["wins"] / v["trades"] * 100, 1)} for v in by_symbol.values()],
             "rule": "only closed trades count; a trade taken without a stop is rejected at the API",
@@ -324,45 +330,160 @@ def performance(user: CurrentUser, db: DB):
 # ── journal ────────────────────────────────────────────────────────────────
 
 
+def _serialize_journal(e: JournalEntry, trade: Trade | None = None) -> dict:
+    try:
+        tags = json.loads(getattr(e, "tags_json", None) or "[]")
+        if not isinstance(tags, list):
+            tags = []
+    except (TypeError, ValueError):
+        tags = []
+    return {
+        "id": e.id,
+        "trade_id": trade.id if trade is not None else None,
+        "symbol": e.symbol,
+        "side": e.side,
+        "setup": e.setup,
+        "body": e.body,
+        "timeframe": getattr(e, "timeframe", None),
+        "rating": getattr(e, "rating", None),
+        "tags": [str(tag) for tag in tags],
+        "thesis": getattr(e, "thesis", None),
+        "review": getattr(e, "review", None),
+        "lesson": getattr(e, "lesson", None),
+        "created_at": e.created_at,
+        "updated_at": getattr(e, "updated_at", None),
+        "trade": None
+        if trade is None
+        else {
+            "id": trade.id,
+            "side": trade.side,
+            "state": trade.state,
+            "entry": trade.entry,
+            "exit": trade.exit,
+            "stop": trade.stop,
+            "tp1": trade.tp1,
+            "r_multiple": trade.r_multiple,
+            "size": trade.size,
+            "origin": trade.origin,
+            "opened_at": trade.opened_at,
+            "closed_at": trade.closed_at,
+        },
+    }
+
+
+def _journal_trade(db: DB, user: CurrentUser, trade_id: str | None) -> Trade | None:
+    if not trade_id:
+        return None
+    trade = db.get(Trade, trade_id)
+    if trade is None or trade.user_id != user.id:
+        raise ApiError("not_found", "Trade not found.")
+    return trade
+
+
+def _journal_text_present(values: tuple[str | None, ...]) -> bool:
+    return any(isinstance(value, str) and value.strip() for value in values)
+
+
 @router.get("/journal")
 def list_journal(user: CurrentUser, db: DB):
     rows = db.scalars(
         select(JournalEntry).where(JournalEntry.user_id == user.id).order_by(JournalEntry.created_at.desc())
     ).all()
+    trade_ids = {e.trade_id for e in rows if e.trade_id}
+    trades: dict[str, Trade] = {}
+    if trade_ids:
+        for trade in db.scalars(select(Trade).where(Trade.user_id == user.id, Trade.id.in_(trade_ids))).all():
+            trades[trade.id] = trade
     return {
         "ok": True,
         "data": {
-            "entries": [
-                {
-                    "id": e.id,
-                    "trade_id": e.trade_id,
-                    "symbol": e.symbol,
-                    "side": e.side,
-                    "setup": e.setup,
-                    "body": e.body,
-                    "created_at": e.created_at,
-                }
-                for e in rows
-            ]
+            "entries": [_serialize_journal(e, trades.get(e.trade_id or "")) for e in rows]
         },
     }
 
 
 @router.post("/journal", status_code=201)
 def add_journal(body: JournalIn, user: CurrentUser, db: DB):
+    if not _journal_text_present((body.body, body.thesis, body.review, body.lesson)):
+        raise ApiError("bad_request", "Write a note or fill at least one of thesis, execution review or lesson.")
+    trade = _journal_trade(db, user, body.trade_id)
+    setup = body.setup.strip()
+    if not setup:
+        raise ApiError("bad_request", "Setup cannot be empty.")
+
+    def _clean(value: str | None) -> str | None:
+        if value is None:
+            return None
+        text = value.strip()
+        return text or None
+
+    now = now_ms()
     entry = JournalEntry(
         id=new_id("jrn"),
         user_id=user.id,
-        trade_id=body.trade_id,
+        trade_id=trade.id if trade is not None else None,
         symbol=body.symbol,
         side=body.side,
-        setup=body.setup,
-        body=body.body,
-        created_at=now_ms(),
+        setup=setup,
+        body=(body.body or "").strip(),
+        timeframe=body.timeframe,
+        rating=body.rating,
+        tags_json=json.dumps(body.tags),
+        thesis=_clean(body.thesis),
+        review=_clean(body.review),
+        lesson=_clean(body.lesson),
+        created_at=now,
+        updated_at=now,
     )
     db.add(entry)
     db.flush()
-    return {"ok": True, "data": {"entry": {"id": entry.id, "symbol": entry.symbol, "created_at": entry.created_at}}}
+    return {"ok": True, "data": {"entry": _serialize_journal(entry, trade)}}
+
+
+@router.patch("/journal/{entry_id}")
+def update_journal(entry_id: str, body: JournalUpdateIn, user: CurrentUser, db: DB):
+    entry = db.get(JournalEntry, entry_id)
+    if entry is None or entry.user_id != user.id:
+        raise ApiError("not_found", "Journal entry not found.")
+    data = body.model_dump(exclude_unset=True)
+    trade: Trade | None = None
+    if "trade_id" in data:
+        trade = _journal_trade(db, user, data.pop("trade_id"))
+        entry.trade_id = trade.id if trade is not None else None
+    if "tags" in data:
+        entry.tags_json = json.dumps(data.pop("tags") or [])
+    allowed = {"symbol", "side", "setup", "body", "timeframe", "rating", "thesis", "review", "lesson"}
+    for key, value in data.items():
+        if key not in allowed:
+            continue
+        if key in {"symbol", "side", "setup"} and (value is None or not str(value).strip()):
+            raise ApiError("bad_request", f"{key} cannot be empty.")
+        if key == "body":
+            # body is NOT NULL in the database; an explicit null clears it to "".
+            entry.body = (value or "").strip()
+        elif isinstance(value, str):
+            setattr(entry, key, value.strip())
+        else:
+            setattr(entry, key, value)
+    if not _journal_text_present((entry.body, entry.thesis, entry.review, entry.lesson)):
+        raise ApiError("bad_request", "An entry needs a note, thesis, execution review or lesson.")
+    entry.updated_at = now_ms()
+    db.flush()
+    if trade is None and entry.trade_id:
+        trade = db.get(Trade, entry.trade_id)
+        if trade is not None and trade.user_id != user.id:
+            trade = None
+    return {"ok": True, "data": {"entry": _serialize_journal(entry, trade)}}
+
+
+@router.delete("/journal/{entry_id}")
+def delete_journal(entry_id: str, user: CurrentUser, db: DB):
+    entry = db.get(JournalEntry, entry_id)
+    if entry is None or entry.user_id != user.id:
+        raise ApiError("not_found", "Journal entry not found.")
+    db.delete(entry)
+    db.flush()
+    return {"ok": True, "data": {"deleted": entry_id}}
 
 
 # ── alerts ─────────────────────────────────────────────────────────────────

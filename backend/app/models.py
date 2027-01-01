@@ -224,6 +224,14 @@ class JournalEntry(Base):
     setup: Mapped[str] = mapped_column(String(60), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Professional review fields (nullable so older free-text entries stay valid).
+    timeframe: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tags_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    thesis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    review: Mapped[str | None] = mapped_column(Text, nullable=True)
+    lesson: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class Alert(Base):

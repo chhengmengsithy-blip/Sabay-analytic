@@ -43,20 +43,20 @@ def _signal(symbol: str, timeframe: str, direction: str, source: str | None) -> 
 
 def test_signal_rows_expose_provenance(client: TestClient, pro_account) -> None:
     """`source` travels with the row: seed history must never look like the record."""
-    live = _signal("EURUSD", "15m", "BUY", None)
-    demo = _signal("EURUSD", "1h", "SELL", "seed")
+    live = _signal("HISTSIG", "15m", "BUY", None)
+    demo = _signal("HISTSIG", "1h", "SELL", "seed")
 
-    body = client.get("/api/v1/signals?symbol=EURUSD&limit=50").json()["data"]["signals"]
+    body = client.get("/api/v1/signals?symbol=HISTSIG&limit=50").json()["data"]["signals"]
     by_id = {row["id"]: row for row in body}
     assert by_id[live]["source"] is None
     assert by_id[demo]["source"] == "seed"
 
 
 def test_signals_can_be_filtered_by_timeframe(client: TestClient, pro_account) -> None:
-    _signal("GBPUSD", "15m", "BUY", None)
-    _signal("GBPUSD", "4h", "SELL", None)
+    _signal("HISTTF", "15m", "BUY", None)
+    _signal("HISTTF", "4h", "SELL", None)
 
-    body = client.get("/api/v1/signals?symbol=GBPUSD&timeframe=4h&limit=50").json()["data"]["signals"]
+    body = client.get("/api/v1/signals?symbol=HISTTF&timeframe=4h&limit=50").json()["data"]["signals"]
     assert body, "the pair must have its own row"
     assert {row["timeframe"] for row in body} == {"4h"}
 
@@ -64,8 +64,8 @@ def test_signals_can_be_filtered_by_timeframe(client: TestClient, pro_account) -
 def test_signal_history_limit_is_not_capped_at_one_hundred(client: TestClient, pro_account) -> None:
     """The Chart asks for the full history; the old cap silently cut it at 100."""
     for _ in range(105):
-        _signal("NZDUSD", "15m", "BUY", None)
-    response = client.get("/api/v1/signals?symbol=NZDUSD&timeframe=15m&limit=500")
+        _signal("HISTLIM", "15m", "BUY", None)
+    response = client.get("/api/v1/signals?symbol=HISTLIM&timeframe=15m&limit=500")
     assert response.status_code == 200, response.text
     body = response.json()["data"]["signals"]
     assert len(body) == 105
@@ -125,12 +125,12 @@ def test_result_filters_cover_three_target_and_timeout_states(client: TestClient
 
 
 def test_signal_feed_never_shows_another_accounts_private_reads(client: TestClient, pro_account) -> None:
-    global_id = _signal("AUDUSD", "15m", "BUY", None)
+    global_id = _signal("HISTPRIV", "15m", "BUY", None)
     with SessionLocal() as db:
         other = Signal(
             id=new_id("sig"),
             user_id="usr_somebody_else",
-            symbol="AUDUSD",
+            symbol="HISTPRIV",
             timeframe="15m",
             kind="PLAN",
             direction="BUY",
@@ -145,7 +145,7 @@ def test_signal_feed_never_shows_another_accounts_private_reads(client: TestClie
         db.add(other)
         db.commit()
         other_id = other.id
-    rows = client.get("/api/v1/signals?symbol=AUDUSD&limit=100").json()["data"]["signals"]
+    rows = client.get("/api/v1/signals?symbol=HISTPRIV&limit=100").json()["data"]["signals"]
     ids = {row["id"] for row in rows}
     assert global_id in ids
     assert other_id not in ids, "another account's read must not leak into this account's feed"

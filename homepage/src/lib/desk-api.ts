@@ -293,6 +293,9 @@ export type SignalRow = {
   playbook: string;
   filled: boolean;
   tp1?: number | null;
+  rr_tp1?: number | null;
+  rr_tp2?: number | null;
+  rr_tp3?: number | null;
   r_multiple: number | null;
   opened_at: number;
   closed_at: number | null;
@@ -333,6 +336,21 @@ export type TradeRow = {
   note: string | null;
 };
 
+export type JournalTrade = {
+  id: string;
+  side: string;
+  state: string;
+  entry: number;
+  exit: number | null;
+  stop: number;
+  tp1: number | null;
+  r_multiple: number | null;
+  size: number;
+  origin: string;
+  opened_at: number;
+  closed_at: number | null;
+};
+
 export type JournalRow = {
   id: string;
   trade_id: string | null;
@@ -340,7 +358,29 @@ export type JournalRow = {
   side: string;
   setup: string;
   body: string;
+  timeframe?: string | null;
+  rating?: number | null;
+  tags?: string[];
+  thesis?: string | null;
+  review?: string | null;
+  lesson?: string | null;
   created_at: number;
+  updated_at?: number | null;
+  trade?: JournalTrade | null;
+};
+
+export type JournalInput = {
+  symbol: string;
+  side: string;
+  setup: string;
+  body?: string;
+  trade_id?: string | null;
+  timeframe?: string | null;
+  rating?: number | null;
+  tags?: string[];
+  thesis?: string | null;
+  review?: string | null;
+  lesson?: string | null;
 };
 
 export type Strategy = {
@@ -877,11 +917,17 @@ export const deskApi = {
     request<{ trade: TradeRow }>(`/trades/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteTrade: (id: string) => request<{ deleted: string }>(`/trades/${id}`, { method: "DELETE" }),
   journal: () => request<{ entries: JournalRow[] }>("/journal"),
-  addJournal: (body: { symbol: string; side: string; setup: string; body: string; trade_id?: string | null }) =>
-    request<{ entry: { id: string; symbol: string; created_at: number } }>("/journal", {
+  addJournal: (body: JournalInput) =>
+    request<{ entry: JournalRow }>("/journal", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  updateJournal: (id: string, patch: Partial<JournalInput>) =>
+    request<{ entry: JournalRow }>(`/journal/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  deleteJournal: (id: string) => request<{ deleted: string }>(`/journal/${id}`, { method: "DELETE" }),
 
   /* ── content ────────────────────────────────────────────────────── */
   strategies: () => request<StrategyCatalog>("/strategies"),

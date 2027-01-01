@@ -246,12 +246,51 @@ class TradeCloseIn(BaseModel):
     ] = "closed"
 
 
+def _clean_tags(value: list[str]) -> list[str]:
+    out: list[str] = []
+    for tag in value:
+        text = str(tag).strip().lower()[:24]
+        if text and text not in out:
+            out.append(text)
+    return out[:12]
+
+
 class JournalIn(BaseModel):
     symbol: Symbol = "XAUUSD"
     side: Literal["BUY", "SELL"] = "BUY"
     setup: str = Field(min_length=1, max_length=60)
-    body: str = Field(min_length=1, max_length=4000)
+    body: str = Field(default="", max_length=4000)
     trade_id: str | None = None
+    timeframe: Timeframe | None = None
+    rating: int | None = Field(default=None, ge=1, le=5)
+    tags: list[str] = Field(default_factory=list, max_length=12)
+    thesis: str | None = Field(default=None, max_length=4000)
+    review: str | None = Field(default=None, max_length=4000)
+    lesson: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("tags")
+    @classmethod
+    def _tags(cls, value: list[str]) -> list[str]:
+        return _clean_tags(value)
+
+
+class JournalUpdateIn(BaseModel):
+    symbol: Symbol | None = None
+    side: Literal["BUY", "SELL"] | None = None
+    setup: str | None = Field(default=None, min_length=1, max_length=60)
+    body: str | None = Field(default=None, max_length=4000)
+    trade_id: str | None = None
+    timeframe: Timeframe | None = None
+    rating: int | None = Field(default=None, ge=1, le=5)
+    tags: list[str] | None = Field(default=None, max_length=12)
+    thesis: str | None = Field(default=None, max_length=4000)
+    review: str | None = Field(default=None, max_length=4000)
+    lesson: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("tags")
+    @classmethod
+    def _tags(cls, value: list[str] | None) -> list[str] | None:
+        return None if value is None else _clean_tags(value)
 
 
 class AlertIn(BaseModel):

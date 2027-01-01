@@ -91,7 +91,7 @@ def _signal(source: str | None, *, state: str, filled: bool, r: float) -> str:
     try:
         row = Signal(
             id=new_id("sig"),
-            symbol="EURUSD",
+            symbol="TSTQUAL",
             timeframe="15m",
             kind="signal",
             direction="BUY",
